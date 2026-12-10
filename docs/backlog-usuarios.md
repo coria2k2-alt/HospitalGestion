@@ -8,7 +8,7 @@
 ---
 
 ### Fase 1: Capa `Domain`
-- [ ] **01.** `[DOMAIN] P0:` Crear estructura inicial de la solución/proyectos .NET y entidades base `Rol` y `Usuario` (`feat/01-domain-usuario-rol`).
+- [x] **01.** `[DOMAIN] P0:` Crear estructura inicial de la solución/proyectos .NET y entidades base `Rol` y `Usuario` (`feat/01-domain-usuario-rol`).
 - [ ] **02.** `[DOMAIN] P0:` Crear entidades de los 3 actores (`Administrador`, `Medico`, `Paciente`) y enums de estado/rol (`feat/02-domain-actores`).
 
 ### Fase 2: Capa `Application`
