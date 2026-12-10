@@ -1,5 +1,7 @@
 # Progreso del Proyecto — Gestión Hospitalaria
 
-- **Estado actual:** Constitución (`AGENTS.md`, `mission.md`, `tech-stack.md`, `roadmap.md`) y catálogo de 12 entidades definidos. Sin código generado aún.
+- **Estado actual:** Estructura inicial del backend en .NET 9 creada con Clean Architecture (`Domain`, `Application`, `Infrastructure`, `API`) y entidades base de dominio `Rol` y `Usuario`.
 - **Orden definido:** Backend por capas (`Domain` -> `Application` -> `Infrastructure` -> `API`) y luego `Frontend` con Bootstrap, iniciando por `001-panel-usuarios`.
-- **Próximo paso:** Crear la rama para la Tarea #01 y pedirle a OpenCode el plan en 5 puntos antes de tocar archivos.
+- **Tarea #01 completada:**
+  - Archivos creados: `backend/HospitalGestion.sln`, `HospitalGestion.Domain.csproj`, `HospitalGestion.Application.csproj`, `HospitalGestion.Infrastructure.csproj`, `HospitalGestion.API.csproj`, `Entities/Rol.cs`, `Entities/Usuario.cs`.
+- **Próximo paso:** Tarea #02 - `[DOMAIN] P0: Crear entidades de los 3 actores (Administrador, Medico, Paciente) y enums de estado/rol (feat/02-domain-actores)`.
