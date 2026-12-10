@@ -12,7 +12,7 @@
 - [x] **02.** `[DOMAIN] P0:` Crear entidades de los 3 actores (`Administrador`, `Medico`, `Paciente`) y enums de estado/rol (`feat/02-domain-actores`).
 
 ### Fase 2: Capa `Application`
-- [ ] **03.** `[APPLICATION] P0:` Definir interfaces de repositorios (`IUsuarioRepository`, `IRolRepository`) y DTOs de autenticación/usuarios (`feat/03-application-interfaces-dtos`).
+- [x] **03.** `[APPLICATION] P0:` Definir interfaces de repositorios (`IUsuarioRepository`, `IRolRepository`) y DTOs de autenticación/usuarios (`feat/03-application-interfaces-dtos`).
 - [ ] **04.** `[APPLICATION] P0:` Implementar servicios de autenticación (registro paciente, login, hashing) y gestión de usuarios por rol (`feat/04-application-servicios-auth-usuarios`).
 
 ### Fase 3: Capa `Infrastructure`

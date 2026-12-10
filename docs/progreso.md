@@ -7,4 +7,7 @@
 - **Tarea #02 completada:**
   - Archivos creados: `Enums/TipoRol.cs`, `Enums/EstadoUsuario.cs`, `Entities/Administrador.cs`, `Entities/Medico.cs`, `Entities/Paciente.cs`.
   - Archivo modificado: `Entities/Usuario.cs` (propiedad `Estado` de tipo `EstadoUsuario` y navegaciones 1:1 `Administrador?`, `Medico?`, `Paciente?`; se reemplazó `bool Activo`).
-- **Próximo paso:** Tarea #03 - `[APPLICATION] P0: Definir interfaces de repositorios (IUsuarioRepository, IRolRepository) y DTOs de autenticación/usuarios (feat/03-application-interfaces-dtos)`.
+- **Tarea #03 completada:**
+  - Archivos creados: `Interfaces/Repositories/IUsuarioRepository.cs`, `Interfaces/Repositories/IRolRepository.cs`, `DTOs/Auth/LoginRequestDto.cs`, `DTOs/Auth/RegistroPacienteRequestDto.cs`, `DTOs/Auth/AuthResponseDto.cs`, `DTOs/Usuarios/UsuarioDto.cs`, `DTOs/Usuarios/CrearUsuarioRequestDto.cs`, `DTOs/Usuarios/ActualizarUsuarioRequestDto.cs`, `DTOs/Roles/RolDto.cs`.
+  - `HospitalGestion.Application.csproj` solo referencia a `Domain` (sin paquetes EF Core/ASP.NET); ningún DTO de salida expone `PasswordHash`.
+- **Próximo paso:** Tarea #04 - `[APPLICATION] P0: Implementar servicios de autenticación (registro paciente, login, hashing) y gestión de usuarios por rol (feat/04-application-servicios-auth-usuarios)`.
