@@ -16,4 +16,13 @@
   - Hashing con PBKDF2 (`System.Security.Cryptography`, sin paquetes); JWT solo como interfaz `IJwtTokenGenerator` (implementación real en #07); `Application.csproj` sigue referenciando solo a `Domain`; ningún DTO expone `PasswordHash`.
   - Compilación verificada: `dotnet build backend/HospitalGestion.sln` -> 0 errores, 0 advertencias.
   - Pendiente para #05/#06: los repositorios EF deben resolver el rol del usuario; para actualizar perfiles por rol, `ObtenerPorIdAsync` debe cargar las navegaciones `Administrador`/`Medico`/`Paciente`.
-- **Próximo paso:** Tarea #05 - `[INFRASTRUCTURE] P0: Configurar AppDbContext, Fluent API (claves, índices únicos de Email/DNI/Matrícula) y seed de roles + admin inicial (feat/05-infra-dbcontext-seed)`.
+- **Tarea #05 completada:**
+  - Archivos creados en `HospitalGestion.Infrastructure`: `Persistence/AppDbContext.cs`, `Persistence/AppDbContextFactory.cs`, `Persistence/Configurations/RolConfiguration.cs`, `UsuarioConfiguration.cs`, `AdministradorConfiguration.cs`, `MedicoConfiguration.cs`, `PacienteConfiguration.cs`, `Persistence/Seeding/SeedData.cs`.
+  - Archivo modificado: `HospitalGestion.Infrastructure.csproj` (EF Core `9.0.8`: `SqlServer` y `Design` con `PrivateAssets="all"`).
+  - Fluent API: esquema `dbo`; tablas `Roles`, `Usuarios`, `Administradores`, `Medicos`, `Pacientes`; longitudes explícitas; `EstadoUsuario` como `int` con check constraint; relaciones 1:1 con FK única y borrado en cascada `Usuario -> perfil`; `Rol -> Usuario` con `Restrict`.
+  - Índices únicos: `Usuarios.Email`, `Usuarios.Dni`, `Medicos.Matricula` (además de `Roles.Nombre` y `UsuarioId` en cada perfil).
+  - Seed con `HasData` e IDs fijos: roles 1/2/3 y admin `admin@hospital.local` / DNI `00000000` / cargo "Administrador del sistema"; hash PBKDF2 precalculado verificado contra `Pbkdf2PasswordHasher`; `FechaCreacion` fija `2026-01-01T00:00:00Z`.
+  - Conexión resuelta en `AppDbContextFactory` por `args` o `ConnectionStrings__DefaultConnection`, con fallback a LocalDB; `appsettings` se deja para #07.
+  - Verificación: `dotnet build backend/HospitalGestion.sln` -> 0 errores, 0 advertencias; `dotnet ef dbcontext info` confirma `AppDbContext` + provider SQL Server; DDL generado con `dotnet ef dbcontext script` confirma tablas, FKs, check constraint, índices únicos e inserts del seed.
+  - Pendiente para #06: implementar repositorios EF y crear/aplicar la migración inicial (no se generó migración en #05).
+- **Próximo paso:** Tarea #06 - `[INFRASTRUCTURE] P0: Implementar repositorios con EF Core y generar/aplicar migración inicial en SQL Server (feat/06-infra-repos-migracion)`.
