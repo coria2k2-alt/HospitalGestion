@@ -17,12 +17,19 @@
 
 ### Fase 3: Capa `Infrastructure`
 - [x] **05.** `[INFRASTRUCTURE] P0:` Configurar `AppDbContext`, Fluent API (claves, índices únicos de Email/DNI/Matrícula) y seed de roles + admin inicial (`feat/05-infra-dbcontext-seed`).
-- [ ] **06.** `[INFRASTRUCTURE] P0:` Implementar repositorios con EF Core y generar/aplicar migración inicial en SQL Server (`feat/06-infra-repos-migracion`).
+- [x] **06.** `[INFRASTRUCTURE] P0:` Implementar repositorios con EF Core y generar/aplicar migración inicial en SQL Server (`feat/06-infra-repos-migracion`).
 
 ### Fase 4: Capa `API`
 - [ ] **07.** `[API] P0:` Configurar `Program.cs`, JWT, políticas de autorización por rol (`Administrador`, `Medico`, `Paciente`) y Middleware global de errores (`feat/07-api-jwt-middleware`).
 - [ ] **08.** `[API] P1:` Crear `AuthController` (`login`, `register`) y `UsuariosController` (CRUD admin + perfil propio `/me`) (`feat/08-api-controllers-usuarios`).
 
-### Fase 5: Capa `Frontend` (Bootstrap)
-- [ ] **09.** `[FRONTEND] P0:` Crear `login.html`, `register.html` y cliente HTTP (`api.js`) con manejo de token y redirección por rol (`feat/09-front-auth-bootstrap`).
-- [ ] **10.** `[FRONTEND] P1:` Crear panel de `Administrador` (gestión de usuarios/médicos) y vistas base de `Médico` y `Paciente` con Bootstrap (`feat/10-front-paneles-actores`).
+### Fase 5: Capa `Frontend` (React + JavaScript + CSS)
+- [ ] **09.** `[FRONTEND] P0:` Inicializar proyecto React con Vite (JavaScript + CSS), estructurar carpetas (`pages/`, `components/`, `services/`, `context/`, `styles/`) y configurar cliente HTTP (`api.js`) con adjunto automático de token JWT (`feat/09-front-setup-api-react`).
+- [ ] **10.** `[FRONTEND] P0:` Implementar `AuthContext` (persistencia de sesión, decodificación/lectura de rol, logout) y pantallas `Login` y `Register` (registro de pacientes) con validaciones y redirección por rol (`feat/10-front-auth-react`).
+- [ ] **11.** `[FRONTEND] P0:` Crear layout base responsivo con CSS modular/variables (navbar según rol, menú lateral, manejo de estados de carga y alertas) y rutas protegidas (`PrivateRoute` / `RoleRoute`) (`feat/11-front-layout-rutas-react`).
+- [ ] **12.** `[FRONTEND] P1:` Crear panel de `Administrador`: listado paginado/filtrado de usuarios por rol y estado, alta de `Administrador` y `Médico`, edición y activación/desactivación (`feat/12-front-panel-admin-react`).
+- [ ] **13.** `[FRONTEND] P1:` Crear vistas base de `Médico` y `Paciente` y pantalla compartida de **Mi Perfil (`/me`)** para consultar y actualizar datos propios por rol (`feat/13-front-paneles-medico-paciente-perfil`).
+
+### Fase 6: Integración, Calidad y Cierre del Módulo
+- [ ] **14.** `[API] P1:` Configurar CORS en `.NET` para el origen de Vite/React, esquema `Bearer` (JWT) en Swagger/OpenAPI y smoke tests de `AuthController` y `UsuariosController` (`feat/14-api-cors-swagger-smoke`).
+- [ ] **15.** `[DOCS / QA] P2:` Documentar guía de ejecución local completa (SQL Server, migraciones EF Core, backend .NET 9 y frontend React) y checklist de pruebas end-to-end por rol (`feat/15-docs-qa-e2e`).

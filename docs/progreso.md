@@ -1,7 +1,7 @@
 # Progreso del Proyecto — Gestión Hospitalaria
 
-- **Estado actual:** Estructura inicial del backend en .NET 9 creada con Clean Architecture (`Domain`, `Application`, `Infrastructure`, `API`) y capa `Domain` completa con entidades base y actores.
-- **Orden definido:** Backend por capas (`Domain` -> `Application` -> `Infrastructure` -> `API`) y luego `Frontend` con Bootstrap, iniciando por `001-panel-usuarios`.
+- **Estado actual:** Backend en .NET 9 con Clean Architecture (`Domain`, `Application`, `Infrastructure`, `API`); `Domain`, `Application` e `Infrastructure` completas (persistencia EF Core con migración inicial aplicada en SQL Server). Siguiente capa: `API`.
+- **Orden definido:** Backend por capas (`Domain` -> `Application` -> `Infrastructure` -> `API`) y luego `Frontend` con React, iniciando por `001-panel-usuarios`.
 - **Tarea #01 completada:**
   - Archivos creados: `backend/HospitalGestion.sln`, `HospitalGestion.Domain.csproj`, `HospitalGestion.Application.csproj`, `HospitalGestion.Infrastructure.csproj`, `HospitalGestion.API.csproj`, `Entities/Rol.cs`, `Entities/Usuario.cs`.
 - **Tarea #02 completada:**
@@ -25,4 +25,13 @@
   - Conexión resuelta en `AppDbContextFactory` por `args` o `ConnectionStrings__DefaultConnection`, con fallback a LocalDB; `appsettings` se deja para #07.
   - Verificación: `dotnet build backend/HospitalGestion.sln` -> 0 errores, 0 advertencias; `dotnet ef dbcontext info` confirma `AppDbContext` + provider SQL Server; DDL generado con `dotnet ef dbcontext script` confirma tablas, FKs, check constraint, índices únicos e inserts del seed.
   - Pendiente para #06: implementar repositorios EF y crear/aplicar la migración inicial (no se generó migración en #05).
-- **Próximo paso:** Tarea #06 - `[INFRASTRUCTURE] P0: Implementar repositorios con EF Core y generar/aplicar migración inicial en SQL Server (feat/06-infra-repos-migracion)`.
+- **Tarea #06 completada:**
+  - Archivos creados en `HospitalGestion.Infrastructure`: `Persistence/Repositories/UsuarioRepository.cs`, `Persistence/Repositories/RolRepository.cs`, `Persistence/Migrations/20261210223634_MigracionInicial.cs`, `Persistence/Migrations/20261210223634_MigracionInicial.Designer.cs`, `Persistence/Migrations/AppDbContextModelSnapshot.cs`.
+  - `UsuarioRepository`: `ObtenerPorIdAsync` tracked con `Rol` + perfiles (`Administrador`/`Medico`/`Paciente`); email/DNI con `Rol`; listado `AsNoTracking`; `Agregar`/`Actualizar`/`Eliminar` con `SaveChangesAsync`; violaciones únicas SQL (2601/2627) traducidas a `ConflictException`.
+  - `RolRepository`: búsquedas por Id/Nombre **tracked** (necesario para que `Agregar` no intente insertar el rol referenciado), listado `AsNoTracking`.
+  - Migración `MigracionInicial` generada en `Persistence/Migrations` y aplicada en LocalDB (`HospitalGestionDb`), `ProductVersion` 9.0.8.
+  - Verificación: `dotnet build backend/HospitalGestion.sln` -> 0 errores, 0 advertencias; `dotnet ef migrations list` muestra la migración aplicada; `dotnet ef migrations has-pending-model-changes` -> “No changes have been made to the model since the last migration”.
+  - `sqlcmd`: `__EFMigrationsHistory` con la migración; `Roles`=3, `Usuarios`=1 (admin), `Administradores`=1; FKs `CASCADE` en perfiles y `NO_ACTION` en rol; índices únicos `Usuarios.Email`, `Usuarios.Dni`, `Medicos.Matricula` y `Roles.Nombre` presentes.
+  - Smoke test de repositorios en harness temporal (fuera del repo) con transacción y `Rollback`: 18 comprobaciones PASS (búsquedas, tracking, alta de paciente, lectura con navegaciones, actualización de perfil, listado, baja en cascada y conflicto por email duplicado). Sin datos de prueba residuales.
+  - Pendiente para #07: registrar `AppDbContext`, repositorios y servicios en DI (`Scoped`), configurar JWT, políticas por rol y middleware global de errores; mover la cadena de conexión a `appsettings`/User Secrets.
+- **Próximo paso:** Tarea #07 - `[API] P0: Configurar Program.cs, JWT, políticas de autorización por rol (Administrador, Medico, Paciente) y Middleware global de errores (feat/07-api-jwt-middleware)`.
