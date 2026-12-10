@@ -10,4 +10,10 @@
 - **Tarea #03 completada:**
   - Archivos creados: `Interfaces/Repositories/IUsuarioRepository.cs`, `Interfaces/Repositories/IRolRepository.cs`, `DTOs/Auth/LoginRequestDto.cs`, `DTOs/Auth/RegistroPacienteRequestDto.cs`, `DTOs/Auth/AuthResponseDto.cs`, `DTOs/Usuarios/UsuarioDto.cs`, `DTOs/Usuarios/CrearUsuarioRequestDto.cs`, `DTOs/Usuarios/ActualizarUsuarioRequestDto.cs`, `DTOs/Roles/RolDto.cs`.
   - `HospitalGestion.Application.csproj` solo referencia a `Domain` (sin paquetes EF Core/ASP.NET); ningún DTO de salida expone `PasswordHash`.
-- **Próximo paso:** Tarea #04 - `[APPLICATION] P0: Implementar servicios de autenticación (registro paciente, login, hashing) y gestión de usuarios por rol (feat/04-application-servicios-auth-usuarios)`.
+- **Tarea #04 completada:**
+  - Archivos creados en `HospitalGestion.Application`: `Interfaces/Security/IPasswordHasher.cs`, `Interfaces/Security/IJwtTokenGenerator.cs`, `Security/Pbkdf2PasswordHasher.cs`, `Interfaces/Services/IAuthService.cs`, `Interfaces/Services/IUsuarioService.cs`, `Services/AuthService.cs`, `Services/UsuarioService.cs`, `Common/RolesSistema.cs`, `Mappings/UsuarioMapper.cs`, `Exceptions/NotFoundException.cs`, `Exceptions/ConflictException.cs`, `Exceptions/UnauthorizedException.cs`, `Exceptions/ForbiddenException.cs`, `Exceptions/ValidationException.cs`.
+  - Archivos modificados: `DTOs/Usuarios/CrearUsuarioRequestDto.cs`, `DTOs/Usuarios/ActualizarUsuarioRequestDto.cs` (campos opcionales de perfil por rol).
+  - Hashing con PBKDF2 (`System.Security.Cryptography`, sin paquetes); JWT solo como interfaz `IJwtTokenGenerator` (implementación real en #07); `Application.csproj` sigue referenciando solo a `Domain`; ningún DTO expone `PasswordHash`.
+  - Compilación verificada: `dotnet build backend/HospitalGestion.sln` -> 0 errores, 0 advertencias.
+  - Pendiente para #05/#06: los repositorios EF deben resolver el rol del usuario; para actualizar perfiles por rol, `ObtenerPorIdAsync` debe cargar las navegaciones `Administrador`/`Medico`/`Paciente`.
+- **Próximo paso:** Tarea #05 - `[INFRASTRUCTURE] P0: Configurar AppDbContext, Fluent API (claves, índices únicos de Email/DNI/Matrícula) y seed de roles + admin inicial (feat/05-infra-dbcontext-seed)`.
