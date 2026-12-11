@@ -20,7 +20,7 @@
 - [x] **06.** `[INFRASTRUCTURE] P0:` Implementar repositorios con EF Core y generar/aplicar migración inicial en SQL Server (`feat/06-infra-repos-migracion`).
 
 ### Fase 4: Capa `API`
-- [ ] **07.** `[API] P0:` Configurar `Program.cs`, JWT, políticas de autorización por rol (`Administrador`, `Medico`, `Paciente`) y Middleware global de errores (`feat/07-api-jwt-middleware`).
+- [x] **07.** `[API] P0:` Configurar `Program.cs`, JWT, políticas de autorización por rol (`Administrador`, `Medico`, `Paciente`) y Middleware global de errores (`feat/07-api-jwt-middleware`).
 - [ ] **08.** `[API] P1:` Crear `AuthController` (`login`, `register`) y `UsuariosController` (CRUD admin + perfil propio `/me`) (`feat/08-api-controllers-usuarios`).
 
 ### Fase 5: Capa `Frontend` (React + JavaScript + CSS)
