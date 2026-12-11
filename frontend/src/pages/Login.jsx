@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
+import Alert from '../components/ui/Alert.jsx'
 import { useAuth } from '../context/AuthContext.js'
 import { getFieldErrors } from '../services/authService.js'
 
@@ -24,8 +26,8 @@ function validate(form) {
   return errors
 }
 
-export default function Login({ onIrARegistro }) {
-  const { login } = useAuth()
+export default function Login() {
+  const { login, sesionExpirada } = useAuth()
   const [form, setForm] = useState(INITIAL_FORM)
   const [errors, setErrors] = useState({})
   const [generalError, setGeneralError] = useState('')
@@ -121,6 +123,12 @@ export default function Login({ onIrARegistro }) {
             )}
           </div>
 
+          {sesionExpirada && !generalError && (
+            <Alert variant="error" title="Sesión expirada">
+              Tu sesión expiró. Iniciá sesión nuevamente.
+            </Alert>
+          )}
+
           {generalError && (
             <p className="form-alert" role="alert">
               {generalError}
@@ -134,9 +142,9 @@ export default function Login({ onIrARegistro }) {
 
         <p className="auth-switch">
           ¿No tenés cuenta?{' '}
-          <button type="button" className="auth-link" onClick={onIrARegistro}>
+          <Link className="auth-link" to="/register">
             Registrate como paciente
-          </button>
+          </Link>
         </p>
       </section>
     </main>

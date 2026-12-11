@@ -156,33 +156,6 @@
   cursor: pointer;
 }
 
-.role-landing {
-  width: min(560px, 100%);
-}
-
-.role-badge {
-  display: inline-block;
-  margin-bottom: var(--space-3);
-  padding: var(--space-1) var(--space-3);
-  color: var(--color-primary-dark);
-  background: rgba(15, 118, 110, 0.12);
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-.role-note {
-  margin: var(--space-3) 0 var(--space-5);
-  padding: var(--space-3);
-  background: var(--color-bg);
-  border-radius: var(--radius-sm);
-  font-size: 0.9rem;
-}
-
-.role-note code {
-  font-family: var(--font-mono);
-}
-
 @media (max-width: 600px) {
   .form-grid {
     grid-template-columns: 1fr;
