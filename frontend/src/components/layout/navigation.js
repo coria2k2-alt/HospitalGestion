@@ -1,0 +1,31 @@
+import { ROLES } from '../../context/AuthContext.js'
+
+const NAV_ITEMS = {
+  [ROLES.ADMINISTRADOR]: [
+    { label: 'Inicio', to: '/admin' },
+    { label: 'Usuarios', disabled: true },
+    { label: 'Médicos', disabled: true },
+    { label: 'Especialidades', disabled: true },
+    { label: 'Consultorios', disabled: true },
+    { label: 'Agendas', disabled: true },
+  ],
+  [ROLES.MEDICO]: [
+    { label: 'Inicio', to: '/medico' },
+    { label: 'Agenda', disabled: true },
+    { label: 'Atenciones', disabled: true },
+    { label: 'Historia clínica', disabled: true },
+    { label: 'Recetas', disabled: true },
+  ],
+  [ROLES.PACIENTE]: [
+    { label: 'Inicio', to: '/paciente' },
+    { label: 'Turnos', disabled: true },
+    { label: 'Historial', disabled: true },
+    { label: 'Recetas', disabled: true },
+  ],
+}
+
+export const FUTURE_ITEM_LABEL = 'Próximamente'
+
+export function getNavigationForRole(rol) {
+  return NAV_ITEMS[rol] ?? []
+}

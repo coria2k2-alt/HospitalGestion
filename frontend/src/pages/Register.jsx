@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { useAuth } from '../context/AuthContext.js'
 import { getFieldErrors } from '../services/authService.js'
 
@@ -96,7 +97,7 @@ function buildPayload(form) {
   return payload
 }
 
-export default function Register({ onIrALogin }) {
+export default function Register() {
   const { register } = useAuth()
   const [form, setForm] = useState(INITIAL_FORM)
   const [errors, setErrors] = useState({})
@@ -385,9 +386,9 @@ export default function Register({ onIrALogin }) {
 
         <p className="auth-switch">
           ¿Ya tenés cuenta?{' '}
-          <button type="button" className="auth-link" onClick={onIrALogin}>
+          <Link className="auth-link" to="/login">
             Iniciá sesión
-          </button>
+          </Link>
         </p>
       </section>
     </main>

@@ -1,23 +1,48 @@
-import { useState } from 'react'
-import { useAuth } from './context/AuthContext.js'
+import { Route, Routes } from 'react-router'
+import AppLayout from './components/layout/AppLayout.jsx'
+import GuestOnly from './components/routing/GuestOnly.jsx'
+import RequireAuth from './components/routing/RequireAuth.jsx'
+import RequireRole from './components/routing/RequireRole.jsx'
+import { ROLES } from './context/AuthContext.js'
+import AdminHome from './pages/admin/AdminHome.jsx'
+import HomeRedirect from './pages/HomeRedirect.jsx'
 import Login from './pages/Login.jsx'
+import MedicoHome from './pages/medico/MedicoHome.jsx'
+import NotFound from './pages/NotFound.jsx'
+import PacienteHome from './pages/paciente/PacienteHome.jsx'
 import Register from './pages/Register.jsx'
-import RoleLanding from './pages/RoleLanding.jsx'
-
-function AuthScreens() {
-  const [view, setView] = useState('login')
-
-  if (view === 'register') {
-    return <Register onIrALogin={() => setView('login')} />
-  }
-
-  return <Login onIrARegistro={() => setView('register')} />
-}
 
 function App() {
-  const { estaAutenticado } = useAuth()
+  return (
+    <Routes>
+      <Route element={<GuestOnly />}>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+      </Route>
 
-  return estaAutenticado ? <RoleLanding /> : <AuthScreens />
+      <Route element={<RequireAuth />}>
+        <Route element={<AppLayout />}>
+          <Route index element={<HomeRedirect />} />
+
+          <Route
+            element={<RequireRole allowedRoles={[ROLES.ADMINISTRADOR]} />}
+          >
+            <Route path="admin" element={<AdminHome />} />
+          </Route>
+
+          <Route element={<RequireRole allowedRoles={[ROLES.MEDICO]} />}>
+            <Route path="medico" element={<MedicoHome />} />
+          </Route>
+
+          <Route element={<RequireRole allowedRoles={[ROLES.PACIENTE]} />}>
+            <Route path="paciente" element={<PacienteHome />} />
+          </Route>
+        </Route>
+      </Route>
+
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  )
 }
 
 export default App

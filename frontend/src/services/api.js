@@ -1,5 +1,7 @@
 import { getToken } from './tokenStorage.js'
 
+export const SESSION_EXPIRED_EVENT = 'hg:session-expired'
+
 const DEFAULT_BASE_URL = '/api'
 const API_BASE_URL = (
   import.meta.env?.VITE_API_BASE_URL || DEFAULT_BASE_URL
@@ -107,6 +109,16 @@ function toApiError(status, payload) {
   })
 }
 
+function notifySessionExpired(error) {
+  if (typeof window === 'undefined' || !window.dispatchEvent) {
+    return
+  }
+
+  window.dispatchEvent(
+    new CustomEvent(SESSION_EXPIRED_EVENT, { detail: error }),
+  )
+}
+
 function shouldSerializeBody(body) {
   return (
     body !== undefined &&
@@ -167,7 +179,13 @@ export async function request(path, options = {}) {
   }
 
   if (!response.ok) {
-    throw toApiError(response.status, payload)
+    const error = toApiError(response.status, payload)
+
+    if (auth && response.status === 401) {
+      notifySessionExpired(error)
+    }
+
+    throw error
   }
 
   return payload
