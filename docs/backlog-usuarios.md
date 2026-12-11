@@ -25,7 +25,7 @@
 
 ### Fase 5: Capa `Frontend` (React + JavaScript + CSS)
 - [x] **09.** `[FRONTEND] P0:` Inicializar proyecto React con Vite (JavaScript + CSS), estructurar carpetas (`pages/`, `components/`, `services/`, `context/`, `styles/`) y configurar cliente HTTP (`api.js`) con adjunto automático de token JWT (`feat/09-front-setup-api-react`).
-- [ ] **10.** `[FRONTEND] P0:` Implementar `AuthContext` (persistencia de sesión, decodificación/lectura de rol, logout) y pantallas `Login` y `Register` (registro de pacientes) con validaciones y redirección por rol (`feat/10-front-auth-react`).
+- [x] **10.** `[FRONTEND] P0:` Implementar `AuthContext` (persistencia de sesión, decodificación/lectura de rol, logout) y pantallas `Login` y `Register` (registro de pacientes) con validaciones y redirección por rol (`feat/10-front-auth-react`).
 - [ ] **11.** `[FRONTEND] P0:` Crear layout base responsivo con CSS modular/variables (navbar según rol, menú lateral, manejo de estados de carga y alertas) y rutas protegidas (`PrivateRoute` / `RoleRoute`) (`feat/11-front-layout-rutas-react`).
 - [ ] **12.** `[FRONTEND] P1:` Crear panel de `Administrador`: listado paginado/filtrado de usuarios por rol y estado, alta de `Administrador` y `Médico`, edición y activación/desactivación (`feat/12-front-panel-admin-react`).
 - [ ] **13.** `[FRONTEND] P1:` Crear vistas base de `Médico` y `Paciente` y pantalla compartida de **Mi Perfil (`/me`)** para consultar y actualizar datos propios por rol (`feat/13-front-paneles-medico-paciente-perfil`).
