@@ -9,7 +9,6 @@ public class ActualizarUsuarioRequestDto
     public string Email { get; set; } = string.Empty;
     public string Dni { get; set; } = string.Empty;
     public EstadoUsuario Estado { get; set; }
-    public int RolId { get; set; }
 
     public string? Cargo { get; set; }
     public string? Matricula { get; set; }

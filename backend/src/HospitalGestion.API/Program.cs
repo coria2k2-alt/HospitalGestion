@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using HospitalGestion.API.Extensions;
 using HospitalGestion.API.Middleware;
 
@@ -13,7 +14,10 @@ if (builder.Environment.IsDevelopment())
 }
 
 builder.Services.AddOpenApi();
-builder.Services.AddControllers();
+builder.Services
+    .AddControllers()
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 
 builder.Services
