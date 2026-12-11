@@ -21,7 +21,7 @@
 
 ### Fase 4: Capa `API`
 - [x] **07.** `[API] P0:` Configurar `Program.cs`, JWT, políticas de autorización por rol (`Administrador`, `Medico`, `Paciente`) y Middleware global de errores (`feat/07-api-jwt-middleware`).
-- [ ] **08.** `[API] P1:` Crear `AuthController` (`login`, `register`) y `UsuariosController` (CRUD admin + perfil propio `/me`) (`feat/08-api-controllers-usuarios`).
+- [x] **08.** `[API] P1:` Crear `AuthController` (`login`, `register`) y `UsuariosController` (CRUD admin + perfil propio `/me`) (`feat/08-api-controllers-usuarios`).
 
 ### Fase 5: Capa `Frontend` (React + JavaScript + CSS)
 - [ ] **09.** `[FRONTEND] P0:` Inicializar proyecto React con Vite (JavaScript + CSS), estructurar carpetas (`pages/`, `components/`, `services/`, `context/`, `styles/`) y configurar cliente HTTP (`api.js`) con adjunto automático de token JWT (`feat/09-front-setup-api-react`).

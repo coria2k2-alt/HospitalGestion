@@ -6,6 +6,7 @@ using HospitalGestion.Application.Interfaces.Security;
 using HospitalGestion.Application.Interfaces.Services;
 using HospitalGestion.Application.Mappings;
 using HospitalGestion.Domain.Entities;
+using HospitalGestion.Domain.Enums;
 
 namespace HospitalGestion.Application.Services;
 
@@ -27,14 +28,39 @@ public class UsuarioService : IUsuarioService
         _passwordHasher = passwordHasher;
     }
 
-    public async Task<IReadOnlyList<UsuarioDto>> ObtenerTodosAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<UsuarioDto>> ObtenerTodosAsync(
+        string? rol = null,
+        EstadoUsuario? estado = null,
+        string? busqueda = null,
+        CancellationToken cancellationToken = default)
     {
+        if (estado.HasValue && !Enum.IsDefined(estado.Value))
+        {
+            throw new ValidationException("El estado indicado no es válido.");
+        }
+
         var usuarios = await _usuarioRepository.ObtenerTodosAsync(cancellationToken);
         var roles = await _rolRepository.ObtenerTodosAsync(cancellationToken);
         var rolesPorId = roles.ToDictionary(rol => rol.Id, rol => rol.Nombre);
 
+        var rolBuscado = string.IsNullOrWhiteSpace(rol) ? null : rol.Trim();
+        var textoBuscado = string.IsNullOrWhiteSpace(busqueda) ? null : busqueda.Trim();
+
         return usuarios
-            .Select(usuario => UsuarioMapper.ToDto(usuario, rolesPorId.GetValueOrDefault(usuario.RolId, string.Empty)))
+            .Select(usuario => new
+            {
+                Usuario = usuario,
+                RolNombre = rolesPorId.GetValueOrDefault(usuario.RolId, string.Empty)
+            })
+            .Where(item => rolBuscado is null
+                || string.Equals(item.RolNombre, rolBuscado, StringComparison.OrdinalIgnoreCase))
+            .Where(item => !estado.HasValue || item.Usuario.Estado == estado.Value)
+            .Where(item => textoBuscado is null
+                || item.Usuario.Nombre.Contains(textoBuscado, StringComparison.OrdinalIgnoreCase)
+                || item.Usuario.Apellido.Contains(textoBuscado, StringComparison.OrdinalIgnoreCase)
+                || item.Usuario.Email.Contains(textoBuscado, StringComparison.OrdinalIgnoreCase)
+                || item.Usuario.Dni.Contains(textoBuscado, StringComparison.OrdinalIgnoreCase))
+            .Select(item => UsuarioMapper.ToDto(item.Usuario, item.RolNombre))
             .ToList();
     }
 
@@ -46,6 +72,16 @@ public class UsuarioService : IUsuarioService
         var rol = await _rolRepository.ObtenerPorIdAsync(usuario.RolId, cancellationToken);
 
         return UsuarioMapper.ToDto(usuario, rol?.Nombre ?? string.Empty);
+    }
+
+    public async Task<PerfilUsuarioDto> ObtenerPerfilAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var usuario = await _usuarioRepository.ObtenerPorIdAsync(id, cancellationToken)
+            ?? throw new NotFoundException("No se encontró el usuario indicado.");
+
+        var rol = await _rolRepository.ObtenerPorIdAsync(usuario.RolId, cancellationToken);
+
+        return UsuarioMapper.ToPerfilDto(usuario, rol?.Nombre ?? string.Empty);
     }
 
     public async Task<UsuarioDto> CrearAsync(CrearUsuarioRequestDto request, CancellationToken cancellationToken = default)
@@ -70,6 +106,13 @@ public class UsuarioService : IUsuarioService
 
         var rol = await _rolRepository.ObtenerPorIdAsync(request.RolId, cancellationToken)
             ?? throw new NotFoundException("El rol indicado no existe.");
+
+        if (!string.Equals(rol.Nombre, RolesSistema.Administrador, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(rol.Nombre, RolesSistema.Medico, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ValidationException(
+                "El alta administrativa solo permite usuarios con rol Administrador o Medico.");
+        }
 
         var usuario = new Usuario
         {
@@ -96,6 +139,11 @@ public class UsuarioService : IUsuarioService
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        if (!Enum.IsDefined(request.Estado))
+        {
+            throw new ValidationException("El estado indicado no es válido.");
+        }
+
         var usuario = await _usuarioRepository.ObtenerPorIdAsync(id, cancellationToken)
             ?? throw new NotFoundException("No se encontró el usuario indicado.");
 
@@ -104,17 +152,7 @@ public class UsuarioService : IUsuarioService
         var email = NormalizarEmail(request.Email);
         var dni = NormalizarDni(request.Dni);
 
-        if (!string.Equals(email, usuario.Email, StringComparison.OrdinalIgnoreCase)
-            && await _usuarioRepository.ExisteEmailAsync(email, cancellationToken))
-        {
-            throw new ConflictException("Ya existe un usuario con el email indicado.");
-        }
-
-        if (!string.Equals(dni, usuario.Dni, StringComparison.OrdinalIgnoreCase)
-            && await _usuarioRepository.ExisteDniAsync(dni, cancellationToken))
-        {
-            throw new ConflictException("Ya existe un usuario con el DNI indicado.");
-        }
+        await ValidarUnicidadAsync(usuario, email, dni, cancellationToken);
 
         usuario.Nombre = request.Nombre.Trim();
         usuario.Apellido = request.Apellido.Trim();
@@ -134,12 +172,81 @@ public class UsuarioService : IUsuarioService
         return UsuarioMapper.ToDto(usuario, rol?.Nombre ?? string.Empty);
     }
 
+    public async Task<PerfilUsuarioDto> ActualizarPerfilAsync(
+        int id,
+        ActualizarPerfilRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var usuario = await _usuarioRepository.ObtenerPorIdAsync(id, cancellationToken)
+            ?? throw new NotFoundException("No se encontró el usuario indicado.");
+
+        ValidarDatosBasicos(request.Nombre, request.Apellido, request.Email, request.Dni);
+
+        var email = NormalizarEmail(request.Email);
+        var dni = NormalizarDni(request.Dni);
+
+        await ValidarUnicidadAsync(usuario, email, dni, cancellationToken);
+
+        usuario.Nombre = request.Nombre.Trim();
+        usuario.Apellido = request.Apellido.Trim();
+        usuario.Email = email;
+        usuario.Dni = dni;
+
+        var rol = await _rolRepository.ObtenerPorIdAsync(usuario.RolId, cancellationToken)
+            ?? throw new NotFoundException("No se encontró el rol del usuario.");
+
+        ActualizarPerfilPropio(usuario, rol.Nombre, request);
+
+        await _usuarioRepository.ActualizarAsync(usuario, cancellationToken);
+
+        return UsuarioMapper.ToPerfilDto(usuario, rol.Nombre);
+    }
+
+    public async Task CambiarEstadoAsync(
+        int id,
+        EstadoUsuario estado,
+        CancellationToken cancellationToken = default)
+    {
+        if (!Enum.IsDefined(estado) || estado == EstadoUsuario.Pendiente)
+        {
+            throw new ValidationException("El estado indicado no es válido. Use Activo o Inactivo.");
+        }
+
+        var usuario = await _usuarioRepository.ObtenerPorIdAsync(id, cancellationToken)
+            ?? throw new NotFoundException("No se encontró el usuario indicado.");
+
+        usuario.Estado = estado;
+
+        await _usuarioRepository.ActualizarAsync(usuario, cancellationToken);
+    }
+
     public async Task EliminarAsync(int id, CancellationToken cancellationToken = default)
     {
         var usuario = await _usuarioRepository.ObtenerPorIdAsync(id, cancellationToken)
             ?? throw new NotFoundException("No se encontró el usuario indicado.");
 
         await _usuarioRepository.EliminarAsync(usuario, cancellationToken);
+    }
+
+    private async Task ValidarUnicidadAsync(
+        Usuario usuario,
+        string email,
+        string dni,
+        CancellationToken cancellationToken)
+    {
+        if (!string.Equals(email, usuario.Email, StringComparison.OrdinalIgnoreCase)
+            && await _usuarioRepository.ExisteEmailAsync(email, cancellationToken))
+        {
+            throw new ConflictException("Ya existe un usuario con el email indicado.");
+        }
+
+        if (!string.Equals(dni, usuario.Dni, StringComparison.OrdinalIgnoreCase)
+            && await _usuarioRepository.ExisteDniAsync(dni, cancellationToken))
+        {
+            throw new ConflictException("Ya existe un usuario con el DNI indicado.");
+        }
     }
 
     private static void AsignarPerfilPorRol(Usuario usuario, string nombreRol, CrearUsuarioRequestDto request)
@@ -264,6 +371,58 @@ public class UsuarioService : IUsuarioService
                 }
 
                 break;
+        }
+    }
+
+    private static void ActualizarPerfilPropio(
+        Usuario usuario,
+        string nombreRol,
+        ActualizarPerfilRequestDto request)
+    {
+        switch (nombreRol)
+        {
+            case RolesSistema.Administrador:
+                if (string.IsNullOrWhiteSpace(request.Cargo))
+                {
+                    throw new ValidationException("El cargo es obligatorio para un administrador.");
+                }
+
+                usuario.Administrador ??= new Administrador { UsuarioId = usuario.Id };
+                usuario.Administrador.Cargo = request.Cargo.Trim();
+                break;
+
+            case RolesSistema.Medico:
+                if (string.IsNullOrWhiteSpace(request.Matricula))
+                {
+                    throw new ValidationException("La matrícula es obligatoria para un médico.");
+                }
+
+                usuario.Medico ??= new Medico { UsuarioId = usuario.Id };
+                usuario.Medico.Matricula = request.Matricula.Trim();
+                usuario.Medico.TelefonoContacto = request.TelefonoContacto?.Trim() ?? string.Empty;
+                break;
+
+            case RolesSistema.Paciente:
+                if (request.FechaNacimiento is null)
+                {
+                    throw new ValidationException("La fecha de nacimiento es obligatoria para un paciente.");
+                }
+
+                if (request.FechaNacimiento.Value.Date > DateTime.UtcNow.Date)
+                {
+                    throw new ValidationException("La fecha de nacimiento no puede ser futura.");
+                }
+
+                usuario.Paciente ??= new Paciente { UsuarioId = usuario.Id };
+                usuario.Paciente.FechaNacimiento = request.FechaNacimiento.Value;
+                usuario.Paciente.Direccion = request.Direccion?.Trim();
+                usuario.Paciente.Telefono = request.Telefono?.Trim();
+                usuario.Paciente.ObraSocial = request.ObraSocial?.Trim();
+                usuario.Paciente.NumeroAfiliado = request.NumeroAfiliado?.Trim();
+                break;
+
+            default:
+                throw new ValidationException($"Rol '{nombreRol}' no soportado.");
         }
     }
 

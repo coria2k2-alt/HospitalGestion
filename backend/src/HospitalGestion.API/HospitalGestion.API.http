@@ -1,6 +1,126 @@
-@HospitalGestion.API_HostAddress = http://localhost:5207
+@host = http://localhost:5207
+@adminEmail = admin@hospital.local
+### Reemplazar por la contraseña del admin seed de tu LocalDB (no versionar credenciales).
+@adminPassword = PASSWORD_DEL_SEED_LOCAL
 
-GET {{HospitalGestion.API_HostAddress}}/openapi/v1.json
-Accept: application/json
+### Login administrador (guarda el token en la variable loginAdmin)
+# @name loginAdmin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
 
 ###
+@adminToken = {{loginAdmin.response.body.$.token}}
+
+### Listar usuarios (Administrador)
+GET {{host}}/api/usuarios
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### Listar usuarios filtrando por rol y estado
+GET {{host}}/api/usuarios?rol=Medico&estado=Activo&busqueda=perez
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### Obtener usuario por id
+GET {{host}}/api/usuarios/1
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### Registrar paciente (público)
+# @name registrarPaciente
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "nombre": "Ana",
+  "apellido": "Perez",
+  "email": "ana.perez@example.com",
+  "dni": "30111222",
+  "password": "Paciente12345",
+  "fechaNacimiento": "1990-05-10",
+  "direccion": "Calle Falsa 123",
+  "telefono": "1144556677",
+  "obraSocial": "OSDE",
+  "numeroAfiliado": "OSDE-001"
+}
+
+###
+@pacienteToken = {{registrarPaciente.response.body.$.token}}
+
+### Perfil propio del paciente autenticado
+GET {{host}}/api/usuarios/me
+Authorization: Bearer {{pacienteToken}}
+Accept: application/json
+
+### Actualizar perfil propio del paciente
+PUT {{host}}/api/usuarios/me
+Authorization: Bearer {{pacienteToken}}
+Content-Type: application/json
+
+{
+  "nombre": "Ana",
+  "apellido": "Perez",
+  "email": "ana.perez@example.com",
+  "dni": "30111222",
+  "fechaNacimiento": "1990-05-10",
+  "direccion": "Nueva Direccion 456",
+  "telefono": "1144556677",
+  "obraSocial": "OSDE",
+  "numeroAfiliado": "OSDE-001"
+}
+
+### Alta de médico (Administrador)
+# @name crearMedico
+POST {{host}}/api/usuarios
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "nombre": "Carlos",
+  "apellido": "Gomez",
+  "email": "carlos.gomez@example.com",
+  "dni": "28111222",
+  "password": "Medico12345",
+  "rolId": 2,
+  "matricula": "MP-12345",
+  "telefonoContacto": "1144558899"
+}
+
+### Editar médico
+@medicoId = {{crearMedico.response.body.$.id}}
+PUT {{host}}/api/usuarios/{{medicoId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "nombre": "Carlos",
+  "apellido": "Gomez",
+  "email": "carlos.gomez@example.com",
+  "dni": "28111222",
+  "estado": "Activo",
+  "matricula": "MP-12345",
+  "telefonoContacto": "1144550000"
+}
+
+### Desactivar médico
+PATCH {{host}}/api/usuarios/{{medicoId}}/estado
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "estado": "Inactivo"
+}
+
+### Reactivar médico
+PATCH {{host}}/api/usuarios/{{medicoId}}/estado
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "estado": "Activo"
+}
