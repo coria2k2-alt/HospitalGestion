@@ -41,6 +41,19 @@ export function AuthProvider({ children }) {
     setSesionExpirada(true)
   }, [])
 
+  const actualizarUsuarioSesion = useCallback((cambios) => {
+    setSession((actual) => {
+      if (!actual) {
+        return actual
+      }
+
+      return {
+        ...actual,
+        usuario: { ...actual.usuario, ...cambios },
+      }
+    })
+  }, [])
+
   useEffect(() => {
     if (typeof window === 'undefined') {
       return undefined
@@ -88,8 +101,16 @@ export function AuthProvider({ children }) {
       login,
       register,
       logout,
+      actualizarUsuarioSesion,
     }),
-    [session, sesionExpirada, login, register, logout],
+    [
+      session,
+      sesionExpirada,
+      login,
+      register,
+      logout,
+      actualizarUsuarioSesion,
+    ],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
