@@ -38,7 +38,7 @@ export default function Sidebar({ abierto, onClose, onNavigate }) {
               ) : (
                 <NavLink
                   to={item.to}
-                  end
+                  end={item.end ?? true}
                   className={({ isActive }) =>
                     `sidebar-link${isActive ? ' is-active' : ''}`
                   }

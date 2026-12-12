@@ -5,6 +5,9 @@ import RequireAuth from './components/routing/RequireAuth.jsx'
 import RequireRole from './components/routing/RequireRole.jsx'
 import { ROLES } from './context/AuthContext.js'
 import AdminHome from './pages/admin/AdminHome.jsx'
+import AdminUsuarioEditar from './pages/admin/AdminUsuarioEditar.jsx'
+import AdminUsuarioNuevo from './pages/admin/AdminUsuarioNuevo.jsx'
+import AdminUsuarios from './pages/admin/AdminUsuarios.jsx'
 import HomeRedirect from './pages/HomeRedirect.jsx'
 import Login from './pages/Login.jsx'
 import MedicoHome from './pages/medico/MedicoHome.jsx'
@@ -28,6 +31,12 @@ function App() {
             element={<RequireRole allowedRoles={[ROLES.ADMINISTRADOR]} />}
           >
             <Route path="admin" element={<AdminHome />} />
+            <Route path="admin/usuarios" element={<AdminUsuarios />} />
+            <Route path="admin/usuarios/nuevo" element={<AdminUsuarioNuevo />} />
+            <Route
+              path="admin/usuarios/:id/editar"
+              element={<AdminUsuarioEditar />}
+            />
           </Route>
 
           <Route element={<RequireRole allowedRoles={[ROLES.MEDICO]} />}>

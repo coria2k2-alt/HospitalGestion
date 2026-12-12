@@ -3,7 +3,7 @@ import { ROLES } from '../../context/AuthContext.js'
 const NAV_ITEMS = {
   [ROLES.ADMINISTRADOR]: [
     { label: 'Inicio', to: '/admin' },
-    { label: 'Usuarios', disabled: true },
+    { label: 'Usuarios', to: '/admin/usuarios', end: false },
     { label: 'Médicos', disabled: true },
     { label: 'Especialidades', disabled: true },
     { label: 'Consultorios', disabled: true },

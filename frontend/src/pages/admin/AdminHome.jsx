@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import Alert from '../../components/ui/Alert.jsx'
 import { useAuth } from '../../context/AuthContext.js'
 
@@ -6,6 +7,7 @@ const MODULES = [
     title: 'Usuarios',
     description:
       'Listado por rol y estado, alta de administradores/médicos, edición y activación.',
+    to: '/admin/usuarios',
   },
   {
     title: 'Médicos',
@@ -38,8 +40,9 @@ export default function AdminHome() {
         </p>
       </header>
 
-      <Alert variant="info" title="Módulo en construcción">
-        El panel completo de administración se implementa en la Tarea #12.
+      <Alert variant="info" title="Gestión de usuarios disponible">
+        El módulo de Usuarios ya está operativo. Médicos, especialidades,
+        consultorios y agendas se incorporarán en próximas tareas.
       </Alert>
 
       <div className="page-grid">
@@ -47,7 +50,13 @@ export default function AdminHome() {
           <article className="page-card" key={modulo.title}>
             <h2>{modulo.title}</h2>
             <p>{modulo.description}</p>
-            <span className="page-card-tag">Próximamente</span>
+            {modulo.to ? (
+              <Link className="page-card-link" to={modulo.to}>
+                Gestionar usuarios
+              </Link>
+            ) : (
+              <span className="page-card-tag">Próximamente</span>
+            )}
           </article>
         ))}
       </div>
