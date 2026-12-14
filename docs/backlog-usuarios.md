@@ -1,7 +1,7 @@
-# Backlog Enumerado — Módulo Usuarios y Roles (`001-panel-usuarios`)
+# Backlog Enumerado — Sistema de Gestión Hospitalaria (`001` a `003`)
 
 ## Reglas por tarea
-1. Crear rama desde `main` / `develop`.
+1. Crear rama desde `main` / `develop` / `master` actualizado.
 2. Pedir a OpenCode en modo **Plan** el plan en 5 puntos y dar el OK.
 3. Ejecutar en modo **Build**, pedir qué se probó y qué falta probar, hacer commit y marcar `[x]`.
 
@@ -30,6 +30,21 @@
 - [x] **12.** `[FRONTEND] P1:` Crear panel de `Administrador`: listado paginado/filtrado de usuarios por rol y estado, alta de `Administrador` y `Médico`, edición y activación/desactivación (`feat/12-front-panel-admin-react`).
 - [x] **13.** `[FRONTEND] P1:` Crear vistas base de `Médico` y `Paciente` y pantalla compartida de **Mi Perfil (`/perfil`)** conectada a `/api/usuarios/me` para consultar y actualizar datos propios por rol (`feat/13-front-paneles-medico-paciente-perfil`).
 
-### Fase 6: Integración, Calidad y Cierre del Módulo
+### Fase 6: Integración, Calidad y Cierre del Módulo `001-panel-usuarios`
 - [x] **14.** `[API] P1:` Configurar CORS en `.NET` para el origen de Vite/React, esquema `Bearer` (JWT) en Swagger/OpenAPI y smoke tests de `AuthController` y `UsuariosController` (`feat/14-api-cors-swagger-smoke`).
-- [ ] **15.** `[DOCS / QA] P2:` Documentar guía de ejecución local completa (SQL Server, migraciones EF Core, backend .NET 9 y frontend React) y checklist de pruebas end-to-end por rol (`feat/15-docs-qa-e2e`).
+- [x] **15.** `[DOCS / QA] P2:` Documentar guía de ejecución local completa (SQL Server, migraciones EF Core, backend .NET 9 y frontend React) y checklist de pruebas end-to-end por rol (`feat/15-docs-qa-e2e`).
+
+---
+
+### Fase 7: Módulo `002-turnos-y-agenda` (Especialidades, Disponibilidad y Turnos)
+- [ ] **16.** `[002-DOMAIN+APP] P0:` Modelar entidades, enums y reglas de negocio de `Especialidad`, `DisponibilidadHoraria` (o agenda médica) y `Turno`, junto con sus DTOs, interfaces de repositorio y validaciones de superposición/estados (`feat/16-turnos-domain-application`).
+- [ ] **17.** `[002-INFRA+API] P0:` Configurar tablas, relaciones y migración EF Core en `Infrastructure`, implementar repositorios/servicios y exponer endpoints REST en `API` (catálogo de especialidades, agenda de médicos y reserva/consulta/cancelación/reprogramación de turnos con control de roles y `ProblemDetails`) (`feat/17-turnos-infra-api`).
+- [ ] **18.** `[002-FRONT] P1:` Construir capa de servicio/errores, vistas de agenda y gestión de turnos para `Paciente` (buscar especialidad/médico, reservar y cancelar/ver sus turnos) y `Médico`/`Administrador` (ver agenda del día/semana y cambiar estados permitidos) integrada a `Navbar`/`Sidebar` (`feat/18-turnos-frontend`).
+
+### Fase 8: Módulo `003-historia-clinica-y-recetas` (Atenciones, Evolución y Recetas)
+- [ ] **19.** `[003-DOMAIN+APP] P0:` Modelar entidades y reglas de `AtencionMedica` (vinculada a `Turno`, `Paciente` y `Médico`), `EntradaHistoriaClinica` y `RecetaMedica` / `ItemReceta`, junto con DTOs, repositorios y reglas de acceso/cierre de atención (`feat/19-atenciones-domain-application`).
+- [ ] **20.** `[003-INFRA+API] P0:` Implementar persistencia EF Core y migración, servicios de aplicación y endpoints REST en `API` para registrar atenciones, consultar historia clínica por paciente y emitir/consultar recetas, asegurando autorización estricta por rol y propiedad del registro (`feat/20-atenciones-infra-api`).
+- [ ] **21.** `[003-FRONT] P1:` Crear vistas y componentes en React para que el `Médico` registre la atención/diagnóstico y emita recetas desde un turno, y para que el `Paciente` consulte su historia clínica y recetas vigentes (`feat/21-atenciones-frontend`).
+
+### Fase 9: Integración Transversal, QA y Cierre
+- [ ] **22.** `[QA+DOCS] P1:` Ampliar smoke tests HTTP para cubrir flujos clave de turnos, atenciones y recetas (incluyendo `401`/`403`/`400`/`409` y limpieza de datos de prueba en `LocalDB`), actualizar documentación y ejecutar checklist E2E de cierre (`feat/22-qa-turnos-atenciones-cierre`).
