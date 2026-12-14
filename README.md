@@ -1,0 +1,65 @@
+# HospitalGestion
+
+Sistema de gestión hospitalaria para administrar usuarios, perfiles y acceso por roles (`Administrador`, `Medico` y `Paciente`).
+
+El módulo activo es `001-panel-usuarios`: autenticación JWT, gestión de usuarios por rol, perfiles propios, panel de administración y vistas base de Médico/Paciente.
+
+## Stack
+
+- **Backend:** C# / ASP.NET Core Web API en .NET 9, Clean Architecture (`Domain`, `Application`, `Infrastructure`, `API`), Entity Framework Core 9 y SQL Server / LocalDB.
+- **Frontend:** React 19 + Vite 8 en JavaScript, CSS propio y `react-router`.
+- **Calidad:** smoke tests HTTP reproducibles, Swagger UI en Development y checklist E2E manual por rol.
+
+## Estructura
+
+```text
+backend/                 Solución .NET (Domain, Application, Infrastructure, API)
+frontend/                React + Vite
+docs/                    Guía local, checklist E2E, notas de despliegue y bitácora
+scripts/smoke/           Smoke tests HTTP de API
+scripts/qa/              Limpieza controlada de datos de prueba en LocalDB
+spec/                    Constitución y especificaciones
+```
+
+## Inicio rápido
+
+Requisitos: .NET SDK 9, Node.js 20.19+ o 22.12+, SQL Server LocalDB y `sqlcmd`.
+
+```powershell
+# 1. Restaurar herramienta EF Core fijada en .config/dotnet-tools.json
+dotnet tool restore
+
+# 2. Configurar la clave JWT de desarrollo (mínimo 32 bytes; no se versiona)
+Push-Location backend/src/HospitalGestion.API
+dotnet user-secrets set "Jwt:Key" "<clave-aleatoria-de-32-bytes-o-mas>"
+Pop-Location
+
+# 3. Aplicar migraciones y seed en LocalDB
+dotnet ef database update --project backend/src/HospitalGestion.Infrastructure --startup-project backend/src/HospitalGestion.Infrastructure
+
+# 4. API en http://localhost:5207 (Swagger en /swagger)
+dotnet run --project backend/src/HospitalGestion.API --launch-profile http
+
+# 5. En otra terminal: frontend en http://localhost:5173
+cd frontend
+npm ci
+Copy-Item .env.example .env.local
+npm run dev
+```
+
+La contraseña del admin seed (`admin@hospital.local`) no está en el repositorio. Se recibe fuera de banda y, para scripts, se pasa por `HG_ADMIN_PASSWORD` o por parámetro.
+
+## Documentación
+
+- [Guía de ejecución local](docs/guia-ejecucion-local.md)
+- [Checklist E2E del módulo 001](docs/checklist-e2e-001-panel-usuarios.md)
+- [Notas de despliegue y deep links](docs/notas-despliegue.md)
+- [Smoke tests HTTP](scripts/smoke/README.md)
+- [Backlog](docs/backlog-usuarios.md) y [bitácora](docs/progreso.md)
+
+## Seguridad
+
+- No versionar `Jwt:Key`, cadenas de conexión con credenciales ni contraseñas de usuarios.
+- En Development se usa User Secrets; en otros entornos, variables de entorno o un gestor de secretos.
+- Swagger UI y el documento OpenAPI solo se exponen en Development.
+- CORS no usa comodines: los orígenes se configuran explícitamente por entorno.

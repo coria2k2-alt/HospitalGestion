@@ -1,0 +1,288 @@
+# Guía de ejecución local — HospitalGestion
+
+Esta guía explica cómo levantar el sistema completo en Windows, verificar la base de datos, ejecutar los smoke tests y limpiar los datos de prueba del módulo `001-panel-usuarios`.
+
+## 1. Arquitectura en una mirada
+
+El backend sigue Clean Architecture:
+
+```text
+Domain          Entidades y reglas de negocio
+Application     Casos de uso, DTOs e interfaces
+Infrastructure  EF Core, SQL Server, repositorios y seed
+API             Controllers, JWT, CORS, Swagger y composición
+```
+
+El frontend consume la API por HTTP y guarda la sesión JWT en el navegador. En desarrollo, Vite hace proxy de `/api` hacia `http://localhost:5207`, por lo que el navegador no necesita CORS para el flujo normal. CORS sigue configurado para permitir llamadas directas desde `http://localhost:5173` y `http://127.0.0.1:5173`.
+
+## 2. Prerrequisitos
+
+| Herramienta | Versión / verificación |
+| --- | --- |
+| Windows | 10 u 11 |
+| .NET SDK | 9.0 (`dotnet --version`) |
+| Node.js | 20.19+ o 22.12+ (`node --version`) |
+| npm | Incluido con Node (`npm --version`) |
+| LocalDB | `sqllocaldb info` |
+| sqlcmd | `sqlcmd -?` |
+| PowerShell | 5.1 o superior (`$PSVersionTable.PSVersion`) |
+
+Opcional: una instancia de SQL Server si no se quiere usar LocalDB.
+
+```powershell
+dotnet --version
+node --version
+npm --version
+sqllocaldb info
+sqlcmd -?
+```
+
+> Vite 8 requiere Node 20.19+ o 22.12+. Una versión anterior puede fallar al iniciar el servidor de desarrollo.
+
+## 3. Herramientas .NET locales
+
+El repositorio fija `dotnet-ef` en `9.0.8` mediante `.config/dotnet-tools.json`. Esto evita que una instalación global más nueva (por ejemplo EF Core 10) intente ejecutar migraciones contra un proyecto EF Core 9.
+
+Desde la raíz del repositorio:
+
+```powershell
+dotnet tool restore
+dotnet ef --version
+```
+
+Resultado esperado: `9.0.8`.
+
+## 4. Secretos de desarrollo
+
+### 4.1 Clave JWT
+
+La API valida que `Jwt:Key` exista y tenga al menos 32 bytes. En Development se configura con User Secrets, fuera del repositorio.
+
+Generar una clave aleatoria:
+
+```powershell
+$bytes = New-Object byte[] 32
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+[Convert]::ToBase64String($bytes)
+```
+
+Guardarla en el proyecto API:
+
+```powershell
+Push-Location backend/src/HospitalGestion.API
+dotnet user-secrets set "Jwt:Key" "<clave-generada>"
+dotnet user-secrets list
+Pop-Location
+```
+
+No pegar la clave en `appsettings*.json`, en documentación ni en commits. En otros entornos se inyecta como variable de entorno `Jwt__Key` o desde un gestor de secretos.
+
+### 4.2 Contraseña del admin seed
+
+El seed crea el usuario `admin@hospital.local` con rol Administrador. La contraseña no está versionada ni debe documentarse: se recibe fuera de banda.
+
+Para los scripts de QA se pasa por variable de entorno o parámetro:
+
+```powershell
+$env:HG_ADMIN_PASSWORD = "<contraseña-recibida>"
+```
+
+No crear scripts que escriban contraseñas en el repositorio ni en archivos temporales persistentes.
+
+### 4.3 Cadena de conexión
+
+En Development, `appsettings.Development.json` usa LocalDB:
+
+```text
+Server=(localdb)\MSSQLLocalDB;Database=HospitalGestionDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True
+```
+
+Para usar otra instancia, sobreescribir sin editar el archivo versionado:
+
+```powershell
+$env:ConnectionStrings__DefaultConnection = "Server=localhost;Database=HospitalGestionDb;User Id=<usuario>;Password=<password>;TrustServerCertificate=True"
+```
+
+> No commitear cadenas con credenciales reales.
+
+## 5. Base de datos y migraciones
+
+### 5.1 Crear o actualizar la base
+
+Desde la raíz:
+
+```powershell
+dotnet tool restore
+
+dotnet ef migrations list `
+  --project backend/src/HospitalGestion.Infrastructure `
+  --startup-project backend/src/HospitalGestion.Infrastructure
+
+dotnet ef database update `
+  --project backend/src/HospitalGestion.Infrastructure `
+  --startup-project backend/src/HospitalGestion.Infrastructure
+```
+
+Se usa `HospitalGestion.Infrastructure` como startup porque contiene `Microsoft.EntityFrameworkCore.Design` y `AppDbContextFactory`. La API no referencia ese paquete de diseño, por lo que usarla como startup hace que `dotnet ef` falle al cargar `Microsoft.EntityFrameworkCore.Design`.
+
+La base por defecto es `HospitalGestionDb` en `(localdb)\MSSQLLocalDB`.
+
+### 5.2 Verificar tablas y seed
+
+```powershell
+sqlcmd -S "(localdb)\MSSQLLocalDB" -d HospitalGestionDb -Q "SELECT name FROM sys.tables ORDER BY name;"
+sqlcmd -S "(localdb)\MSSQLLocalDB" -d HospitalGestionDb -Q "SELECT Id, Nombre FROM Roles ORDER BY Id;"
+sqlcmd -S "(localdb)\MSSQLLocalDB" -d HospitalGestionDb -Q "SELECT Email, Estado FROM Usuarios ORDER BY Email;"
+```
+
+Esperado:
+
+- Tablas de usuarios, roles, médicos y pacientes.
+- Roles `Administrador`, `Medico` y `Paciente`.
+- Usuario `admin@hospital.local` activo.
+
+No borrar ni desactivar el admin seed durante las pruebas.
+
+## 6. Levantar el backend
+
+Desde la raíz:
+
+```powershell
+dotnet run --project backend/src/HospitalGestion.API --launch-profile http
+```
+
+El perfil `http` escucha en:
+
+- API: `http://localhost:5207`
+- Swagger UI: `http://localhost:5207/swagger`
+- OpenAPI: `http://localhost:5207/openapi/v1.json`
+
+El perfil `https` también existe (`https://localhost:7059`), pero para QA local se recomienda `http` y evitar advertencias de certificado.
+
+### 6.1 Usar Swagger
+
+1. Abrir `http://localhost:5207/swagger`.
+2. Ejecutar `POST /api/auth/login` con `admin@hospital.local` y la contraseña recibida.
+3. Copiar el `token` de la respuesta.
+4. Usar **Authorize** y pegar solo el token, sin el prefijo `Bearer`.
+5. Probar endpoints protegidos.
+
+## 7. Levantar el frontend
+
+```powershell
+cd frontend
+npm ci
+Copy-Item .env.example .env.local
+npm run dev
+```
+
+Abrir `http://localhost:5173`.
+
+### 7.1 Proxy de desarrollo
+
+`vite.config.js` redirige `/api` a `http://localhost:5207`. Con `VITE_API_BASE_URL=/api` (valor por defecto del ejemplo), el frontend usa ese proxy y no depende de CORS.
+
+Para llamar directo a la API:
+
+```text
+VITE_API_BASE_URL=http://localhost:5207/api
+```
+
+En ese caso la API debe permitir el origen del frontend. En Development ya están permitidos `http://localhost:5173` y `http://127.0.0.1:5173`.
+
+### 7.2 Preview de producción
+
+```powershell
+npm run build
+npm run preview
+```
+
+`vite preview` sirve el build en `http://localhost:4173`. En Vite 8, `preview.proxy` hereda `server.proxy` si no se define una configuración propia; por eso, con `VITE_API_BASE_URL=/api`, las llamadas a `/api` siguen llegando a la API y no requieren CORS para `4173`.
+
+Si se usa una URL absoluta (`VITE_API_BASE_URL=http://localhost:5207/api`), el navegador llama directo a la API y el origen `http://localhost:4173` debe estar permitido por CORS; la configuración actual no lo incluye. Esta prueba es solo local y no se modifica `appsettings.Development.json` en esta tarea.
+
+## 8. Comandos de calidad
+
+Backend:
+
+```powershell
+dotnet build backend/HospitalGestion.sln -v q
+```
+
+Frontend:
+
+```powershell
+cd frontend
+npm run lint
+npm run build
+```
+
+## 9. Smoke tests de API
+
+El script `scripts/smoke/api-smoke.ps1` prueba autenticación, autorización por rol, CRUD de usuarios, perfiles, validaciones y borrado lógico. Crea datos con prefijo `front14.` y los limpia al finalizar.
+
+Requisitos:
+
+- API escuchando en `http://localhost:5207`.
+- Variable `HG_ADMIN_PASSWORD` con la contraseña del admin seed.
+
+```powershell
+$env:HG_ADMIN_PASSWORD = "<contraseña-recibida>"
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke/api-smoke.ps1
+$LASTEXITCODE
+```
+
+Resultado esperado: `43/43 PASS` y código de salida `0`.
+
+## 10. Limpieza de datos de prueba
+
+El script `scripts/qa/cleanup-localdb.ps1` elimina usuarios cuyos emails empiezan con los prefijos de QA. Por defecto solo toca `front15.`; con `-IncludePrevious` también limpia `front09.` a `front14.`.
+
+### 10.1 Simular la limpieza
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/qa/cleanup-localdb.ps1 -WhatIf
+```
+
+### 10.2 Limpiar el módulo actual
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/qa/cleanup-localdb.ps1
+```
+
+### 10.3 Limpiar módulos anteriores
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/qa/cleanup-localdb.ps1 -IncludePrevious
+```
+
+El script:
+
+- Valida que cada prefijo cumpla `^front\d{2}\.$`.
+- Usa `DELETE` sobre `dbo.Usuarios`; los perfiles `Administradores`, `Medicos` y `Pacientes` se eliminan por cascada. Si se agrega una FK sin cascada, SQL rechazará el borrado y el script fallará.
+- Verifica que no queden usuarios ni registros huérfanos.
+- Comprueba que el admin seed siga existiendo.
+- Devuelve código `1` si algo falla.
+
+## 11. Problemas comunes
+
+| Síntoma | Causa probable | Solución |
+| --- | --- | --- |
+| “Falta la cadena de conexión” | Se ejecutó la API sin su `appsettings.Development.json` | Usar `dotnet run --project ...` desde la raíz |
+| “Jwt:Key no está configurada” o error de longitud | User Secrets ausente | Configurar `Jwt:Key` con 32+ bytes |
+| `dotnet ef` pide versión 10 | Se usó la herramienta global | Ejecutar `dotnet tool restore` en la raíz |
+| LocalDB no encontrado | Instancia detenida o no instalada | `sqllocaldb start MSSQLLocalDB` |
+| Error de CORS en el navegador | Origen no permitido o API caída | Usar el proxy de Vite o revisar CORS |
+| `npm run dev` falla por versión de Node | Node anterior a 20.19/22.12 | Actualizar Node |
+| 401 al probar Swagger | Token vencido o con prefijo `Bearer` | Volver a loguearse y pegar solo el token |
+| 403 con un usuario válido | Rol sin permiso para el endpoint | Probar con el rol correcto |
+| Deep link devuelve 404 en el build | Falta fallback SPA | Ver `docs/notas-despliegue.md` |
+
+## 12. Cierre
+
+Antes de cerrar una sesión:
+
+1. Detener API y Vite con `Ctrl+C`.
+2. Ejecutar la limpieza de datos de prueba.
+3. Actualizar `docs/progreso.md` con lo probado y el próximo paso.
+4. No dejar procesos `dotnet`, `node` ni datos `front15.` activos.
