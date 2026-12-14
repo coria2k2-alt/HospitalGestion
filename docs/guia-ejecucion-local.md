@@ -159,7 +159,7 @@ El perfil `http` escucha en:
 - Swagger UI: `http://localhost:5207/swagger`
 - OpenAPI: `http://localhost:5207/openapi/v1.json`
 
-El perfil `https` también existe (`https://localhost:7059`), pero para QA local se recomienda `http` y evitar advertencias de certificado.
+El perfil `https` también existe (`https://localhost:7059`), pero para QA local se recomienda `http` y evitar advertencias de certificado. En `Development`, la API no ejecuta `UseHttpsRedirection`, así que las llamadas por `http://localhost:5207` no se redirigen a HTTPS ni generan un `307`; en producción la redirección se mantiene.
 
 ### 6.1 Usar Swagger
 
@@ -202,6 +202,8 @@ Abrir `http://localhost:5173`.
 ### 7.1 Proxy de desarrollo
 
 `vite.config.js` redirige `/api` a `http://localhost:5207`. Con `VITE_API_BASE_URL=/api` (valor por defecto del ejemplo), el frontend usa ese proxy y no depende de CORS.
+
+En `Development` la API no redirige HTTP a HTTPS, así que este proxy no recibe `307`. Si se levanta la API en un entorno donde la redirección HTTPS esté activa, el proxy debe apuntar al esquema correcto (por ejemplo `https://localhost:7059` con `secure: false` para el certificado de desarrollo).
 
 Para llamar directo a la API:
 
@@ -295,6 +297,8 @@ El script:
 | `dotnet ef` pide versión 10 | Se usó la herramienta global | Ejecutar `dotnet tool restore` en la raíz |
 | LocalDB no encontrado | Instancia detenida o no instalada | `sqllocaldb start MSSQLLocalDB` |
 | Error de CORS en el navegador | Origen no permitido o API caída | Usar el proxy de Vite o revisar CORS |
+| 307 o 401 intermitente en `/api/usuarios/me` | La API redirige HTTP a HTTPS y el proxy de Vite usa HTTP; el navegador pierde `Authorization` | Levantar la API con `--launch-profile http` en Development; no usar el perfil `https` con el proxy HTTP |
+| “La API redirigió la solicitud” en el frontend | El backend respondió un 3xx y `api.js` lo detectó | Verificar que API y proxy usen el mismo esquema HTTP/HTTPS |
 | `npm run dev` falla por versión de Node | Node anterior a 20.19/22.12 | Actualizar Node |
 | 401 al probar Swagger | Token vencido o con prefijo `Bearer` | Volver a loguearse y pegar solo el token |
 | 403 con un usuario válido | Rol sin permiso para el endpoint | Probar con el rol correcto |

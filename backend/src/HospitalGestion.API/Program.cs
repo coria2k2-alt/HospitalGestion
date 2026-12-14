@@ -32,7 +32,11 @@ var app = builder.Build();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+
 app.UseStatusCodePages();
 app.UseRouting();
 app.UseCors(CorsExtensions.PolicyName);
