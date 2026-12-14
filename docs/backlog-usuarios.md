@@ -31,5 +31,5 @@
 - [x] **13.** `[FRONTEND] P1:` Crear vistas base de `Médico` y `Paciente` y pantalla compartida de **Mi Perfil (`/perfil`)** conectada a `/api/usuarios/me` para consultar y actualizar datos propios por rol (`feat/13-front-paneles-medico-paciente-perfil`).
 
 ### Fase 6: Integración, Calidad y Cierre del Módulo
-- [ ] **14.** `[API] P1:` Configurar CORS en `.NET` para el origen de Vite/React, esquema `Bearer` (JWT) en Swagger/OpenAPI y smoke tests de `AuthController` y `UsuariosController` (`feat/14-api-cors-swagger-smoke`).
+- [x] **14.** `[API] P1:` Configurar CORS en `.NET` para el origen de Vite/React, esquema `Bearer` (JWT) en Swagger/OpenAPI y smoke tests de `AuthController` y `UsuariosController` (`feat/14-api-cors-swagger-smoke`).
 - [ ] **15.** `[DOCS / QA] P2:` Documentar guía de ejecución local completa (SQL Server, migraciones EF Core, backend .NET 9 y frontend React) y checklist de pruebas end-to-end por rol (`feat/15-docs-qa-e2e`).
