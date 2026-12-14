@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { useAuth } from '../../context/AuthContext.js'
 
 export default function Navbar({ menuAbierto, onToggleMenu }) {
@@ -24,7 +25,13 @@ export default function Navbar({ menuAbierto, onToggleMenu }) {
       </button>
 
       <div className="navbar-actions">
-        <span className="navbar-user">{identificacion}</span>
+        <Link
+          className="navbar-user"
+          to="/perfil"
+          title="Ver mi perfil"
+        >
+          {identificacion}
+        </Link>
         <span className="role-badge">{rol || 'Sin rol'}</span>
         <button type="button" className="navbar-logout" onClick={logout}>
           Cerrar sesión
