@@ -171,6 +171,18 @@ export async function request(path, options = {}) {
     })
   }
 
+  if (response.redirected) {
+    throw new ApiError(
+      'La API redirigió la solicitud. Revisá la configuración HTTP/HTTPS del servidor.',
+      {
+        status: response.status,
+        title: 'Redirección inesperada',
+        detail: 'Configurá el frontend y la API con el mismo esquema HTTP/HTTPS.',
+        payload: { redirected: true },
+      },
+    )
+  }
+
   let payload
   try {
     payload = await readResponseBody(response)
