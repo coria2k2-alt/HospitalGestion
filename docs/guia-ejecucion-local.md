@@ -133,6 +133,7 @@ La base por defecto es `HospitalGestionDb` en `(localdb)\MSSQLLocalDB`.
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d HospitalGestionDb -Q "SELECT name FROM sys.tables ORDER BY name;"
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d HospitalGestionDb -Q "SELECT Id, Nombre FROM Roles ORDER BY Id;"
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d HospitalGestionDb -Q "SELECT Email, Estado FROM Usuarios ORDER BY Email;"
+sqlcmd -S "(localdb)\MSSQLLocalDB" -d HospitalGestionDb -Q "SELECT Id, Nombre, DuracionTurnoMinutos FROM Especialidades ORDER BY Id;"
 ```
 
 Esperado:
@@ -140,6 +141,7 @@ Esperado:
 - Tablas de usuarios, roles, médicos y pacientes.
 - Roles `Administrador`, `Medico` y `Paciente`.
 - Usuario `admin@hospital.local` activo.
+- Especialidades seed con IDs 1 a 4: Clínica Médica, Cardiología, Pediatría y Dermatología.
 
 No borrar ni desactivar el admin seed durante las pruebas.
 
@@ -166,6 +168,25 @@ El perfil `https` también existe (`https://localhost:7059`), pero para QA local
 3. Copiar el `token` de la respuesta.
 4. Usar **Authorize** y pegar solo el token, sin el prefijo `Bearer`.
 5. Probar endpoints protegidos.
+
+### 6.2 Endpoints del módulo de turnos
+
+Todos requieren JWT. Las fechas y horas de turnos se envían y reciben en UTC (`DateTime` ISO 8601); las franjas de disponibilidad usan `HH:mm:ss` y el día local configurado en `Agenda:ZonaHoraria` (por defecto `America/Buenos_Aires`).
+
+| Método | Ruta | Roles |
+| --- | --- | --- |
+| GET | `/api/especialidades` | Cualquier autenticado |
+| POST/PUT/PATCH | `/api/especialidades` | Administrador |
+| GET | `/api/disponibilidades?medicoId=` | Cualquier autenticado |
+| POST/PUT/PATCH | `/api/disponibilidades` | Administrador o médico dueño |
+| GET | `/api/turnos/{id}` | Administrador, médico o paciente dueño |
+| GET | `/api/turnos/paciente/{pacienteId}` | Administrador o paciente dueño |
+| GET | `/api/turnos/medico/{medicoId}` | Administrador o médico dueño |
+| GET | `/api/turnos/disponibles` | Cualquier autenticado |
+| POST | `/api/turnos` | Paciente o Administrador |
+| PATCH | `/api/turnos/{id}/cancelar` | Administrador, médico o paciente dueño |
+| PATCH | `/api/turnos/{id}/reprogramar` | Administrador, médico o paciente dueño |
+| PATCH | `/api/turnos/{id}/estado` | Administrador o médico dueño |
 
 ## 7. Levantar el frontend
 
@@ -219,7 +240,7 @@ npm run build
 
 ## 9. Smoke tests de API
 
-El script `scripts/smoke/api-smoke.ps1` prueba autenticación, autorización por rol, CRUD de usuarios, perfiles, validaciones y borrado lógico. Crea datos con prefijo `front14.` y los limpia al finalizar.
+El script `scripts/smoke/api-smoke.ps1` prueba autenticación, autorización por rol, CRUD de usuarios, perfiles, validaciones y borrado lógico. Crea datos con prefijo `front17.` y los limpia al finalizar.
 
 Requisitos:
 
@@ -236,7 +257,7 @@ Resultado esperado: `43/43 PASS` y código de salida `0`.
 
 ## 10. Limpieza de datos de prueba
 
-El script `scripts/qa/cleanup-localdb.ps1` elimina usuarios cuyos emails empiezan con los prefijos de QA. Por defecto solo toca `front15.`; con `-IncludePrevious` también limpia `front09.` a `front14.`.
+El script `scripts/qa/cleanup-localdb.ps1` elimina usuarios cuyos emails empiezan con los prefijos de QA. Por defecto solo toca `front17.`; con `-IncludePrevious` también limpia `front09.` a `front16.`.
 
 ### 10.1 Simular la limpieza
 
@@ -259,9 +280,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/qa/cleanup-localdb.p
 El script:
 
 - Valida que cada prefijo cumpla `^front\d{2}\.$`.
-- Usa `DELETE` sobre `dbo.Usuarios`; los perfiles `Administradores`, `Medicos` y `Pacientes` se eliminan por cascada. Si se agrega una FK sin cascada, SQL rechazará el borrado y el script fallará.
-- Verifica que no queden usuarios ni registros huérfanos.
-- Comprueba que el admin seed siga existiendo.
+- Elimina primero los turnos y disponibilidades de los usuarios de QA, luego los usuarios y finalmente las especialidades de QA sin referencias. Los perfiles se eliminan por cascada.
+- No toca el admin seed ni las 4 especialidades seed.
+- Verifica que no queden usuarios, turnos ni registros huérfanos.
+- Comprueba que el admin seed y las especialidades seed sigan existiendo.
 - Devuelve código `1` si algo falla.
 
 ## 11. Problemas comunes
@@ -285,4 +307,4 @@ Antes de cerrar una sesión:
 1. Detener API y Vite con `Ctrl+C`.
 2. Ejecutar la limpieza de datos de prueba.
 3. Actualizar `docs/progreso.md` con lo probado y el próximo paso.
-4. No dejar procesos `dotnet`, `node` ni datos `front15.` activos.
+4. No dejar procesos `dotnet`, `node` ni datos `front17.` activos.

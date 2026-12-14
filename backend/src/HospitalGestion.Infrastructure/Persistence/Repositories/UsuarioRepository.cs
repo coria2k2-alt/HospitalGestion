@@ -1,7 +1,6 @@
 using HospitalGestion.Application.Exceptions;
 using HospitalGestion.Application.Interfaces.Repositories;
 using HospitalGestion.Domain.Entities;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace HospitalGestion.Infrastructure.Persistence.Repositories;
@@ -73,13 +72,14 @@ public class UsuarioRepository : IUsuarioRepository
         {
             await _context.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException ex) when (EsViolacionDeUnicidad(ex))
+        catch (DbUpdateException ex) when (SqlServerErrorHelper.EsViolacionDeUnicidad(ex))
         {
             throw new ConflictException("Ya existe un usuario con el email, DNI o matrícula indicados.");
         }
+        catch (DbUpdateException ex) when (SqlServerErrorHelper.EsViolacionDeClaveForanea(ex))
+        {
+            throw new ConflictException(
+                "No se puede eliminar el usuario porque tiene turnos o disponibilidades asociadas.");
+        }
     }
-
-    private static bool EsViolacionDeUnicidad(DbUpdateException ex) =>
-        ex.InnerException is SqlException sqlException
-        && (sqlException.Number == 2601 || sqlException.Number == 2627);
 }

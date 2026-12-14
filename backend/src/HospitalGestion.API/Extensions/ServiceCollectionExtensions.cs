@@ -4,11 +4,13 @@ using HospitalGestion.API.Authorization;
 using HospitalGestion.Application.Interfaces.Repositories;
 using HospitalGestion.Application.Interfaces.Security;
 using HospitalGestion.Application.Interfaces.Services;
+using HospitalGestion.Application.Interfaces.Time;
 using HospitalGestion.Application.Security;
 using HospitalGestion.Application.Services;
 using HospitalGestion.Infrastructure.Persistence;
 using HospitalGestion.Infrastructure.Persistence.Repositories;
 using HospitalGestion.Infrastructure.Security;
+using HospitalGestion.Infrastructure.Time;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -35,15 +37,48 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<IUsuarioRepository, UsuarioRepository>();
         services.AddScoped<IRolRepository, RolRepository>();
+        services.AddScoped<IEspecialidadRepository, EspecialidadRepository>();
+        services.AddScoped<IDisponibilidadHorariaRepository, DisponibilidadHorariaRepository>();
+        services.AddScoped<ITurnoRepository, TurnoRepository>();
+        services.AddScoped<IMedicoRepository, MedicoRepository>();
+        services.AddScoped<IPacienteRepository, PacienteRepository>();
 
         return services;
     }
 
-    public static IServiceCollection AgregarServiciosAplicacion(this IServiceCollection services)
+    public static IServiceCollection AgregarServiciosAplicacion(
+        this IServiceCollection services,
+        IConfiguration configuration)
     {
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUsuarioService, UsuarioService>();
+        services.AddScoped<IEspecialidadService, EspecialidadService>();
+        services.AddScoped<IDisponibilidadHorariaService, DisponibilidadHorariaService>();
+        services.AddScoped<ITurnoService, TurnoService>();
         services.AddScoped<IPasswordHasher, Pbkdf2PasswordHasher>();
+
+        services.AddOptions<AgendaOptions>()
+            .Bind(configuration.GetSection(AgendaOptions.SectionName))
+            .Validate(
+                options => !string.IsNullOrWhiteSpace(options.ZonaHoraria),
+                "Agenda:ZonaHoraria es obligatoria.")
+            .Validate(
+                options =>
+                {
+                    try
+                    {
+                        ZonaHorariaResolver.Resolver(options.ZonaHoraria);
+                        return true;
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        return false;
+                    }
+                },
+                "Agenda:ZonaHoraria no es una zona horaria válida.")
+            .ValidateOnStart();
+
+        services.AddScoped<IRelojHospitalario, RelojHospitalario>();
 
         return services;
     }

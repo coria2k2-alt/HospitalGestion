@@ -2,6 +2,8 @@ namespace HospitalGestion.Application.DTOs.Usuarios;
 
 public class PerfilUsuarioDto : UsuarioDto
 {
+    public int? MedicoId { get; set; }
+    public int? PacienteId { get; set; }
     public string? Cargo { get; set; }
     public string? Matricula { get; set; }
     public string? TelefonoContacto { get; set; }

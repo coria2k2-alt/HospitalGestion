@@ -2,7 +2,7 @@
 param(
     [string]$Server = '(localdb)\MSSQLLocalDB',
     [string]$Database = 'HospitalGestionDb',
-    [string[]]$Prefixes = @('front15.'),
+    [string[]]$Prefixes = @('front17.'),
     [switch]$IncludePrevious,
     [switch]$SkipSeedCheck
 )
@@ -50,7 +50,7 @@ function Invoke-SqlcmdChecked {
         '-b',
         '-h', '-1',
         '-W',
-        '-Q', "SET NOCOUNT ON; $Sql"
+        '-Q', "SET NOCOUNT ON; SET QUOTED_IDENTIFIER ON; SET ANSI_NULLS ON; $Sql"
     )
 
     $raw = & $Script:SqlcmdPath @sqlcmdArgs 2>&1
@@ -77,7 +77,9 @@ if ($IncludePrevious) {
         'front11.',
         'front12.',
         'front13.',
-        'front14.'
+        'front14.',
+        'front15.',
+        'front16.'
     )
 }
 
@@ -88,7 +90,7 @@ if ($prefijos.Count -eq 0) {
 
 foreach ($prefijo in $prefijos) {
     if ($prefijo -notmatch '^front\d{2}\.$') {
-        throw "Prefijo inválido: '$prefijo'. Se esperaba el formato frontNN. (por ejemplo front15.)."
+        throw "Prefijo inválido: '$prefijo'. Se esperaba el formato frontNN. (por ejemplo front17.)."
     }
 }
 
@@ -100,41 +102,128 @@ Write-Host ''
 try {
     $Script:SqlcmdPath = Get-SqlcmdPath
 
-    $condiciones = @($prefijos | ForEach-Object { "[Email] LIKE '$_%'" })
+    $condiciones = @($prefijos | ForEach-Object { "u.[Email] LIKE '$_%'" })
     $where = $condiciones -join ' OR '
+    $whereEspecialidad = (@($prefijos | ForEach-Object { "[Nombre] LIKE '$_%'" })) -join ' OR '
 
-    $total = Invoke-SqlcmdChecked -Sql "SELECT COUNT(*) FROM [dbo].[Usuarios] WHERE ($where);" -Scalar
-    Write-Host "Usuarios encontrados: $total"
+    $totalUsuarios = Invoke-SqlcmdChecked -Sql @"
+SELECT COUNT(*) FROM [dbo].[Usuarios] u WHERE ($where);
+"@ -Scalar
 
-    if ($total -gt 0) {
-        $muestra = Invoke-SqlcmdChecked -Sql "SELECT TOP (10) [Email] FROM [dbo].[Usuarios] WHERE ($where) ORDER BY [Email];"
+    $totalTurnos = Invoke-SqlcmdChecked -Sql @"
+SELECT COUNT(*) FROM [dbo].[Turnos] t
+WHERE t.[MedicoId] IN (
+        SELECT m.[Id] FROM [dbo].[Medicos] m
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = m.[UsuarioId]
+        WHERE ($where))
+   OR t.[PacienteId] IN (
+        SELECT p.[Id] FROM [dbo].[Pacientes] p
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = p.[UsuarioId]
+        WHERE ($where));
+"@ -Scalar
+
+    $totalDisponibilidades = Invoke-SqlcmdChecked -Sql @"
+SELECT COUNT(*) FROM [dbo].[DisponibilidadesHorarias] d
+WHERE d.[MedicoId] IN (
+    SELECT m.[Id] FROM [dbo].[Medicos] m
+    INNER JOIN [dbo].[Usuarios] u ON u.[Id] = m.[UsuarioId]
+    WHERE ($where));
+"@ -Scalar
+
+    $totalEspecialidades = Invoke-SqlcmdChecked -Sql @"
+SELECT COUNT(*) FROM [dbo].[Especialidades]
+WHERE ($whereEspecialidad)
+  AND [Id] NOT IN (1, 2, 3, 4);
+"@ -Scalar
+
+    Write-Host "Usuarios encontrados: $totalUsuarios"
+    Write-Host "Turnos encontrados: $totalTurnos"
+    Write-Host "Disponibilidades encontradas: $totalDisponibilidades"
+    Write-Host "Especialidades de QA eliminables: $totalEspecialidades"
+
+    if ($totalUsuarios -gt 0) {
+        $muestra = Invoke-SqlcmdChecked -Sql @"
+SELECT TOP (10) u.[Email] FROM [dbo].[Usuarios] u WHERE ($where) ORDER BY u.[Email];
+"@
         foreach ($email in @($muestra | Where-Object { $_ -and $_.Trim() -ne '' })) {
             Write-Host "  - $($email.Trim())"
         }
 
-        if ($total -gt 10) {
-            Write-Host "  ... y $($total - 10) más"
+        if ($totalUsuarios -gt 10) {
+            Write-Host "  ... y $($totalUsuarios - 10) más"
         }
     }
 
     $objetivo = "$Server / $Database"
-    $accion = "Eliminar $total usuario(s) de QA con prefijos $($prefijos -join ', ')"
+    $accion = "Eliminar $totalUsuarios usuario(s), $totalTurnos turno(s), $totalDisponibilidades disponibilidad(es) y $totalEspecialidades especialidad(es) de QA"
 
     if ($PSCmdlet.ShouldProcess($objetivo, $accion)) {
-        if ($total -gt 0) {
-            Invoke-SqlcmdChecked -Sql "DELETE FROM [dbo].[Usuarios] WHERE ($where);" | Out-Null
+        if ($totalTurnos -gt 0) {
+            Invoke-SqlcmdChecked -Sql @"
+DELETE t FROM [dbo].[Turnos] t
+WHERE t.[MedicoId] IN (
+        SELECT m.[Id] FROM [dbo].[Medicos] m
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = m.[UsuarioId]
+        WHERE ($where))
+   OR t.[PacienteId] IN (
+        SELECT p.[Id] FROM [dbo].[Pacientes] p
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = p.[UsuarioId]
+        WHERE ($where));
+"@ | Out-Null
         }
 
-        $restantes = Invoke-SqlcmdChecked -Sql "SELECT COUNT(*) FROM [dbo].[Usuarios] WHERE ($where);" -Scalar
-        if ($restantes -eq 0) {
-            Write-Ok "No quedan usuarios de QA para los prefijos indicados."
+        if ($totalDisponibilidades -gt 0) {
+            Invoke-SqlcmdChecked -Sql @"
+DELETE d FROM [dbo].[DisponibilidadesHorarias] d
+WHERE d.[MedicoId] IN (
+    SELECT m.[Id] FROM [dbo].[Medicos] m
+    INNER JOIN [dbo].[Usuarios] u ON u.[Id] = m.[UsuarioId]
+    WHERE ($where));
+"@ | Out-Null
+        }
+
+        if ($totalUsuarios -gt 0) {
+            Invoke-SqlcmdChecked -Sql "DELETE u FROM [dbo].[Usuarios] u WHERE ($where);" | Out-Null
+        }
+
+        if ($totalEspecialidades -gt 0) {
+            Invoke-SqlcmdChecked -Sql @"
+DELETE FROM [dbo].[Especialidades]
+WHERE ($whereEspecialidad)
+  AND [Id] NOT IN (1, 2, 3, 4)
+  AND NOT EXISTS (SELECT 1 FROM [dbo].[Turnos] t WHERE t.[EspecialidadId] = [dbo].[Especialidades].[Id])
+  AND NOT EXISTS (SELECT 1 FROM [dbo].[DisponibilidadesHorarias] d WHERE d.[EspecialidadId] = [dbo].[Especialidades].[Id]);
+"@ | Out-Null
+        }
+
+        $usuariosRestantes = Invoke-SqlcmdChecked -Sql "SELECT COUNT(*) FROM [dbo].[Usuarios] u WHERE ($where);" -Scalar
+        $turnosRestantes = Invoke-SqlcmdChecked -Sql @"
+SELECT COUNT(*) FROM [dbo].[Turnos] t
+WHERE t.[MedicoId] IN (
+        SELECT m.[Id] FROM [dbo].[Medicos] m
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = m.[UsuarioId]
+        WHERE ($where))
+   OR t.[PacienteId] IN (
+        SELECT p.[Id] FROM [dbo].[Pacientes] p
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = p.[UsuarioId]
+        WHERE ($where));
+"@ -Scalar
+
+        $especialidadesRestantes = Invoke-SqlcmdChecked -Sql @"
+SELECT COUNT(*) FROM [dbo].[Especialidades]
+WHERE ($whereEspecialidad)
+  AND [Id] NOT IN (1, 2, 3, 4);
+"@ -Scalar
+
+        if ($usuariosRestantes -eq 0 -and $turnosRestantes -eq 0 -and $especialidadesRestantes -eq 0) {
+            Write-Ok "No quedan usuarios, turnos ni especialidades de QA para los prefijos indicados."
         }
         else {
-            Write-Fail "Quedaron $restantes usuario(s) de QA sin eliminar."
+            Write-Fail "Quedaron $usuariosRestantes usuario(s), $turnosRestantes turno(s) y $especialidadesRestantes especialidad(es) de QA sin eliminar."
         }
     }
     else {
-        Write-Host "WHATIF se eliminarían $total usuario(s). No se modificó la base." -ForegroundColor Yellow
+        Write-Host "WHATIF se eliminarían $totalUsuarios usuario(s), $totalTurnos turno(s), $totalDisponibilidades disponibilidad(es) y $totalEspecialidades especialidad(es). No se modificó la base." -ForegroundColor Yellow
     }
 
     $huerfanosSql = @"
@@ -147,23 +236,40 @@ SELECT
         WHERE u.[Id] IS NULL)
   + (SELECT COUNT(*) FROM [dbo].[Pacientes] p
         LEFT JOIN [dbo].[Usuarios] u ON u.[Id] = p.[UsuarioId]
-        WHERE u.[Id] IS NULL);
+        WHERE u.[Id] IS NULL)
+  + (SELECT COUNT(*) FROM [dbo].[Turnos] t
+        LEFT JOIN [dbo].[Medicos] m ON m.[Id] = t.[MedicoId]
+        LEFT JOIN [dbo].[Pacientes] p ON p.[Id] = t.[PacienteId]
+        LEFT JOIN [dbo].[Especialidades] e ON e.[Id] = t.[EspecialidadId]
+        WHERE m.[Id] IS NULL OR p.[Id] IS NULL OR e.[Id] IS NULL)
+  + (SELECT COUNT(*) FROM [dbo].[DisponibilidadesHorarias] d
+        LEFT JOIN [dbo].[Medicos] m ON m.[Id] = d.[MedicoId]
+        LEFT JOIN [dbo].[Especialidades] e ON e.[Id] = d.[EspecialidadId]
+        WHERE m.[Id] IS NULL OR e.[Id] IS NULL);
 "@
     $huerfanos = Invoke-SqlcmdChecked -Sql $huerfanosSql -Scalar
     if ($huerfanos -eq 0) {
-        Write-Ok "No hay filas huérfanas en Administradores, Medicos ni Pacientes."
+        Write-Ok "No hay filas huérfanas en perfiles, turnos ni disponibilidades."
     }
     else {
-        Write-Fail "Hay $huerfanos fila(s) huérfana(s) en tablas de perfil."
+        Write-Fail "Hay $huerfanos fila(s) huérfana(s) en las tablas verificadas."
     }
 
     if (-not $SkipSeedCheck) {
-        $seed = Invoke-SqlcmdChecked -Sql "SELECT COUNT(*) FROM [dbo].[Usuarios] WHERE [Email] = 'admin@hospital.local';" -Scalar
-        if ($seed -eq 1) {
+        $seedAdmin = Invoke-SqlcmdChecked -Sql "SELECT COUNT(*) FROM [dbo].[Usuarios] WHERE [Email] = 'admin@hospital.local';" -Scalar
+        if ($seedAdmin -eq 1) {
             Write-Ok "El admin seed (admin@hospital.local) sigue existiendo."
         }
         else {
-            Write-Fail "El admin seed no existe o está duplicado (encontrados: $seed)."
+            Write-Fail "El admin seed no existe o está duplicado (encontrados: $seedAdmin)."
+        }
+
+        $seedEspecialidades = Invoke-SqlcmdChecked -Sql "SELECT COUNT(*) FROM [dbo].[Especialidades] WHERE [Id] IN (1, 2, 3, 4);" -Scalar
+        if ($seedEspecialidades -eq 4) {
+            Write-Ok "Las 4 especialidades seed siguen existiendo."
+        }
+        else {
+            Write-Fail "Se esperaban 4 especialidades seed y se encontraron $seedEspecialidades."
         }
     }
 }

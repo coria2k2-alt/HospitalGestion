@@ -3,6 +3,7 @@ using HospitalGestion.Application.DTOs.Turnos;
 using HospitalGestion.Application.Exceptions;
 using HospitalGestion.Application.Interfaces.Repositories;
 using HospitalGestion.Application.Interfaces.Services;
+using HospitalGestion.Application.Interfaces.Time;
 using HospitalGestion.Application.Mappings;
 using HospitalGestion.Domain.Entities;
 using HospitalGestion.Domain.Enums;
@@ -17,19 +18,22 @@ public class TurnoService : ITurnoService
     private readonly IEspecialidadRepository _especialidadRepository;
     private readonly IMedicoRepository _medicoRepository;
     private readonly IPacienteRepository _pacienteRepository;
+    private readonly IRelojHospitalario _reloj;
 
     public TurnoService(
         ITurnoRepository turnoRepository,
         IDisponibilidadHorariaRepository disponibilidadRepository,
         IEspecialidadRepository especialidadRepository,
         IMedicoRepository medicoRepository,
-        IPacienteRepository pacienteRepository)
+        IPacienteRepository pacienteRepository,
+        IRelojHospitalario reloj)
     {
         _turnoRepository = turnoRepository;
         _disponibilidadRepository = disponibilidadRepository;
         _especialidadRepository = especialidadRepository;
         _medicoRepository = medicoRepository;
         _pacienteRepository = pacienteRepository;
+        _reloj = reloj;
     }
 
     public async Task<TurnoDto> ObtenerPorIdAsync(
@@ -144,8 +148,8 @@ public class TurnoService : ITurnoService
             return Array.Empty<TurnoDisponibleDto>();
         }
 
-        var inicioDia = fecha.ToDateTime(TimeOnly.MinValue);
-        var inicioDiaSiguiente = fecha.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        var inicioDia = _reloj.AUtc(fecha, TimeOnly.MinValue);
+        var inicioDiaSiguiente = _reloj.AUtc(fecha.AddDays(1), TimeOnly.MinValue);
         var turnosDelDia = await _turnoRepository.ObtenerPorMedicoYRangoAsync(
             medicoId,
             inicioDia,
@@ -156,7 +160,7 @@ public class TurnoService : ITurnoService
             .Where(turno => turno.Estado != EstadoTurno.Cancelado)
             .ToList();
 
-        var ahora = DateTime.UtcNow;
+        var ahora = _reloj.AhoraUtc();
         var disponibles = new List<TurnoDisponibleDto>();
 
         foreach (var franja in franjasActivas)
@@ -173,8 +177,8 @@ public class TurnoService : ITurnoService
                     break;
                 }
 
-                var inicioTurno = fecha.ToDateTime(cursor);
-                var finTurno = fecha.ToDateTime(fin);
+                var inicioTurno = _reloj.AUtc(fecha, cursor);
+                var finTurno = _reloj.AUtc(fecha, fin);
 
                 var ocupado = turnosOcupados.Any(turno =>
                     ReglasHorarias.SeSuperponen(
@@ -237,7 +241,7 @@ public class TurnoService : ITurnoService
 
         var fechaHoraInicio = request.FechaHoraInicio;
 
-        if (fechaHoraInicio < DateTime.UtcNow)
+        if (fechaHoraInicio < _reloj.AhoraUtc())
         {
             throw new ValidationException("No se puede reservar un turno en el pasado.");
         }
@@ -260,8 +264,8 @@ public class TurnoService : ITurnoService
             MotivoConsulta = string.IsNullOrWhiteSpace(request.MotivoConsulta)
                 ? null
                 : request.MotivoConsulta.Trim(),
-            FechaCreacion = DateTime.UtcNow,
-            FechaActualizacion = DateTime.UtcNow
+            FechaCreacion = _reloj.AhoraUtc(),
+            FechaActualizacion = _reloj.AhoraUtc()
         };
 
         var creado = await _turnoRepository.AgregarAsync(turno, cancellationToken);
@@ -288,14 +292,14 @@ public class TurnoService : ITurnoService
             throw new ValidationException("No se puede cancelar un turno que ya está finalizado.");
         }
 
-        if (turno.FechaHoraInicio <= DateTime.UtcNow)
+        if (turno.FechaHoraInicio <= _reloj.AhoraUtc())
         {
             throw new ValidationException("No se puede cancelar un turno que ya comenzó.");
         }
 
         turno.Estado = EstadoTurno.Cancelado;
         turno.MotivoCancelacion = string.IsNullOrWhiteSpace(request.Motivo) ? null : request.Motivo.Trim();
-        turno.FechaActualizacion = DateTime.UtcNow;
+        turno.FechaActualizacion = _reloj.AhoraUtc();
 
         await _turnoRepository.ActualizarAsync(turno, cancellationToken);
 
@@ -321,12 +325,12 @@ public class TurnoService : ITurnoService
             throw new ValidationException("El turno no se puede reprogramar en su estado actual.");
         }
 
-        if (turno.FechaHoraInicio <= DateTime.UtcNow)
+        if (turno.FechaHoraInicio <= _reloj.AhoraUtc())
         {
             throw new ValidationException("No se puede reprogramar un turno que ya comenzó.");
         }
 
-        if (request.NuevaFechaHoraInicio < DateTime.UtcNow)
+        if (request.NuevaFechaHoraInicio < _reloj.AhoraUtc())
         {
             throw new ValidationException("La nueva fecha del turno no puede ser pasada.");
         }
@@ -347,7 +351,7 @@ public class TurnoService : ITurnoService
 
         turno.FechaHoraInicio = request.NuevaFechaHoraInicio;
         turno.FechaHoraFin = fechaHoraFin;
-        turno.FechaActualizacion = DateTime.UtcNow;
+        turno.FechaActualizacion = _reloj.AhoraUtc();
 
         await _turnoRepository.ActualizarAsync(turno, cancellationToken);
 
@@ -396,7 +400,7 @@ public class TurnoService : ITurnoService
             turno.Observaciones = request.Observaciones.Trim();
         }
 
-        turno.FechaActualizacion = DateTime.UtcNow;
+        turno.FechaActualizacion = _reloj.AhoraUtc();
 
         await _turnoRepository.ActualizarAsync(turno, cancellationToken);
 
@@ -458,14 +462,16 @@ public class TurnoService : ITurnoService
             throw new ValidationException("La fecha de inicio debe ser anterior a la fecha de fin.");
         }
 
-        var dia = ReglasHorarias.ADiaSemana(fechaHoraInicio.DayOfWeek);
+        var inicioLocal = _reloj.AHoraLocal(fechaHoraInicio);
+        var finLocal = _reloj.AHoraLocal(fechaHoraFin);
+        var dia = ReglasHorarias.ADiaSemana(inicioLocal.DayOfWeek);
         var disponibilidades = await _disponibilidadRepository.ObtenerPorMedicoYDiaAsync(
             medicoId,
             dia,
             cancellationToken);
 
-        var horaInicio = TimeOnly.FromDateTime(fechaHoraInicio);
-        var horaFin = TimeOnly.FromDateTime(fechaHoraFin);
+        var horaInicio = TimeOnly.FromDateTime(inicioLocal);
+        var horaFin = TimeOnly.FromDateTime(finLocal);
 
         var coincide = disponibilidades.Any(disponibilidad =>
             disponibilidad.Activa
