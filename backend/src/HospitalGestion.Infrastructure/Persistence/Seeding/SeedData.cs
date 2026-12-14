@@ -53,5 +53,39 @@ public static class SeedData
             UsuarioId = 1,
             Cargo = "Administrador del sistema"
         });
+
+        modelBuilder.Entity<Especialidad>().HasData(
+            new Especialidad
+            {
+                Id = 1,
+                Nombre = "Clínica Médica",
+                Descripcion = "Atención clínica general de adultos.",
+                DuracionTurnoMinutos = 30,
+                Activa = true
+            },
+            new Especialidad
+            {
+                Id = 2,
+                Nombre = "Cardiología",
+                Descripcion = "Diagnóstico y seguimiento de enfermedades cardiovasculares.",
+                DuracionTurnoMinutos = 45,
+                Activa = true
+            },
+            new Especialidad
+            {
+                Id = 3,
+                Nombre = "Pediatría",
+                Descripcion = "Atención integral de niños y adolescentes.",
+                DuracionTurnoMinutos = 30,
+                Activa = true
+            },
+            new Especialidad
+            {
+                Id = 4,
+                Nombre = "Dermatología",
+                Descripcion = "Diagnóstico y tratamiento de enfermedades de la piel.",
+                DuracionTurnoMinutos = 20,
+                Activa = true
+            });
     }
 }

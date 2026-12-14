@@ -16,6 +16,9 @@ public class AppDbContext : DbContext
     public DbSet<Administrador> Administradores => Set<Administrador>();
     public DbSet<Medico> Medicos => Set<Medico>();
     public DbSet<Paciente> Pacientes => Set<Paciente>();
+    public DbSet<Especialidad> Especialidades => Set<Especialidad>();
+    public DbSet<DisponibilidadHoraria> DisponibilidadesHorarias => Set<DisponibilidadHoraria>();
+    public DbSet<Turno> Turnos => Set<Turno>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

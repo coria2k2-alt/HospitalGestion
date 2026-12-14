@@ -124,3 +124,110 @@ Content-Type: application/json
 {
   "estado": "Activo"
 }
+
+### Listar especialidades activas (cualquier usuario autenticado)
+GET {{host}}/api/especialidades?soloActivas=true
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### Crear especialidad (Administrador)
+# @name crearEspecialidad
+POST {{host}}/api/especialidades
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "nombre": "front17. Especialidad QA",
+  "descripcion": "Especialidad temporal para pruebas de la Tarea 17.",
+  "duracionTurnoMinutos": 30,
+  "activa": true
+}
+
+###
+@especialidadId = {{crearEspecialidad.response.body.$.id}}
+
+### Desactivar especialidad (Administrador)
+PATCH {{host}}/api/especialidades/{{especialidadId}}/estado
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "activa": false
+}
+
+### Crear disponibilidad (Administrador o medico dueno)
+# @name crearDisponibilidad
+POST {{host}}/api/disponibilidades
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "medicoId": {{medicoId}},
+  "especialidadId": {{especialidadId}},
+  "dia": "Lunes",
+  "horaInicio": "09:00:00",
+  "horaFin": "12:00:00",
+  "activa": true
+}
+
+###
+@disponibilidadId = {{crearDisponibilidad.response.body.$.id}}
+
+### Consultar disponibilidad por medico (cualquier usuario autenticado)
+GET {{host}}/api/disponibilidades?medicoId={{medicoId}}&soloActivas=true
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### Consultar franjas disponibles (cualquier usuario autenticado)
+GET {{host}}/api/turnos/disponibles?medicoId={{medicoId}}&especialidadId={{especialidadId}}&fecha=2026-12-21
+Authorization: Bearer {{pacienteToken}}
+Accept: application/json
+
+### Reservar turno (Paciente o Administrador)
+# @name crearTurno
+POST {{host}}/api/turnos
+Authorization: Bearer {{pacienteToken}}
+Content-Type: application/json
+
+{
+  "medicoId": {{medicoId}},
+  "especialidadId": {{especialidadId}},
+  "fechaHoraInicio": "2026-12-21T12:00:00Z",
+  "motivoConsulta": "Control general"
+}
+
+###
+@turnoId = {{crearTurno.response.body.$.id}}
+
+### Consultar turno propio (Administrador, medico o paciente dueno)
+GET {{host}}/api/turnos/{{turnoId}}
+Authorization: Bearer {{pacienteToken}}
+Accept: application/json
+
+### Reprogramar turno (Administrador, medico o paciente dueno)
+PATCH {{host}}/api/turnos/{{turnoId}}/reprogramar
+Authorization: Bearer {{pacienteToken}}
+Content-Type: application/json
+
+{
+  "nuevaFechaHoraInicio": "2026-12-21T12:30:00Z"
+}
+
+### Cancelar turno (Administrador, medico o paciente dueno)
+PATCH {{host}}/api/turnos/{{turnoId}}/cancelar
+Authorization: Bearer {{pacienteToken}}
+Content-Type: application/json
+
+{
+  "motivo": "Cancelado por el paciente"
+}
+
+### Cambiar estado clinico del turno (Administrador o medico dueno)
+PATCH {{host}}/api/turnos/{{turnoId}}/estado
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "estado": "Confirmado",
+  "observaciones": "Confirmado por secretaria"
+}

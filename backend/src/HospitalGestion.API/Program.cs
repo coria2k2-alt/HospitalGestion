@@ -25,7 +25,7 @@ builder.Services.AgregarCorsFrontend(builder.Configuration);
 
 builder.Services
     .AgregarPersistencia(builder.Configuration)
-    .AgregarServiciosAplicacion()
+    .AgregarServiciosAplicacion(builder.Configuration)
     .AgregarSeguridadJwt(builder.Configuration);
 
 var app = builder.Build();

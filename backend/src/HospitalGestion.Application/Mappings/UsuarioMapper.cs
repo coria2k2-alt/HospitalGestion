@@ -29,6 +29,8 @@ public static class UsuarioMapper
         RolId = usuario.RolId,
         RolNombre = rolNombre,
         FechaCreacion = usuario.FechaCreacion,
+        MedicoId = usuario.Medico?.Id,
+        PacienteId = usuario.Paciente?.Id,
         Cargo = usuario.Administrador?.Cargo,
         Matricula = usuario.Medico?.Matricula,
         TelefonoContacto = usuario.Medico?.TelefonoContacto,
