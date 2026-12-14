@@ -37,7 +37,7 @@
 ---
 
 ### Fase 7: Módulo `002-turnos-y-agenda` (Especialidades, Disponibilidad y Turnos)
-- [ ] **16.** `[002-DOMAIN+APP] P0:` Modelar entidades, enums y reglas de negocio de `Especialidad`, `DisponibilidadHoraria` (o agenda médica) y `Turno`, junto con sus DTOs, interfaces de repositorio y validaciones de superposición/estados (`feat/16-turnos-domain-application`).
+- [x] **16.** `[002-DOMAIN+APP] P0:` Modelar entidades, enums y reglas de negocio de `Especialidad`, `DisponibilidadHoraria` (o agenda médica) y `Turno`, junto con sus DTOs, interfaces de repositorio y validaciones de superposición/estados (`feat/16-turnos-domain-application`).
 - [ ] **17.** `[002-INFRA+API] P0:` Configurar tablas, relaciones y migración EF Core en `Infrastructure`, implementar repositorios/servicios y exponer endpoints REST en `API` (catálogo de especialidades, agenda de médicos y reserva/consulta/cancelación/reprogramación de turnos con control de roles y `ProblemDetails`) (`feat/17-turnos-infra-api`).
 - [ ] **18.** `[002-FRONT] P1:` Construir capa de servicio/errores, vistas de agenda y gestión de turnos para `Paciente` (buscar especialidad/médico, reservar y cancelar/ver sus turnos) y `Médico`/`Administrador` (ver agenda del día/semana y cambiar estados permitidos) integrada a `Navbar`/`Sidebar` (`feat/18-turnos-frontend`).
 
