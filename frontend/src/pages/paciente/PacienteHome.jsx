@@ -13,6 +13,7 @@ const MODULES = [
   {
     title: 'Turnos',
     description: 'Reserva y cancelación de turnos con los médicos disponibles.',
+    to: '/paciente/turnos',
   },
   {
     title: 'Historial',
@@ -101,7 +102,13 @@ export default function PacienteHome() {
           <article className="page-card" key={modulo.title}>
             <h2>{modulo.title}</h2>
             <p>{modulo.description}</p>
-            <span className="page-card-tag">Próximamente</span>
+            {modulo.to ? (
+              <Link className="page-card-link" to={modulo.to}>
+                Ir a turnos
+              </Link>
+            ) : (
+              <span className="page-card-tag">Próximamente</span>
+            )}
           </article>
         ))}
       </div>
