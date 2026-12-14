@@ -13,6 +13,7 @@ import Login from './pages/Login.jsx'
 import MedicoHome from './pages/medico/MedicoHome.jsx'
 import NotFound from './pages/NotFound.jsx'
 import PacienteHome from './pages/paciente/PacienteHome.jsx'
+import Perfil from './pages/perfil/Perfil.jsx'
 import Register from './pages/Register.jsx'
 
 function App() {
@@ -26,6 +27,7 @@ function App() {
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
           <Route index element={<HomeRedirect />} />
+          <Route path="perfil" element={<Perfil />} />
 
           <Route
             element={<RequireRole allowedRoles={[ROLES.ADMINISTRADOR]} />}

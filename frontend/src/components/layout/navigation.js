@@ -26,6 +26,8 @@ const NAV_ITEMS = {
 
 export const FUTURE_ITEM_LABEL = 'Próximamente'
 
+const PERFIL_ITEM = { label: 'Mi perfil', to: '/perfil' }
+
 export function getNavigationForRole(rol) {
-  return NAV_ITEMS[rol] ?? []
+  return [...(NAV_ITEMS[rol] ?? []), PERFIL_ITEM]
 }

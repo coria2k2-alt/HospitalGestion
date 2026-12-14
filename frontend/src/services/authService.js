@@ -9,7 +9,3 @@ export function login(credentials) {
 export function register(paciente) {
   return api.post('/auth/register', paciente, { auth: false })
 }
-
-export function getPerfil() {
-  return api.get('/usuarios/me')
-}
