@@ -1,6 +1,6 @@
 # Guía de ejecución local — HospitalGestion
 
-Esta guía explica cómo levantar el sistema completo en Windows, verificar la base de datos, ejecutar los smoke tests y limpiar los datos de prueba del módulo `001-panel-usuarios`.
+Esta guía explica cómo levantar el sistema completo en Windows, verificar la base de datos, ejecutar los smoke tests y limpiar los datos de prueba de los módulos `001-panel-usuarios`, `002-turnos-y-agenda` y `003-historia-clinica-y-recetas`.
 
 ## 1. Arquitectura en una mirada
 
@@ -188,6 +188,29 @@ Todos requieren JWT. Las fechas y horas de turnos se envían y reciben en UTC (`
 | PATCH | `/api/turnos/{id}/reprogramar` | Administrador, médico o paciente dueño |
 | PATCH | `/api/turnos/{id}/estado` | Administrador o médico dueño |
 
+Transiciones de turno: `Reservado -> Confirmado -> Atendido`. La cancelación se hace por
+`/cancelar` (no por `/estado`); reprogramar solo aplica a turnos `Reservado` o
+`Confirmado`.
+
+### 6.3 Endpoints de atenciones, historia clínica y recetas
+
+| Método | Ruta | Roles |
+| --- | --- | --- |
+| POST | `/api/atenciones` | Administrador o médico dueño del turno |
+| GET | `/api/atenciones/{id}` | Administrador, médico o paciente dueño |
+| GET | `/api/atenciones/paciente/{pacienteId}` | Administrador o paciente dueño |
+| GET | `/api/atenciones/medico/{medicoId}` | Administrador o médico dueño |
+| PATCH | `/api/atenciones/{id}/cerrar` | Administrador o médico dueño |
+| POST | `/api/atenciones/{id}/historia` | Administrador o médico dueño |
+| GET | `/api/historia-clinica/paciente/{pacienteId}` | Administrador o paciente dueño |
+| POST | `/api/recetas` | Administrador o médico dueño |
+| GET | `/api/recetas/{id}` | Administrador, médico o paciente dueño |
+| GET | `/api/recetas/paciente/{pacienteId}` | Administrador o paciente dueño |
+| GET | `/api/recetas/medico/{medicoId}` | Administrador o médico dueño |
+
+La atención se crea desde un turno en estado `Atendido`; la historia es append-only y
+no se puede agregar a una atención `Cerrada` o `Cancelada`.
+
 ## 7. Levantar el frontend
 
 ```powershell
@@ -242,12 +265,15 @@ npm run build
 
 ## 9. Smoke tests de API
 
-El script `scripts/smoke/api-smoke.ps1` prueba autenticación, autorización por rol, CRUD de usuarios, perfiles, validaciones y borrado lógico. Crea datos con prefijo `front17.` y los limpia al finalizar.
+El script `scripts/smoke/api-smoke.ps1` es el smoke consolidado de cierre: prueba OpenAPI/Swagger, CORS, autenticación, usuarios, especialidades, disponibilidades, turnos (incluida concurrencia y reprogramación/cancelación), atenciones, historia clínica, recetas, cierre de atención y usuario inactivo. Crea datos con prefijo `qa22.` (configurable con `-Prefix`) y los limpia al finalizar con `cleanup-localdb.ps1`.
 
 Requisitos:
 
 - API escuchando en `http://localhost:5207`.
-- Variable `HG_ADMIN_PASSWORD` con la contraseña del admin seed.
+- LocalDB migrada y `sqlcmd` en `PATH`.
+- Opcional: `HG_ADMIN_PASSWORD` con la contraseña del admin seed. Si no se define, el
+  script crea un administrador temporal `qa22.admin.*` directamente en LocalDB y lo
+  elimina en la limpieza final (no modifica el seed).
 
 ```powershell
 $env:HG_ADMIN_PASSWORD = "<contraseña-recibida>"
@@ -255,11 +281,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke/api-smoke.ps1
 $LASTEXITCODE
 ```
 
-Resultado esperado: `43/43 PASS` y código de salida `0`.
+También funciona sin `HG_ADMIN_PASSWORD` usando el admin temporal QA. Resultado esperado: `187/187 PASS` y código de salida `0`; ejecutarlo dos veces seguidas confirma idempotencia. El detalle de cobertura está en `scripts/smoke/README.md`.
 
 ## 10. Limpieza de datos de prueba
 
-El script `scripts/qa/cleanup-localdb.ps1` elimina usuarios cuyos emails empiezan con los prefijos de QA. Por defecto solo toca `front21.`; con `-IncludePrevious` también limpia `front09.` a `front20.`.
+El script `scripts/qa/cleanup-localdb.ps1` elimina datos cuyos emails empiezan con los prefijos de QA. Por defecto solo toca `qa22.`; con `-IncludePrevious` también limpia `front09.` a `front21.`.
 
 ### 10.1 Simular la limpieza
 
@@ -281,7 +307,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/qa/cleanup-localdb.p
 
 El script:
 
-- Valida que cada prefijo cumpla `^front\d{2}\.$`.
+- Valida que cada prefijo cumpla `^(front|qa)\d{2}\.$`.
 - Elimina primero ítems de receta, recetas, entradas de historia y atenciones de los usuarios de QA; luego turnos y disponibilidades, después los usuarios y finalmente las especialidades de QA sin referencias. Los perfiles se eliminan por cascada.
 - No toca el admin seed ni las 4 especialidades seed.
 - Verifica que no queden usuarios, turnos, atenciones, historia, recetas ni registros huérfanos.
@@ -302,6 +328,7 @@ El script:
 | `npm run dev` falla por versión de Node | Node anterior a 20.19/22.12 | Actualizar Node |
 | 401 al probar Swagger | Token vencido o con prefijo `Bearer` | Volver a loguearse y pegar solo el token |
 | 403 con un usuario válido | Rol sin permiso para el endpoint | Probar con el rol correcto |
+| Login de usuario inactivo devuelve `403` | `AuthService` lanza `ForbiddenException` para usuarios inactivos | Comportamiento actual del contrato; no es `401` |
 | Deep link devuelve 404 en el build | Falta fallback SPA | Ver `docs/notas-despliegue.md` |
 
 ## 12. Cierre
@@ -311,4 +338,4 @@ Antes de cerrar una sesión:
 1. Detener API y Vite con `Ctrl+C`.
 2. Ejecutar la limpieza de datos de prueba.
 3. Actualizar `docs/progreso.md` con lo probado y el próximo paso.
-4. No dejar procesos `dotnet`, `node` ni datos `front17.` activos.
+4. No dejar procesos `dotnet`, `node` ni datos `qa22.` activos.

@@ -2,7 +2,7 @@
 param(
     [string]$Server = '(localdb)\MSSQLLocalDB',
     [string]$Database = 'HospitalGestionDb',
-    [string[]]$Prefixes = @('front21.'),
+    [string[]]$Prefixes = @('qa22.'),
     [switch]$IncludePrevious,
     [switch]$SkipSeedCheck
 )
@@ -83,7 +83,8 @@ if ($IncludePrevious) {
         'front17.',
         'front18.',
         'front19.',
-        'front20.'
+        'front20.',
+        'front21.'
     )
 }
 
@@ -93,8 +94,8 @@ if ($prefijos.Count -eq 0) {
 }
 
 foreach ($prefijo in $prefijos) {
-    if ($prefijo -notmatch '^front\d{2}\.$') {
-        throw "Prefijo inválido: '$prefijo'. Se esperaba el formato frontNN. (por ejemplo front17.)."
+    if ($prefijo -notmatch '^(front|qa)\d{2}\.$') {
+        throw "Prefijo inválido: '$prefijo'. Se esperaba el formato frontNN. o qaNN. (por ejemplo qa22.)."
     }
 }
 

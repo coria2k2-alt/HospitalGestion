@@ -1,5 +1,8 @@
 # Checklist E2E — Módulo 001 Panel de Usuarios
 
+> **Histórico:** corresponde al cierre del módulo `001` (Tarea #15). Para el cierre
+> integrado de `001` + `002` + `003` usar `docs/checklist-e2e-cierre.md`.
+
 Usar esta lista para validar el módulo completo antes de cerrar una tarea o preparar una entrega. Marcar cada ítem con evidencia (fecha, navegador, captura o código HTTP) y ejecutar la limpieza al final.
 
 ## Datos y alcance

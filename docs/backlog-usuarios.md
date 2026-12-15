@@ -47,6 +47,19 @@
 - [x] **21.** `[003-FRONT] P1:` Crear vistas y componentes en React para que el `Médico` registre la atención/diagnóstico y emita recetas desde un turno, y para que el `Paciente` consulte su historia clínica y recetas vigentes (`feat/21-atenciones-historia-recetas-frontend`).
 
 ### Fase 9: Integración Transversal, QA y Cierre
-- [ ] **22.** `[QA+DOCS] P1:` Ampliar smoke tests HTTP para cubrir flujos clave de turnos, atenciones y recetas (incluyendo `401`/`403`/`400`/`409` y limpieza de datos de prueba en `LocalDB`), actualizar documentación y ejecutar checklist E2E de cierre (`feat/22-qa-turnos-atenciones-cierre`).
+- [x] **22.** `[QA+DOCS] P1:` Ampliar smoke tests HTTP para cubrir flujos clave de turnos, atenciones y recetas (incluyendo `401`/`403`/`400`/`409` y limpieza de datos de prueba en `LocalDB`), actualizar documentación y ejecutar checklist E2E de cierre (`feat/22-qa-turnos-atenciones-cierre`).
 
-**Próximo paso:** #22 `[QA+DOCS] P1` smoke/E2E de cierre para turnos, atenciones y recetas. Antes, validar manualmente en navegador la UI de #18 y la UI nueva de #21 (responsive y teclado).
+- [ ] **23.**  [FIX / API+DOCS] P2: Evaluar y resolver (si decidís habilitarlo) el ajuste mínimo de lectura de historia clínica para el médico dueño / por atención, y documentar explícitamente las decisiones clínicas y de alcance (feat/23-historia-acceso-medico-y-docs).
+
+- [ ] **24.**  [FRONTEND / POLISH] P2: Cerrar validación manual de #18 y #21 en navegador (responsive, teclado, estados vacíos/error) y corregir solo los defectos reales detectados o deuda CSS/lint acordada (fix/24-cierre-ui-turnos-y-clinica).
+
+- [ ] **25.**  [TESTS] P2: Agregar pruebas automatizadas clave (por ejemplo tests unitarios de reglas de dominio/aplicación en .NET o pruebas de smoke/integración) para no depender solo de pruebas manuales (feat/25-tests-automatizados-clave).
+
+**Próximo paso:** #23/#24 — definir acceso del médico a historia clínica y cerrar validación manual de la UI de #18 y #21 (responsive, teclado y deuda lint); luego #25 tests automatizados.
+
+Fase 10: Preparación de Entrega / Despliegue y Cierre Final
+### Fase 19: Preparacion de Entrega/ Despliegue y Cierre Final
+
+- [ ] **26.** [DEVOPS / CONFIG] P2: Revisar variables de entorno, perfiles de ejecución, Docker/build de producción (backend + frontend) y guía de despliegue/demostración limpia (feat/26-config-build-despliegue).
+
+- [ ] **27.** [DOCS / RELEASE] P2: Auditoría final de docs/progreso.md, docs/backlog-usuarios.md, README y demo end-to-end completa lista para defensa/entrega/portfolio (chore/27-cierre-final-y-documentacion)
