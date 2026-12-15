@@ -5,7 +5,7 @@ import LoadingState from '../../components/ui/LoadingState.jsx'
 import EstadoTurnoBadge from '../../components/turnos/EstadoTurnoBadge.jsx'
 import CancelarTurnoModal from '../../components/turnos/CancelarTurnoModal.jsx'
 import ReprogramarTurnoModal from '../../components/turnos/ReprogramarTurnoModal.jsx'
-import usePerfil from '../../hooks/usePerfil.js'
+import { usePerfil } from '../../hooks/usePerfil.js'
 import {
   obtenerTurnosPorPaciente,
   cancelarTurno,

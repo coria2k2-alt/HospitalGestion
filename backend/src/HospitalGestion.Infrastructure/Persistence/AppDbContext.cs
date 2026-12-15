@@ -1,4 +1,4 @@
-using HospitalGestion.Domain.Entities;
+﻿using HospitalGestion.Domain.Entities;
 using HospitalGestion.Infrastructure.Persistence.Seeding;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,6 +19,10 @@ public class AppDbContext : DbContext
     public DbSet<Especialidad> Especialidades => Set<Especialidad>();
     public DbSet<DisponibilidadHoraria> DisponibilidadesHorarias => Set<DisponibilidadHoraria>();
     public DbSet<Turno> Turnos => Set<Turno>();
+    public DbSet<AtencionMedica> AtencionesMedicas => Set<AtencionMedica>();
+    public DbSet<EntradaHistoriaClinica> EntradasHistoriaClinica => Set<EntradaHistoriaClinica>();
+    public DbSet<RecetaMedica> RecetasMedicas => Set<RecetaMedica>();
+    public DbSet<ItemReceta> ItemsReceta => Set<ItemReceta>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
