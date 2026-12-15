@@ -14,6 +14,8 @@ const MODULES = [
   {
     title: 'Atenciones',
     description: 'Registro de la atención médica del paciente.',
+    to: '/medico/atenciones',
+    linkLabel: 'Ir a atenciones',
   },
   {
     title: 'Historia clínica',
@@ -21,7 +23,8 @@ const MODULES = [
   },
   {
     title: 'Recetas',
-    description: 'Emisión y consulta de recetas médicas.',
+    description:
+      'Emisión y consulta de recetas desde el detalle de cada atención.',
   },
 ]
 
@@ -96,7 +99,13 @@ export default function MedicoHome() {
           <article className="page-card" key={modulo.title}>
             <h2>{modulo.title}</h2>
             <p>{modulo.description}</p>
-            <span className="page-card-tag">Próximamente</span>
+            {modulo.to ? (
+              <Link className="page-card-link" to={modulo.to}>
+                {modulo.linkLabel}
+              </Link>
+            ) : (
+              <span className="page-card-tag">Próximamente</span>
+            )}
           </article>
         ))}
       </div>

@@ -44,9 +44,9 @@
 ### Fase 8: Módulo `003-historia-clinica-y-recetas` (Atenciones, Evolución y Recetas)
 - [x] **19.** `[003-DOMAIN+APP] P0:` Modelar entidades y reglas de `AtencionMedica` (vinculada a `Turno`, `Paciente` y `Médico`), `EntradaHistoriaClinica` y `RecetaMedica` / `ItemReceta`, junto con DTOs, repositorios y reglas de acceso/cierre de atención (`feat/19-atenciones-domain-application`).
 - [x] **20.** `[003-INFRA+API] P0:` Implementar persistencia EF Core y migración, servicios de aplicación y endpoints REST en `API` para registrar atenciones, consultar historia clínica por paciente y emitir/consultar recetas, asegurando autorización estricta por rol y propiedad del registro (`feat/20-atenciones-infra-api`).
-- [ ] **21.** `[003-FRONT] P1:` Crear vistas y componentes en React para que el `Médico` registre la atención/diagnóstico y emita recetas desde un turno, y para que el `Paciente` consulte su historia clínica y recetas vigentes (`feat/21-atenciones-frontend`).
+- [x] **21.** `[003-FRONT] P1:` Crear vistas y componentes en React para que el `Médico` registre la atención/diagnóstico y emita recetas desde un turno, y para que el `Paciente` consulte su historia clínica y recetas vigentes (`feat/21-atenciones-historia-recetas-frontend`).
 
 ### Fase 9: Integración Transversal, QA y Cierre
 - [ ] **22.** `[QA+DOCS] P1:` Ampliar smoke tests HTTP para cubrir flujos clave de turnos, atenciones y recetas (incluyendo `401`/`403`/`400`/`409` y limpieza de datos de prueba en `LocalDB`), actualizar documentación y ejecutar checklist E2E de cierre (`feat/22-qa-turnos-atenciones-cierre`).
 
-**Próximo paso:** #21 `[003-FRONT] P1` UI React para atenciones, historia clínica y recetas (`feat/21-atenciones-frontend`). Antes, validar manualmente en navegador la UI de #18 y recién ahí marcarla `[x]`.
+**Próximo paso:** #22 `[QA+DOCS] P1` smoke/E2E de cierre para turnos, atenciones y recetas. Antes, validar manualmente en navegador la UI de #18 y la UI nueva de #21 (responsive y teclado).
