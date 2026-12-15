@@ -1,11 +1,19 @@
-﻿# Smoke tests HTTP de la Tarea #14.
+﻿# Smoke tests HTTP de cierre — Tareas #14, #17, #20 y #22.
 # Requiere la API en ejecución (por defecto http://localhost:5207) y LocalDB migrada.
-# Los datos de prueba usan el prefijo front14. y se eliminan al finalizar.
+# Los datos de prueba usan el prefijo configurado (por defecto qa22.) y se limpian al finalizar.
+#
+# Autenticación:
+# - Si existe -AdminPassword o la variable HG_ADMIN_PASSWORD, se usa el admin seed (solo lectura).
+# - Si no existe, el script crea un administrador temporal con prefijo QA directamente en LocalDB
+#   (no modifica el seed) y lo elimina en la limpieza final.
 [CmdletBinding()]
 param(
     [string]$BaseUrl = 'http://localhost:5207',
     [string]$AdminEmail = 'admin@hospital.local',
     [string]$AdminPassword = $env:HG_ADMIN_PASSWORD,
+    [string]$Server = '(localdb)\MSSQLLocalDB',
+    [string]$Database = 'HospitalGestionDb',
+    [string]$Prefix = 'qa22.',
     [switch]$KeepData
 )
 
@@ -20,6 +28,13 @@ $script:Failed = 0
 $script:Failures = @()
 $script:BaseUrl = $BaseUrl.TrimEnd('/')
 $script:Client = $null
+$script:Server = $Server
+$script:Database = $Database
+$script:Prefix = $Prefix
+$script:SqlcmdPath = $null
+$script:AdminEmail = $AdminEmail
+$script:AdminPassword = $AdminPassword
+$script:DniSeed = [int](Get-Random -Minimum 10000000 -Maximum 99999999)
 
 function Write-Section {
     param([string]$Title)
@@ -58,7 +73,110 @@ function Check-Status {
     Check $Name ($Response.Status -eq $Expected) $detail
 }
 
-function Invoke-Api {
+function Check-ProblemDetails {
+    param(
+        [string]$Name,
+        $Response,
+        [int]$ExpectedStatus
+    )
+
+    $ok = $false
+    $detail = "mediaType=$($Response.MediaType) body=$($Response.Content)"
+
+    if ($Response.MediaType -eq 'application/problem+json') {
+        try {
+            $data = $Response.Content | ConvertFrom-Json
+            $ok = ($data.status -eq $ExpectedStatus) -and (-not [string]::IsNullOrWhiteSpace($data.title))
+        }
+        catch {
+            $ok = $false
+        }
+    }
+
+    Check $Name $ok $detail
+}
+
+function Get-SqlcmdPath {
+    $command = Get-Command sqlcmd -ErrorAction SilentlyContinue
+    if (-not $command) {
+        throw 'No se encontró sqlcmd. Instalá las herramientas de SQL Server o agregá sqlcmd al PATH.'
+    }
+
+    return $command.Source
+}
+
+function Invoke-SqlcmdChecked {
+    param(
+        [string]$Sql,
+        [switch]$Scalar
+    )
+
+    $sqlcmdArgs = @(
+        '-S', $script:Server,
+        '-d', $script:Database,
+        '-b',
+        '-h', '-1',
+        '-W',
+        '-Q', "SET NOCOUNT ON; SET QUOTED_IDENTIFIER ON; SET ANSI_NULLS ON; $Sql"
+    )
+
+    $raw = & $script:SqlcmdPath @sqlcmdArgs 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        throw "sqlcmd falló: $($raw -join [Environment]::NewLine)"
+    }
+
+    if (-not $Scalar) {
+        return $raw
+    }
+
+    $line = @($raw | Where-Object { $_ -match '^\s*-?\d+\s*$' }) | Select-Object -First 1
+    if (-not $line) {
+        throw "No se pudo leer un valor numérico. Salida: $($raw -join [Environment]::NewLine)"
+    }
+
+    return [int]$line.Trim()
+}
+
+function New-QaDni {
+    $script:DniSeed++
+    return '22' + $script:DniSeed.ToString('00000000')
+}
+
+function New-PasswordHash {
+    param([string]$Password)
+
+    $salt = New-Object byte[] 16
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try {
+        $rng.GetBytes($salt)
+    }
+    finally {
+        $rng.Dispose()
+    }
+
+    $kdf = New-Object System.Security.Cryptography.Rfc2898DeriveBytes(
+        $Password,
+        $salt,
+        100000,
+        [System.Security.Cryptography.HashAlgorithmName]::SHA256)
+    try {
+        $hash = $kdf.GetBytes(32)
+    }
+    finally {
+        $kdf.Dispose()
+    }
+
+    return 'PBKDF2$100000$' + [Convert]::ToBase64String($salt) + '$' + [Convert]::ToBase64String($hash)
+}
+
+function ConvertTo-UtcDateTime {
+    param([string]$Value)
+    return ([DateTimeOffset]::Parse(
+        $Value,
+        [System.Globalization.CultureInfo]::InvariantCulture)).UtcDateTime
+}
+
+function New-ApiRequest {
     param(
         [string]$Method,
         [string]$Path,
@@ -92,29 +210,89 @@ function Invoke-Api {
             'application/json')
     }
 
+    return $request
+}
+
+function Convert-ApiResponse {
+    param($Response)
+
     try {
-        $response = $script:Client.SendAsync($request).GetAwaiter().GetResult()
-        $content = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+        $content = $Response.Content.ReadAsStringAsync().GetAwaiter().GetResult()
 
         $responseHeaders = @{}
-        foreach ($header in $response.Headers) {
+        foreach ($header in $Response.Headers) {
             $responseHeaders[$header.Key] = ($header.Value -join ',')
         }
 
         $mediaType = ''
-        if ($null -ne $response.Content.Headers.ContentType) {
-            $mediaType = $response.Content.Headers.ContentType.MediaType
+        if ($null -ne $Response.Content.Headers.ContentType) {
+            $mediaType = $Response.Content.Headers.ContentType.MediaType
         }
 
         return [pscustomobject]@{
-            Status = [int]$response.StatusCode
+            Status = [int]$Response.StatusCode
             Content = $content
             MediaType = $mediaType
             Headers = $responseHeaders
         }
     }
     finally {
-        $request.Dispose()
+        $Response.Dispose()
+    }
+}
+
+function Invoke-Api {
+    param(
+        [string]$Method,
+        [string]$Path,
+        [object]$Body = $null,
+        [string]$Token = $null,
+        [hashtable]$Headers = $null
+    )
+
+    $request = $null
+    try {
+        $request = New-ApiRequest -Method $Method -Path $Path -Body $Body -Token $Token -Headers $Headers
+        $response = $script:Client.SendAsync($request).GetAwaiter().GetResult()
+        return Convert-ApiResponse $response
+    }
+    finally {
+        if ($request) {
+            $request.Dispose()
+        }
+    }
+}
+
+function Invoke-ApiParallel {
+    param(
+        [hashtable]$First,
+        [hashtable]$Second
+    )
+
+    $request1 = $null
+    $request2 = $null
+    try {
+        $request1 = New-ApiRequest @First
+        $request2 = New-ApiRequest @Second
+
+        $task1 = $script:Client.SendAsync($request1)
+        $task2 = $script:Client.SendAsync($request2)
+
+        $task1.Wait()
+        $task2.Wait()
+
+        return @(
+            (Convert-ApiResponse $task1.Result),
+            (Convert-ApiResponse $task2.Result)
+        )
+    }
+    finally {
+        if ($request1) {
+            $request1.Dispose()
+        }
+        if ($request2) {
+            $request2.Dispose()
+        }
     }
 }
 
@@ -132,55 +310,44 @@ function Get-JsonField {
     return $data.$Field
 }
 
-function Remove-Front14Data {
-    $sqlcmd = (Get-Command sqlcmd -ErrorAction SilentlyContinue).Source
+function Remove-QaData {
+    $cleanupPath = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\qa\cleanup-localdb.ps1'))
 
-    if (-not $sqlcmd) {
-        Check 'Limpieza front14: sqlcmd disponible' $false 'sqlcmd no está en PATH'
+    if (-not (Test-Path -LiteralPath $cleanupPath)) {
+        Check 'Limpieza QA: script cleanup-localdb.ps1 disponible' $false $cleanupPath
         return
     }
 
-    $server = '(localdb)\MSSQLLocalDB'
-    $database = 'HospitalGestionDb'
-
     try {
-        $deleteSql = "SET NOCOUNT ON; DELETE FROM [dbo].[Usuarios] WHERE [Email] LIKE 'front14.%';"
-        & $sqlcmd -S $server -d $database -b -Q $deleteSql | Out-Null
+        $cleanupArgs = @(
+            '-NoProfile',
+            '-ExecutionPolicy', 'Bypass',
+            '-File', $cleanupPath,
+            '-Server', $script:Server,
+            '-Database', $script:Database,
+            '-Prefixes', $script:Prefix
+        )
 
-        if ($LASTEXITCODE -ne 0) {
-            Check 'Limpieza front14: DELETE ejecutado' $false "sqlcmd exit=$LASTEXITCODE"
-            return
+        $output = & powershell @cleanupArgs 2>&1
+        $exitCode = $LASTEXITCODE
+
+        if ($output) {
+            $output | ForEach-Object { Write-Host ([string]$_) }
         }
 
-        $countSql = "SET NOCOUNT ON; SELECT COUNT(*) FROM [dbo].[Usuarios] WHERE [Email] LIKE 'front14.%';"
-        $countRaw = & $sqlcmd -S $server -d $database -h -1 -W -Q $countSql
-        $countLine = $countRaw | Where-Object { $_ -match '^\s*\d+\s*$' } | Select-Object -First 1
-        $remaining = if ($countLine) { [int]$countLine.Trim() } else { -1 }
-
-        Check 'Limpieza front14: usuarios eliminados' ($remaining -eq 0) "restantes=$remaining"
-
-        $orphanSql = @"
-SET NOCOUNT ON;
-SELECT
-    (SELECT COUNT(*) FROM [dbo].[Medicos] m LEFT JOIN [dbo].[Usuarios] u ON u.[Id] = m.[UsuarioId] WHERE u.[Id] IS NULL)
-  + (SELECT COUNT(*) FROM [dbo].[Pacientes] p LEFT JOIN [dbo].[Usuarios] u ON u.[Id] = p.[UsuarioId] WHERE u.[Id] IS NULL)
-  + (SELECT COUNT(*) FROM [dbo].[Administradores] a LEFT JOIN [dbo].[Usuarios] u ON u.[Id] = a.[UsuarioId] WHERE u.[Id] IS NULL);
-"@
-        $orphanRaw = & $sqlcmd -S $server -d $database -h -1 -W -Q $orphanSql
-        $orphanLine = $orphanRaw | Where-Object { $_ -match '^\s*\d+\s*$' } | Select-Object -First 1
-        $orphans = if ($orphanLine) { [int]$orphanLine.Trim() } else { -1 }
-
-        Check 'Limpieza front14: sin filas huérfanas' ($orphans -eq 0) "huerfanas=$orphans"
+        Check "Limpieza $($script:Prefix) (exit 0)" ($exitCode -eq 0) "exit=$exitCode"
     }
     catch {
-        Check 'Limpieza front14 ejecutada' $false $_.Exception.Message
+        Check 'Limpieza QA ejecutada' $false $_.Exception.Message
     }
 }
 
 try {
-    if ([string]::IsNullOrWhiteSpace($AdminPassword)) {
-        throw 'Falta la contraseña del admin. Usá -AdminPassword o la variable de entorno HG_ADMIN_PASSWORD.'
+    if ($script:Prefix -notmatch '^(front|qa)\d{2}\.$') {
+        throw "Prefijo inválido: '$($script:Prefix)'. Se esperaba frontNN. o qaNN. (por ejemplo qa22.)."
     }
+
+    $script:SqlcmdPath = Get-SqlcmdPath
 
     $handler = New-Object System.Net.Http.HttpClientHandler
     $handler.AllowAutoRedirect = $false
@@ -188,12 +355,31 @@ try {
     $script:Client.Timeout = [TimeSpan]::FromSeconds(30)
 
     $suffix = [Guid]::NewGuid().ToString('N').Substring(0, 8)
-    $pacienteEmail = "front14.$suffix@example.com"
-    $pacienteDni = '14' + (Get-Date -Format 'HHmmss') + (Get-Random -Minimum 100 -Maximum 999)
-    $medicoEmail = "front14.medico.$suffix@example.com"
-    $medicoDni = '24' + (Get-Date -Format 'HHmmss') + (Get-Random -Minimum 100 -Maximum 999)
-    $matricula = "MP-F14-$suffix"
+    $paciente1Email = "${Prefix}paciente1.$suffix@example.com"
+    $paciente2Email = "${Prefix}paciente2.$suffix@example.com"
+    $medico1Email = "${Prefix}medico1.$suffix@example.com"
+    $medico2Email = "${Prefix}medico2.$suffix@example.com"
     $pacientePassword = 'Paciente12345'
+    $medicoPassword = 'Medico12345'
+
+    if ([string]::IsNullOrWhiteSpace($script:AdminPassword)) {
+        $tempAdminEmail = "${Prefix}admin.$suffix@example.com"
+        $tempAdminPassword = 'AdminQa22!' + $suffix
+        $tempAdminHash = New-PasswordHash -Password $tempAdminPassword
+        $tempAdminDni = New-QaDni
+
+        Invoke-SqlcmdChecked -Sql @"
+INSERT INTO [dbo].[Usuarios] ([Nombre], [Apellido], [Email], [Dni], [PasswordHash], [Estado], [RolId])
+VALUES (N'Admin', N'Temporal QA22', N'$tempAdminEmail', N'$tempAdminDni', N'$tempAdminHash', 1, 1);
+DECLARE @usuarioId int = SCOPE_IDENTITY();
+INSERT INTO [dbo].[Administradores] ([UsuarioId], [Cargo])
+VALUES (@usuarioId, N'Administrador temporal QA22');
+"@ | Out-Null
+
+        $script:AdminEmail = $tempAdminEmail
+        $script:AdminPassword = $tempAdminPassword
+        Write-Host "HG_ADMIN_PASSWORD no definida: se creó un admin temporal $tempAdminEmail (se elimina en la limpieza)." -ForegroundColor Yellow
+    }
 
     Write-Section 'OpenAPI y Swagger UI'
 
@@ -229,11 +415,11 @@ try {
     Check 'Preflight origen no permitido no recibe ACAO' (
         -not $preflightBlocked.Headers.ContainsKey('Access-Control-Allow-Origin'))
 
-    Write-Section 'Autenticación'
+    Write-Section 'Autenticación y usuarios QA'
 
     $adminLogin = Invoke-Api -Method POST -Path '/api/auth/login' -Body @{
-        email = $AdminEmail
-        password = $AdminPassword
+        email = $script:AdminEmail
+        password = $script:AdminPassword
     }
     Check-Status 'Login admin' $adminLogin 200
     $adminToken = Get-JsonField $adminLogin 'token'
@@ -241,151 +427,875 @@ try {
     Check 'Login admin devuelve rol Administrador' ((Get-JsonField $adminLogin 'rol') -eq 'Administrador')
 
     $badLogin = Invoke-Api -Method POST -Path '/api/auth/login' -Body @{
-        email = $AdminEmail
+        email = $script:AdminEmail
         password = 'PasswordIncorrecta123'
     }
     Check-Status 'Login con contraseña inválida' $badLogin 401
-    Check 'Login inválido responde ProblemDetails' ($badLogin.MediaType -eq 'application/problem+json')
+    Check-ProblemDetails 'Login inválido responde ProblemDetails' $badLogin 401
 
-    $register = Invoke-Api -Method POST -Path '/api/auth/register' -Body @{
-        nombre = 'Front'
-        apellido = 'Catorce'
-        email = $pacienteEmail
-        dni = $pacienteDni
+    $register1 = Invoke-Api -Method POST -Path '/api/auth/register' -Body @{
+        nombre = 'Paciente'
+        apellido = 'QA22 Uno'
+        email = $paciente1Email
+        dni = New-QaDni
         password = $pacientePassword
         fechaNacimiento = '1990-05-10'
-        direccion = 'Calle Falsa 123'
+        direccion = 'Calle QA22 123'
         telefono = '1144556677'
         obraSocial = 'OSDE'
-        numeroAfiliado = 'F14-001'
+        numeroAfiliado = 'QA22-001'
     }
-    Check-Status 'Registro de paciente' $register 201
-    $pacienteToken = Get-JsonField $register 'token'
-    Check 'Registro devuelve token de paciente' (-not [string]::IsNullOrWhiteSpace($pacienteToken))
-    Check 'Registro devuelve rol Paciente' ((Get-JsonField $register 'rol') -eq 'Paciente')
+    Check-Status 'Registro de paciente QA 1' $register1 201
+    $paciente1Token = Get-JsonField $register1 'token'
+    Check 'Registro paciente QA 1 devuelve token' (-not [string]::IsNullOrWhiteSpace($paciente1Token))
+    Check 'Registro paciente QA 1 devuelve rol Paciente' ((Get-JsonField $register1 'rol') -eq 'Paciente')
 
-    $pacienteLogin = Invoke-Api -Method POST -Path '/api/auth/login' -Body @{
-        email = $pacienteEmail
+    $paciente1Login = Invoke-Api -Method POST -Path '/api/auth/login' -Body @{
+        email = $paciente1Email
         password = $pacientePassword
     }
-    Check-Status 'Login del paciente registrado' $pacienteLogin 200
+    Check-Status 'Login del paciente QA 1' $paciente1Login 200
 
-    Write-Section 'Rutas protegidas y roles'
+    $register2 = Invoke-Api -Method POST -Path '/api/auth/register' -Body @{
+        nombre = 'Paciente'
+        apellido = 'QA22 Dos'
+        email = $paciente2Email
+        dni = New-QaDni
+        password = $pacientePassword
+        fechaNacimiento = '1992-08-20'
+        direccion = 'Calle QA22 456'
+        telefono = '1144556688'
+        obraSocial = 'Swiss Medical'
+        numeroAfiliado = 'QA22-002'
+    }
+    Check-Status 'Registro de paciente QA 2' $register2 201
+    $paciente2Token = Get-JsonField $register2 'token'
+    Check 'Registro paciente QA 2 devuelve token' (-not [string]::IsNullOrWhiteSpace($paciente2Token))
+
+    $mePaciente1 = Invoke-Api -Method GET -Path '/api/usuarios/me' -Token $paciente1Token
+    Check-Status 'GET /api/usuarios/me con paciente QA 1' $mePaciente1 200
+    Check 'Perfil paciente QA 1 corresponde al email registrado' (
+        (Get-JsonField $mePaciente1 'email') -eq $paciente1Email)
+    $paciente1UsuarioId = Get-JsonField $mePaciente1 'id'
+    $paciente1Id = Get-JsonField $mePaciente1 'pacienteId'
+    Check 'Perfil paciente QA 1 devuelve pacienteId' ($paciente1Id -gt 0)
+
+    $mePaciente2 = Invoke-Api -Method GET -Path '/api/usuarios/me' -Token $paciente2Token
+    Check-Status 'GET /api/usuarios/me con paciente QA 2' $mePaciente2 200
+    $paciente2UsuarioId = Get-JsonField $mePaciente2 'id'
+    $paciente2Id = Get-JsonField $mePaciente2 'pacienteId'
+    Check 'Perfil paciente QA 2 devuelve pacienteId' ($paciente2Id -gt 0)
+
+    $crearMedico1 = Invoke-Api -Method POST -Path '/api/usuarios' -Token $adminToken -Body @{
+        nombre = 'Médico'
+        apellido = 'QA22 Uno'
+        email = $medico1Email
+        dni = New-QaDni
+        password = $medicoPassword
+        rolId = 2
+        matricula = "MP-QA22-1-$suffix"
+        telefonoContacto = '1144550001'
+    }
+    Check-Status 'POST /api/usuarios (Médico QA 1)' $crearMedico1 201
+    $medico1UsuarioId = Get-JsonField $crearMedico1 'id'
+    Check 'Alta de médico QA 1 devuelve Id' ($medico1UsuarioId -gt 0)
+
+    $crearMedico2 = Invoke-Api -Method POST -Path '/api/usuarios' -Token $adminToken -Body @{
+        nombre = 'Médico'
+        apellido = 'QA22 Dos'
+        email = $medico2Email
+        dni = New-QaDni
+        password = $medicoPassword
+        rolId = 2
+        matricula = "MP-QA22-2-$suffix"
+        telefonoContacto = '1144550002'
+    }
+    Check-Status 'POST /api/usuarios (Médico QA 2)' $crearMedico2 201
+    $medico2UsuarioId = Get-JsonField $crearMedico2 'id'
+
+    $medico1Login = Invoke-Api -Method POST -Path '/api/auth/login' -Body @{
+        email = $medico1Email
+        password = $medicoPassword
+    }
+    Check-Status 'Login del médico QA 1' $medico1Login 200
+    $medico1Token = Get-JsonField $medico1Login 'token'
+
+    $meMedico1 = Invoke-Api -Method GET -Path '/api/usuarios/me' -Token $medico1Token
+    Check-Status 'GET /api/usuarios/me con médico QA 1' $meMedico1 200
+    $medicoId1 = Get-JsonField $meMedico1 'medicoId'
+    Check 'Perfil médico QA 1 devuelve medicoId' ($medicoId1 -gt 0)
+
+    $medico2Login = Invoke-Api -Method POST -Path '/api/auth/login' -Body @{
+        email = $medico2Email
+        password = $medicoPassword
+    }
+    Check-Status 'Login del médico QA 2' $medico2Login 200
+    $medico2Token = Get-JsonField $medico2Login 'token'
+
+    $meMedico2 = Invoke-Api -Method GET -Path '/api/usuarios/me' -Token $medico2Token
+    Check-Status 'GET /api/usuarios/me con médico QA 2' $meMedico2 200
+    $medicoId2 = Get-JsonField $meMedico2 'medicoId'
+    Check 'Perfil médico QA 2 devuelve medicoId' ($medicoId2 -gt 0)
+
+    Write-Section 'Usuarios, roles y perfiles (regresión 001)'
 
     $sinToken = Invoke-Api -Method GET -Path '/api/usuarios'
     Check-Status 'GET /api/usuarios sin token' $sinToken 401
-    Check '401 sin token responde ProblemDetails' ($sinToken.MediaType -eq 'application/problem+json')
+    Check-ProblemDetails '401 sin token responde ProblemDetails' $sinToken 401
 
     $tokenInvalido = Invoke-Api -Method GET -Path '/api/usuarios/me' -Token 'esto.no.es.un.jwt'
     Check-Status 'GET /api/usuarios/me con token inválido' $tokenInvalido 401
 
+    $listadoPaciente = Invoke-Api -Method GET -Path '/api/usuarios' -Token $paciente1Token
+    Check-Status 'GET /api/usuarios con paciente (403)' $listadoPaciente 403
+    Check-ProblemDetails '403 por rol responde ProblemDetails' $listadoPaciente 403
+
+    $listadoMedico = Invoke-Api -Method GET -Path '/api/usuarios' -Token $medico1Token
+    Check-Status 'GET /api/usuarios con médico (403)' $listadoMedico 403
+
     $listadoAdmin = Invoke-Api -Method GET -Path '/api/usuarios' -Token $adminToken
     Check-Status 'GET /api/usuarios con admin' $listadoAdmin 200
 
-    $listadoPaciente = Invoke-Api -Method GET -Path '/api/usuarios' -Token $pacienteToken
-    Check-Status 'GET /api/usuarios con paciente (403)' $listadoPaciente 403
-    Check '403 por rol responde ProblemDetails' ($listadoPaciente.MediaType -eq 'application/problem+json')
-
-    Write-Section 'Perfil propio (/me)'
-
-    $mePaciente = Invoke-Api -Method GET -Path '/api/usuarios/me' -Token $pacienteToken
-    Check-Status 'GET /api/usuarios/me con paciente' $mePaciente 200
-    Check 'Perfil del paciente corresponde al email registrado' (
-        (Get-JsonField $mePaciente 'email') -eq $pacienteEmail)
-
-    $meAdmin = Invoke-Api -Method GET -Path '/api/usuarios/me' -Token $adminToken
-    Check-Status 'GET /api/usuarios/me con admin' $meAdmin 200
-    Check 'Perfil del admin corresponde al seed' (
-        (Get-JsonField $meAdmin 'email') -eq $AdminEmail)
-
-    $updateMePaciente = Invoke-Api -Method PUT -Path '/api/usuarios/me' -Token $pacienteToken -Body @{
-        nombre = 'Front'
-        apellido = 'Catorce'
-        email = $pacienteEmail
-        dni = $pacienteDni
+    $updateMePaciente = Invoke-Api -Method PUT -Path '/api/usuarios/me' -Token $paciente1Token -Body @{
+        nombre = 'Paciente'
+        apellido = 'QA22 Uno'
+        email = $paciente1Email
+        dni = (Get-JsonField $mePaciente1 'dni')
         fechaNacimiento = '1990-05-10'
-        direccion = 'Direccion Actualizada 456'
+        direccion = 'Direccion QA22 Actualizada 789'
         telefono = '1144556677'
         obraSocial = 'OSDE'
-        numeroAfiliado = 'F14-001'
+        numeroAfiliado = 'QA22-001'
     }
-    Check-Status 'PUT /api/usuarios/me con paciente' $updateMePaciente 200
+    Check-Status 'PUT /api/usuarios/me con paciente QA 1' $updateMePaciente 200
     Check 'PUT /me persiste la dirección' (
-        (Get-JsonField $updateMePaciente 'direccion') -eq 'Direccion Actualizada 456')
+        (Get-JsonField $updateMePaciente 'direccion') -eq 'Direccion QA22 Actualizada 789')
 
-    Write-Section 'CRUD administrativo'
-
-    $crearMedico = Invoke-Api -Method POST -Path '/api/usuarios' -Token $adminToken -Body @{
-        nombre = 'Medico'
-        apellido = 'Front14'
-        email = $medicoEmail
-        dni = $medicoDni
-        password = 'Medico12345'
-        rolId = 2
-        matricula = $matricula
-        telefonoContacto = '1144558899'
-    }
-    Check-Status 'POST /api/usuarios (Médico)' $crearMedico 201
-    $medicoId = Get-JsonField $crearMedico 'id'
-    Check 'Alta de médico devuelve Id' ($medicoId -gt 0)
-
-    $duplicado = Invoke-Api -Method POST -Path '/api/usuarios' -Token $adminToken -Body @{
-        nombre = 'Medico'
+    $duplicadoEmail = Invoke-Api -Method POST -Path '/api/usuarios' -Token $adminToken -Body @{
+        nombre = 'Médico'
         apellido = 'Duplicado'
-        email = $medicoEmail
-        dni = '24' + (Get-Date -Format 'HHmmss') + '999'
-        password = 'Medico12345'
+        email = $medico1Email
+        dni = New-QaDni
+        password = $medicoPassword
         rolId = 2
-        matricula = "MP-F14-DUP-$suffix"
+        matricula = "MP-QA22-DUP-$suffix"
         telefonoContacto = '1144550000'
     }
-    Check-Status 'POST /api/usuarios con email duplicado' $duplicado 409
+    Check-Status 'POST /api/usuarios con email duplicado' $duplicadoEmail 409
+    Check-ProblemDetails '409 por email duplicado responde ProblemDetails' $duplicadoEmail 409
 
     $passwordCorta = Invoke-Api -Method POST -Path '/api/usuarios' -Token $adminToken -Body @{
-        nombre = 'Medico'
+        nombre = 'Médico'
         apellido = 'PasswordCorta'
-        email = "front14.corta.$suffix@example.com"
-        dni = '24' + (Get-Date -Format 'HHmmss') + '888'
+        email = "${Prefix}corta.$suffix@example.com"
+        dni = New-QaDni
         password = '123'
         rolId = 2
-        matricula = "MP-F14-CORTA-$suffix"
+        matricula = "MP-QA22-CORTA-$suffix"
         telefonoContacto = '1144550000'
     }
     Check-Status 'POST /api/usuarios con contraseña corta' $passwordCorta 400
 
-    $actualizarMedico = Invoke-Api -Method PUT -Path "/api/usuarios/$medicoId" -Token $adminToken -Body @{
-        nombre = 'Medico'
-        apellido = 'Front14Actualizado'
-        email = $medicoEmail
-        dni = $medicoDni
+    $crearPacienteAdmin = Invoke-Api -Method POST -Path '/api/usuarios' -Token $adminToken -Body @{
+        nombre = 'Paciente'
+        apellido = 'No Permitido'
+        email = "${Prefix}adminpac.$suffix@example.com"
+        dni = New-QaDni
+        password = $pacientePassword
+        rolId = 3
+        fechaNacimiento = '1990-01-01'
+    }
+    Check-Status 'POST /api/usuarios rechaza alta de Paciente' $crearPacienteAdmin 400
+
+    $actualizarMedico = Invoke-Api -Method PUT -Path "/api/usuarios/$medico1UsuarioId" -Token $adminToken -Body @{
+        nombre = 'Médico'
+        apellido = 'QA22 Uno Actualizado'
+        email = $medico1Email
+        dni = (Get-JsonField $meMedico1 'dni')
         estado = 'Activo'
-        matricula = $matricula
+        matricula = "MP-QA22-1-$suffix"
         telefonoContacto = '1144550000'
     }
     Check-Status 'PUT /api/usuarios/{id}' $actualizarMedico 200
     Check 'PUT actualiza el apellido' (
-        (Get-JsonField $actualizarMedico 'apellido') -eq 'Front14Actualizado')
+        (Get-JsonField $actualizarMedico 'apellido') -eq 'QA22 Uno Actualizado')
 
-    $obtenerMedico = Invoke-Api -Method GET -Path "/api/usuarios/$medicoId" -Token $adminToken
-    Check-Status 'GET /api/usuarios/{id}' $obtenerMedico 200
+    $usuarioInexistente = Invoke-Api -Method GET -Path '/api/usuarios/999999' -Token $adminToken
+    Check-Status 'GET /api/usuarios/{id} inexistente' $usuarioInexistente 404
+    Check-ProblemDetails '404 de usuario responde ProblemDetails' $usuarioInexistente 404
 
-    $desactivar = Invoke-Api -Method PATCH -Path "/api/usuarios/$medicoId/estado" -Token $adminToken -Body @{
-        estado = 'Inactivo'
-    }
-    Check-Status 'PATCH /api/usuarios/{id}/estado (Inactivo)' $desactivar 204
-
-    $reactivar = Invoke-Api -Method PATCH -Path "/api/usuarios/$medicoId/estado" -Token $adminToken -Body @{
-        estado = 'Activo'
-    }
-    Check-Status 'PATCH /api/usuarios/{id}/estado (Activo)' $reactivar 204
-
-    $inexistente = Invoke-Api -Method GET -Path '/api/usuarios/999999' -Token $adminToken
-    Check-Status 'GET /api/usuarios/{id} inexistente' $inexistente 404
-
-    $estadoInvalido = Invoke-Api -Method PATCH -Path "/api/usuarios/$medicoId/estado" -Token $adminToken -Body @{
+    $estadoInvalido = Invoke-Api -Method PATCH -Path "/api/usuarios/$medico1UsuarioId/estado" -Token $adminToken -Body @{
         estado = 'Pendiente'
     }
-    Check-Status 'PATCH con estado inválido' $estadoInvalido 400
+    Check-Status 'PATCH estado de usuario inválido' $estadoInvalido 400
+
+    Write-Section 'Especialidades (002)'
+
+    $especialidades = Invoke-Api -Method GET -Path '/api/especialidades' -Token $paciente1Token
+    Check-Status 'GET /api/especialidades autenticado' $especialidades 200
+    $especialidadesRaw = $especialidades.Content | ConvertFrom-Json
+    $especialidadesData = @($especialidadesRaw)
+    $seedEspecialidades = @($especialidadesData | Where-Object { $_.id -in @(1, 2, 3, 4) })
+    Check 'Catálogo conserva las 4 especialidades seed' ($seedEspecialidades.Count -eq 4)
+
+    $crearEspecialidadPaciente = Invoke-Api -Method POST -Path '/api/especialidades' -Token $paciente1Token -Body @{
+        nombre = "${Prefix}No permitido $suffix"
+        descripcion = 'Sin permiso'
+        duracionTurnoMinutos = 30
+        activa = $true
+    }
+    Check-Status 'POST /api/especialidades con paciente (403)' $crearEspecialidadPaciente 403
+
+    $especialidadNombre = "${Prefix}Especialidad QA $suffix"
+    $crearEspecialidad = Invoke-Api -Method POST -Path '/api/especialidades' -Token $adminToken -Body @{
+        nombre = $especialidadNombre
+        descripcion = 'Especialidad temporal QA22'
+        duracionTurnoMinutos = 30
+        activa = $true
+    }
+    Check-Status 'POST /api/especialidades (Administrador)' $crearEspecialidad 201
+    $especialidadId = Get-JsonField $crearEspecialidad 'id'
+    Check 'Alta de especialidad QA devuelve Id' ($especialidadId -gt 0)
+
+    $especialidadDuplicada = Invoke-Api -Method POST -Path '/api/especialidades' -Token $adminToken -Body @{
+        nombre = $especialidadNombre
+        descripcion = 'Duplicada'
+        duracionTurnoMinutos = 30
+        activa = $true
+    }
+    Check-Status 'POST /api/especialidades duplicada (409)' $especialidadDuplicada 409
+
+    $especialidadDuracionInvalida = Invoke-Api -Method POST -Path '/api/especialidades' -Token $adminToken -Body @{
+        nombre = "${Prefix}Duración inválida $suffix"
+        descripcion = 'Duración fuera de rango'
+        duracionTurnoMinutos = 1
+        activa = $true
+    }
+    Check-Status 'POST /api/especialidades con duración inválida (400)' $especialidadDuracionInvalida 400
+
+    $actualizarEspecialidad = Invoke-Api -Method PUT -Path "/api/especialidades/$especialidadId" -Token $adminToken -Body @{
+        nombre = $especialidadNombre
+        descripcion = 'Especialidad temporal QA22 actualizada'
+        duracionTurnoMinutos = 30
+        activa = $true
+    }
+    Check-Status 'PUT /api/especialidades/{id}' $actualizarEspecialidad 200
+
+    $desactivarEspecialidad = Invoke-Api -Method PATCH -Path "/api/especialidades/$especialidadId/estado" -Token $adminToken -Body @{
+        activa = $false
+    }
+    Check-Status 'PATCH /api/especialidades/{id}/estado (Inactiva)' $desactivarEspecialidad 204
+
+    $reactivarEspecialidad = Invoke-Api -Method PATCH -Path "/api/especialidades/$especialidadId/estado" -Token $adminToken -Body @{
+        activa = $true
+    }
+    Check-Status 'PATCH /api/especialidades/{id}/estado (Activa)' $reactivarEspecialidad 204
+
+    $especialidadInexistente = Invoke-Api -Method GET -Path '/api/especialidades/999999' -Token $adminToken
+    Check-Status 'GET /api/especialidades/{id} inexistente' $especialidadInexistente 404
+
+    Write-Section 'Disponibilidades (002)'
+
+    $tz = [TimeZoneInfo]::FindSystemTimeZoneById('Argentina Standard Time')
+    $localNow = [TimeZoneInfo]::ConvertTimeFromUtc([DateTime]::UtcNow, $tz)
+    $fechaLocal = $localNow.Date.AddDays(14)
+    $diaSemanaId = [int]$fechaLocal.DayOfWeek
+    if ($diaSemanaId -eq 0) { $diaSemanaId = 7 }
+    $diaNombre = switch ($diaSemanaId) {
+        1 { 'Lunes' }
+        2 { 'Martes' }
+        3 { 'Miercoles' }
+        4 { 'Jueves' }
+        5 { 'Viernes' }
+        6 { 'Sabado' }
+        7 { 'Domingo' }
+    }
+    $fechaLocalTexto = $fechaLocal.ToString('yyyy-MM-dd')
+
+    $slotLocal09 = [DateTime]::SpecifyKind($fechaLocal.AddHours(9), [DateTimeKind]::Unspecified)
+    $slotLocal0930 = [DateTime]::SpecifyKind($fechaLocal.AddHours(9).AddMinutes(30), [DateTimeKind]::Unspecified)
+    $slotLocal10 = [DateTime]::SpecifyKind($fechaLocal.AddHours(10), [DateTimeKind]::Unspecified)
+    $slotLocal11 = [DateTime]::SpecifyKind($fechaLocal.AddHours(11), [DateTimeKind]::Unspecified)
+    $slotLocal13 = [DateTime]::SpecifyKind($fechaLocal.AddHours(13), [DateTimeKind]::Unspecified)
+
+    $slotUtc09 = [TimeZoneInfo]::ConvertTimeToUtc($slotLocal09, $tz)
+    $slotUtc0930 = [TimeZoneInfo]::ConvertTimeToUtc($slotLocal0930, $tz)
+    $slotUtc10 = [TimeZoneInfo]::ConvertTimeToUtc($slotLocal10, $tz)
+    $slotUtc11 = [TimeZoneInfo]::ConvertTimeToUtc($slotLocal11, $tz)
+    $slotUtc13 = [TimeZoneInfo]::ConvertTimeToUtc($slotLocal13, $tz)
+    $slotIso09 = $slotUtc09.ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $slotIso0930 = $slotUtc0930.ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $slotIso10 = $slotUtc10.ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $slotIso11 = $slotUtc11.ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $slotIso13 = $slotUtc13.ToString('yyyy-MM-ddTHH:mm:ssZ')
+
+    $crearDisponibilidadPaciente = Invoke-Api -Method POST -Path '/api/disponibilidades' -Token $paciente1Token -Body @{
+        medicoId = $medicoId1
+        especialidadId = $especialidadId
+        dia = $diaNombre
+        horaInicio = '09:00:00'
+        horaFin = '12:00:00'
+        activa = $true
+    }
+    Check-Status 'POST /api/disponibilidades con paciente (403)' $crearDisponibilidadPaciente 403
+
+    $crearDisponibilidad = Invoke-Api -Method POST -Path '/api/disponibilidades' -Token $adminToken -Body @{
+        medicoId = $medicoId1
+        especialidadId = $especialidadId
+        dia = $diaNombre
+        horaInicio = '09:00:00'
+        horaFin = '12:00:00'
+        activa = $true
+    }
+    Check-Status 'POST /api/disponibilidades (Administrador)' $crearDisponibilidad 201
+    $disponibilidadId = Get-JsonField $crearDisponibilidad 'id'
+    Check 'Alta de disponibilidad QA devuelve Id' ($disponibilidadId -gt 0)
+
+    $disponibilidadSuperpuesta = Invoke-Api -Method POST -Path '/api/disponibilidades' -Token $adminToken -Body @{
+        medicoId = $medicoId1
+        especialidadId = $especialidadId
+        dia = $diaNombre
+        horaInicio = '10:00:00'
+        horaFin = '11:00:00'
+        activa = $true
+    }
+    Check-Status 'POST /api/disponibilidades superpuesta (409)' $disponibilidadSuperpuesta 409
+
+    $disponibilidadAjeno = Invoke-Api -Method POST -Path '/api/disponibilidades' -Token $medico2Token -Body @{
+        medicoId = $medicoId1
+        especialidadId = $especialidadId
+        dia = $diaNombre
+        horaInicio = '13:00:00'
+        horaFin = '14:00:00'
+        activa = $true
+    }
+    Check-Status 'POST /api/disponibilidades de otro médico (403)' $disponibilidadAjeno 403
+
+    $listarDisponibilidades = Invoke-Api -Method GET -Path "/api/disponibilidades?medicoId=$medicoId1&soloActivas=true" -Token $paciente1Token
+    Check-Status 'GET /api/disponibilidades por médico' $listarDisponibilidades 200
+    $disponibilidadesRaw = $listarDisponibilidades.Content | ConvertFrom-Json
+    $disponibilidadesData = @($disponibilidadesRaw)
+    Check 'Listado de disponibilidades incluye la franja QA' (
+        @($disponibilidadesData | Where-Object { $_.id -eq $disponibilidadId }).Count -eq 1)
+
+    $actualizarDisponibilidad = Invoke-Api -Method PUT -Path "/api/disponibilidades/$disponibilidadId" -Token $adminToken -Body @{
+        especialidadId = $especialidadId
+        dia = $diaNombre
+        horaInicio = '09:00:00'
+        horaFin = '12:00:00'
+        activa = $true
+    }
+    Check-Status 'PUT /api/disponibilidades/{id}' $actualizarDisponibilidad 200
+
+    $desactivarDisponibilidad = Invoke-Api -Method PATCH -Path "/api/disponibilidades/$disponibilidadId/estado" -Token $adminToken -Body @{
+        activa = $false
+    }
+    Check-Status 'PATCH /api/disponibilidades/{id}/estado (Inactiva)' $desactivarDisponibilidad 204
+
+    $reactivarDisponibilidad = Invoke-Api -Method PATCH -Path "/api/disponibilidades/$disponibilidadId/estado" -Token $adminToken -Body @{
+        activa = $true
+    }
+    Check-Status 'PATCH /api/disponibilidades/{id}/estado (Activa)' $reactivarDisponibilidad 204
+
+    Write-Section 'Turnos (002)'
+
+    $turnosDisponibles = Invoke-Api -Method GET -Path "/api/turnos/disponibles?medicoId=$medicoId1&especialidadId=$especialidadId&fecha=$fechaLocalTexto" -Token $paciente1Token
+    Check-Status 'GET /api/turnos/disponibles' $turnosDisponibles 200
+    $turnosDisponiblesRaw = $turnosDisponibles.Content | ConvertFrom-Json
+    $turnosDisponiblesData = @($turnosDisponiblesRaw)
+    $slotEncontrado = $false
+    foreach ($disponible in $turnosDisponiblesData) {
+        $inicio = ConvertTo-UtcDateTime $disponible.fechaHoraInicio
+        if ([Math]::Abs(($inicio - $slotUtc09).TotalMinutes) -lt 1) {
+            $slotEncontrado = $true
+        }
+    }
+    Check 'Franjas disponibles incluyen el slot esperado' $slotEncontrado
+
+    $reservarComoMedico = Invoke-Api -Method POST -Path '/api/turnos' -Token $medico1Token -Body @{
+        medicoId = $medicoId1
+        especialidadId = $especialidadId
+        fechaHoraInicio = $slotIso09
+        motivoConsulta = 'No permitido para médico'
+    }
+    Check-Status 'POST /api/turnos con médico (403)' $reservarComoMedico 403
+
+    $reservarPasado = Invoke-Api -Method POST -Path '/api/turnos' -Token $paciente1Token -Body @{
+        medicoId = $medicoId1
+        especialidadId = $especialidadId
+        fechaHoraInicio = '2020-01-01T12:00:00Z'
+        motivoConsulta = 'Turno pasado'
+    }
+    Check-Status 'POST /api/turnos en el pasado (400)' $reservarPasado 400
+
+    $crearTurno1 = Invoke-Api -Method POST -Path '/api/turnos' -Token $paciente1Token -Body @{
+        medicoId = $medicoId1
+        especialidadId = $especialidadId
+        fechaHoraInicio = $slotIso09
+        motivoConsulta = 'Control QA22'
+    }
+    Check-Status 'POST /api/turnos (Paciente QA 1)' $crearTurno1 201
+    $turno1Id = Get-JsonField $crearTurno1 'id'
+    Check 'Alta de turno QA 1 devuelve Id' ($turno1Id -gt 0)
+    Check 'Turno QA 1 queda Reservado' ((Get-JsonField $crearTurno1 'estado') -eq 'Reservado')
+    Check 'Turno QA 1 pertenece al paciente QA 1' ((Get-JsonField $crearTurno1 'pacienteId') -eq $paciente1Id)
+
+    $turnoSuperpuesto = Invoke-Api -Method POST -Path '/api/turnos' -Token $paciente2Token -Body @{
+        medicoId = $medicoId1
+        especialidadId = $especialidadId
+        fechaHoraInicio = $slotIso09
+        motivoConsulta = 'Solapado'
+    }
+    Check-Status 'POST /api/turnos en slot ocupado (409)' $turnoSuperpuesto 409
+    Check-ProblemDetails '409 por turno ocupado responde ProblemDetails' $turnoSuperpuesto 409
+
+    $crearTurno2 = Invoke-Api -Method POST -Path '/api/turnos' -Token $paciente2Token -Body @{
+        medicoId = $medicoId1
+        especialidadId = $especialidadId
+        fechaHoraInicio = $slotIso10
+        motivoConsulta = 'Control QA22 turno 2'
+    }
+    Check-Status 'POST /api/turnos (Paciente QA 2)' $crearTurno2 201
+    $turno2Id = Get-JsonField $crearTurno2 'id'
+
+    $obtenerTurnoPaciente1 = Invoke-Api -Method GET -Path "/api/turnos/$turno1Id" -Token $paciente1Token
+    Check-Status 'GET /api/turnos/{id} con paciente dueño' $obtenerTurnoPaciente1 200
+
+    $obtenerTurnoPaciente2 = Invoke-Api -Method GET -Path "/api/turnos/$turno1Id" -Token $paciente2Token
+    Check-Status 'GET /api/turnos/{id} con otro paciente (403)' $obtenerTurnoPaciente2 403
+
+    $obtenerTurnoMedico1 = Invoke-Api -Method GET -Path "/api/turnos/$turno1Id" -Token $medico1Token
+    Check-Status 'GET /api/turnos/{id} con médico dueño' $obtenerTurnoMedico1 200
+
+    $obtenerTurnoMedico2 = Invoke-Api -Method GET -Path "/api/turnos/$turno1Id" -Token $medico2Token
+    Check-Status 'GET /api/turnos/{id} con otro médico (403)' $obtenerTurnoMedico2 403
+
+    $obtenerTurnoAdmin = Invoke-Api -Method GET -Path "/api/turnos/$turno1Id" -Token $adminToken
+    Check-Status 'GET /api/turnos/{id} con admin' $obtenerTurnoAdmin 200
+
+    $turnoInexistente = Invoke-Api -Method GET -Path '/api/turnos/999999' -Token $adminToken
+    Check-Status 'GET /api/turnos/{id} inexistente' $turnoInexistente 404
+
+    $turnosPaciente1 = Invoke-Api -Method GET -Path "/api/turnos/paciente/$paciente1Id" -Token $paciente1Token
+    Check-Status 'GET /api/turnos/paciente/{id} con paciente dueño' $turnosPaciente1 200
+
+    $turnosPacienteAjeno = Invoke-Api -Method GET -Path "/api/turnos/paciente/$paciente1Id" -Token $paciente2Token
+    Check-Status 'GET /api/turnos/paciente/{id} con otro paciente (403)' $turnosPacienteAjeno 403
+
+    $turnosPacienteMedico = Invoke-Api -Method GET -Path "/api/turnos/paciente/$paciente1Id" -Token $medico1Token
+    Check-Status 'GET /api/turnos/paciente/{id} con médico (403)' $turnosPacienteMedico 403
+
+    $turnosPacienteAdmin = Invoke-Api -Method GET -Path "/api/turnos/paciente/$paciente1Id" -Token $adminToken
+    Check-Status 'GET /api/turnos/paciente/{id} con admin' $turnosPacienteAdmin 200
+
+    $turnosMedico1 = Invoke-Api -Method GET -Path "/api/turnos/medico/$medicoId1" -Token $medico1Token
+    Check-Status 'GET /api/turnos/medico/{id} con médico dueño' $turnosMedico1 200
+
+    $turnosMedicoAjeno = Invoke-Api -Method GET -Path "/api/turnos/medico/$medicoId1" -Token $medico2Token
+    Check-Status 'GET /api/turnos/medico/{id} con otro médico (403)' $turnosMedicoAjeno 403
+
+    $turnosMedicoPaciente = Invoke-Api -Method GET -Path "/api/turnos/medico/$medicoId1" -Token $paciente1Token
+    Check-Status 'GET /api/turnos/medico/{id} con paciente (403)' $turnosMedicoPaciente 403
+
+    $turnosMedicoAdmin = Invoke-Api -Method GET -Path "/api/turnos/medico/$medicoId1" -Token $adminToken
+    Check-Status 'GET /api/turnos/medico/{id} con admin' $turnosMedicoAdmin 200
+
+    $reprogramarOcupado = Invoke-Api -Method PATCH -Path "/api/turnos/$turno1Id/reprogramar" -Token $paciente1Token -Body @{
+        nuevaFechaHoraInicio = $slotIso10
+    }
+    Check-Status 'PATCH /api/turnos/{id}/reprogramar a horario ocupado (409)' $reprogramarOcupado 409
+
+    $reprogramarPasado = Invoke-Api -Method PATCH -Path "/api/turnos/$turno1Id/reprogramar" -Token $paciente1Token -Body @{
+        nuevaFechaHoraInicio = '2020-01-02T12:00:00Z'
+    }
+    Check-Status 'PATCH /api/turnos/{id}/reprogramar al pasado (400)' $reprogramarPasado 400
+
+    $reprogramarFueraDisponibilidad = Invoke-Api -Method PATCH -Path "/api/turnos/$turno1Id/reprogramar" -Token $paciente1Token -Body @{
+        nuevaFechaHoraInicio = $slotIso13
+    }
+    Check-Status 'PATCH /api/turnos/{id}/reprogramar fuera de disponibilidad (400)' $reprogramarFueraDisponibilidad 400
+
+    $reprogramarAjeno = Invoke-Api -Method PATCH -Path "/api/turnos/$turno1Id/reprogramar" -Token $paciente2Token -Body @{
+        nuevaFechaHoraInicio = $slotIso0930
+    }
+    Check-Status 'PATCH /api/turnos/{id}/reprogramar con otro paciente (403)' $reprogramarAjeno 403
+
+    $reprogramarValido = Invoke-Api -Method PATCH -Path "/api/turnos/$turno1Id/reprogramar" -Token $paciente1Token -Body @{
+        nuevaFechaHoraInicio = $slotIso0930
+    }
+    Check-Status 'PATCH /api/turnos/{id}/reprogramar válido' $reprogramarValido 200
+    $inicioReprogramado = ConvertTo-UtcDateTime (Get-JsonField $reprogramarValido 'fechaHoraInicio')
+    Check 'Reprogramación actualiza la fecha de inicio' (
+        [Math]::Abs(($inicioReprogramado - $slotUtc0930).TotalMinutes) -lt 1)
+
+    $cancelarAjeno = Invoke-Api -Method PATCH -Path "/api/turnos/$turno1Id/cancelar" -Token $paciente2Token -Body @{
+        motivo = 'No es dueño'
+    }
+    Check-Status 'PATCH /api/turnos/{id}/cancelar con otro paciente (403)' $cancelarAjeno 403
+
+    $cancelarTurno2 = Invoke-Api -Method PATCH -Path "/api/turnos/$turno2Id/cancelar" -Token $paciente2Token -Body @{
+        motivo = 'Cancelado en QA22'
+    }
+    Check-Status 'PATCH /api/turnos/{id}/cancelar con paciente dueño' $cancelarTurno2 200
+    Check 'Turno cancelado queda en estado Cancelado' ((Get-JsonField $cancelarTurno2 'estado') -eq 'Cancelado')
+
+    $recancelarTurno2 = Invoke-Api -Method PATCH -Path "/api/turnos/$turno2Id/cancelar" -Token $paciente2Token -Body @{
+        motivo = 'Segunda cancelación'
+    }
+    Check-Status 'PATCH /api/turnos/{id}/cancelar sobre turno finalizado (400)' $recancelarTurno2 400
+
+    $reprogramarCancelado = Invoke-Api -Method PATCH -Path "/api/turnos/$turno2Id/reprogramar" -Token $paciente2Token -Body @{
+        nuevaFechaHoraInicio = $slotIso0930
+    }
+    Check-Status 'PATCH /api/turnos/{id}/reprogramar cancelado (400)' $reprogramarCancelado 400
+
+    $concurrentes = Invoke-ApiParallel `
+        -First @{
+            Method = 'POST'; Path = '/api/turnos'; Token = $paciente1Token
+            Body = @{ medicoId = $medicoId1; especialidadId = $especialidadId; fechaHoraInicio = $slotIso11; motivoConsulta = 'Concurrente 1' }
+        } `
+        -Second @{
+            Method = 'POST'; Path = '/api/turnos'; Token = $paciente2Token
+            Body = @{ medicoId = $medicoId1; especialidadId = $especialidadId; fechaHoraInicio = $slotIso11; motivoConsulta = 'Concurrente 2' }
+        }
+    $estadosConcurrentes = @($concurrentes | ForEach-Object { $_.Status } | Sort-Object)
+    $concurrenciaOk = (
+        $estadosConcurrentes.Count -eq 2 -and
+        $estadosConcurrentes[0] -eq 201 -and
+        $estadosConcurrentes[1] -eq 409)
+    Check 'Reserva concurrente del mismo slot: 1x201 + 1x409' $concurrenciaOk "estados=$($estadosConcurrentes -join ',')"
+
+    $cambiarEstadoPaciente = Invoke-Api -Method PATCH -Path "/api/turnos/$turno1Id/estado" -Token $paciente1Token -Body @{
+        estado = 'Confirmado'
+        observaciones = 'No permitido'
+    }
+    Check-Status 'PATCH /api/turnos/{id}/estado con paciente (403)' $cambiarEstadoPaciente 403
+
+    $cambiarEstadoMedicoAjeno = Invoke-Api -Method PATCH -Path "/api/turnos/$turno1Id/estado" -Token $medico2Token -Body @{
+        estado = 'Confirmado'
+        observaciones = 'No es su turno'
+    }
+    Check-Status 'PATCH /api/turnos/{id}/estado con otro médico (403)' $cambiarEstadoMedicoAjeno 403
+
+    $confirmarTurno = Invoke-Api -Method PATCH -Path "/api/turnos/$turno1Id/estado" -Token $medico1Token -Body @{
+        estado = 'Confirmado'
+        observaciones = 'Confirmado en QA22'
+    }
+    Check-Status 'PATCH /api/turnos/{id}/estado Reservado -> Confirmado' $confirmarTurno 200
+    Check 'Turno queda Confirmado' ((Get-JsonField $confirmarTurno 'estado') -eq 'Confirmado')
+
+    $transicionInvalida = Invoke-Api -Method PATCH -Path "/api/turnos/$turno1Id/estado" -Token $medico1Token -Body @{
+        estado = 'Reservado'
+        observaciones = 'Transición inválida'
+    }
+    Check-Status 'PATCH /api/turnos/{id}/estado Confirmado -> Reservado (400)' $transicionInvalida 400
+
+    $estadoCanceladoDirecto = Invoke-Api -Method PATCH -Path "/api/turnos/$turno1Id/estado" -Token $medico1Token -Body @{
+        estado = 'Cancelado'
+        observaciones = 'Debe usar cancelar'
+    }
+    Check-Status 'PATCH /api/turnos/{id}/estado a Cancelado (400)' $estadoCanceladoDirecto 400
+
+    $estadoTurnoInvalido = Invoke-Api -Method PATCH -Path "/api/turnos/$turno1Id/estado" -Token $medico1Token -Body @{
+        estado = 99
+    }
+    Check-Status 'PATCH /api/turnos/{id}/estado con enum inválido (400)' $estadoTurnoInvalido 400
+
+    $atenderTurno = Invoke-Api -Method PATCH -Path "/api/turnos/$turno1Id/estado" -Token $medico1Token -Body @{
+        estado = 'Atendido'
+        observaciones = 'Atendido en QA22'
+    }
+    Check-Status 'PATCH /api/turnos/{id}/estado Confirmado -> Atendido' $atenderTurno 200
+    Check 'Turno queda Atendido' ((Get-JsonField $atenderTurno 'estado') -eq 'Atendido')
+
+    $transicionDesdeTerminal = Invoke-Api -Method PATCH -Path "/api/turnos/$turno1Id/estado" -Token $medico1Token -Body @{
+        estado = 'Confirmado'
+    }
+    Check-Status 'PATCH /api/turnos/{id}/estado desde estado terminal (400)' $transicionDesdeTerminal 400
+
+    $estadoTurnoInexistente = Invoke-Api -Method PATCH -Path '/api/turnos/999999/estado' -Token $adminToken -Body @{
+        estado = 'Confirmado'
+    }
+    Check-Status 'PATCH /api/turnos/{id}/estado inexistente (404)' $estadoTurnoInexistente 404
+
+    Write-Section 'Atenciones e Historia Clínica (003)'
+
+    $crearAtencionPaciente = Invoke-Api -Method POST -Path '/api/atenciones' -Token $paciente1Token -Body @{
+        turnoId = $turno1Id
+        diagnostico = 'No permitido'
+    }
+    Check-Status 'POST /api/atenciones con paciente (403)' $crearAtencionPaciente 403
+
+    $crearAtencionMedicoAjeno = Invoke-Api -Method POST -Path '/api/atenciones' -Token $medico2Token -Body @{
+        turnoId = $turno1Id
+        diagnostico = 'No es su turno'
+    }
+    Check-Status 'POST /api/atenciones con otro médico (403)' $crearAtencionMedicoAjeno 403
+
+    $crearAtencion = Invoke-Api -Method POST -Path '/api/atenciones' -Token $medico1Token -Body @{
+        turnoId = $turno1Id
+        diagnostico = 'Diagnóstico QA22'
+        tratamiento = 'Tratamiento QA22'
+    }
+    Check-Status 'POST /api/atenciones (médico dueño)' $crearAtencion 201
+    $atencionId = Get-JsonField $crearAtencion 'id'
+    Check 'Alta de atención devuelve Id' ($atencionId -gt 0)
+    Check 'Atención queda EnCurso' ((Get-JsonField $crearAtencion 'estado') -eq 'EnCurso')
+
+    $crearAtencionDuplicada = Invoke-Api -Method POST -Path '/api/atenciones' -Token $medico1Token -Body @{
+        turnoId = $turno1Id
+        diagnostico = 'Duplicada'
+    }
+    Check-Status 'POST /api/atenciones duplicada para el turno (409)' $crearAtencionDuplicada 409
+
+    $crearAtencionSinDiagnostico = Invoke-Api -Method POST -Path '/api/atenciones' -Token $medico1Token -Body @{
+        turnoId = $turno1Id
+        diagnostico = '   '
+    }
+    Check-Status 'POST /api/atenciones sin diagnóstico (400)' $crearAtencionSinDiagnostico 400
+
+    $crearAtencionTurnoInexistente = Invoke-Api -Method POST -Path '/api/atenciones' -Token $medico1Token -Body @{
+        turnoId = 999999
+        diagnostico = 'Turno inexistente'
+    }
+    Check-Status 'POST /api/atenciones con turno inexistente (404)' $crearAtencionTurnoInexistente 404
+
+    $obtenerAtencionMedico1 = Invoke-Api -Method GET -Path "/api/atenciones/$atencionId" -Token $medico1Token
+    Check-Status 'GET /api/atenciones/{id} con médico dueño' $obtenerAtencionMedico1 200
+
+    $obtenerAtencionPaciente1 = Invoke-Api -Method GET -Path "/api/atenciones/$atencionId" -Token $paciente1Token
+    Check-Status 'GET /api/atenciones/{id} con paciente dueño' $obtenerAtencionPaciente1 200
+
+    $obtenerAtencionPaciente2 = Invoke-Api -Method GET -Path "/api/atenciones/$atencionId" -Token $paciente2Token
+    Check-Status 'GET /api/atenciones/{id} con otro paciente (403)' $obtenerAtencionPaciente2 403
+
+    $obtenerAtencionMedico2 = Invoke-Api -Method GET -Path "/api/atenciones/$atencionId" -Token $medico2Token
+    Check-Status 'GET /api/atenciones/{id} con otro médico (403)' $obtenerAtencionMedico2 403
+
+    $obtenerAtencionAdmin = Invoke-Api -Method GET -Path "/api/atenciones/$atencionId" -Token $adminToken
+    Check-Status 'GET /api/atenciones/{id} con admin' $obtenerAtencionAdmin 200
+
+    $atencionInexistente = Invoke-Api -Method GET -Path '/api/atenciones/999999' -Token $adminToken
+    Check-Status 'GET /api/atenciones/{id} inexistente' $atencionInexistente 404
+
+    $atencionesPaciente1 = Invoke-Api -Method GET -Path "/api/atenciones/paciente/$paciente1Id" -Token $paciente1Token
+    Check-Status 'GET /api/atenciones/paciente/{id} con paciente dueño' $atencionesPaciente1 200
+
+    $atencionesPacienteAjeno = Invoke-Api -Method GET -Path "/api/atenciones/paciente/$paciente1Id" -Token $paciente2Token
+    Check-Status 'GET /api/atenciones/paciente/{id} con otro paciente (403)' $atencionesPacienteAjeno 403
+
+    $atencionesPacienteMedico = Invoke-Api -Method GET -Path "/api/atenciones/paciente/$paciente1Id" -Token $medico1Token
+    Check-Status 'GET /api/atenciones/paciente/{id} con médico (403)' $atencionesPacienteMedico 403
+
+    $atencionesPacienteAdmin = Invoke-Api -Method GET -Path "/api/atenciones/paciente/$paciente1Id" -Token $adminToken
+    Check-Status 'GET /api/atenciones/paciente/{id} con admin' $atencionesPacienteAdmin 200
+
+    $atencionesMedico1 = Invoke-Api -Method GET -Path "/api/atenciones/medico/$medicoId1" -Token $medico1Token
+    Check-Status 'GET /api/atenciones/medico/{id} con médico dueño' $atencionesMedico1 200
+
+    $atencionesMedicoAjeno = Invoke-Api -Method GET -Path "/api/atenciones/medico/$medicoId1" -Token $medico2Token
+    Check-Status 'GET /api/atenciones/medico/{id} con otro médico (403)' $atencionesMedicoAjeno 403
+
+    $atencionesMedicoPaciente = Invoke-Api -Method GET -Path "/api/atenciones/medico/$medicoId1" -Token $paciente1Token
+    Check-Status 'GET /api/atenciones/medico/{id} con paciente (403)' $atencionesMedicoPaciente 403
+
+    $atencionesMedicoAdmin = Invoke-Api -Method GET -Path "/api/atenciones/medico/$medicoId1" -Token $adminToken
+    Check-Status 'GET /api/atenciones/medico/{id} con admin' $atencionesMedicoAdmin 200
+
+    $agregarHistoriaPaciente = Invoke-Api -Method POST -Path "/api/atenciones/$atencionId/historia" -Token $paciente1Token -Body @{
+        atencionMedicaId = $atencionId
+        contenido = 'No permitido'
+    }
+    Check-Status 'POST /api/atenciones/{id}/historia con paciente (403)' $agregarHistoriaPaciente 403
+
+    $agregarHistoriaMedicoAjeno = Invoke-Api -Method POST -Path "/api/atenciones/$atencionId/historia" -Token $medico2Token -Body @{
+        atencionMedicaId = $atencionId
+        contenido = 'No es su atención'
+    }
+    Check-Status 'POST /api/atenciones/{id}/historia con otro médico (403)' $agregarHistoriaMedicoAjeno 403
+
+    $agregarHistoriaIdDistinto = Invoke-Api -Method POST -Path "/api/atenciones/$atencionId/historia" -Token $medico1Token -Body @{
+        atencionMedicaId = ($atencionId + 1)
+        contenido = 'Id inconsistente'
+    }
+    Check-Status 'POST /api/atenciones/{id}/historia con id inconsistente (400)' $agregarHistoriaIdDistinto 400
+
+    $agregarHistoriaVacia = Invoke-Api -Method POST -Path "/api/atenciones/$atencionId/historia" -Token $medico1Token -Body @{
+        atencionMedicaId = $atencionId
+        contenido = '   '
+    }
+    Check-Status 'POST /api/atenciones/{id}/historia vacía (400)' $agregarHistoriaVacia 400
+
+    $agregarHistoria = Invoke-Api -Method POST -Path "/api/atenciones/$atencionId/historia" -Token $medico1Token -Body @{
+        atencionMedicaId = $atencionId
+        contenido = 'Evolución QA22: paciente estable.'
+    }
+    Check-Status 'POST /api/atenciones/{id}/historia válida' $agregarHistoria 201
+    $entradaHistoriaId = Get-JsonField $agregarHistoria 'id'
+    Check 'Alta de entrada de historia devuelve Id' ($entradaHistoriaId -gt 0)
+
+    $historiaPaciente1 = Invoke-Api -Method GET -Path "/api/historia-clinica/paciente/$paciente1Id" -Token $paciente1Token
+    Check-Status 'GET /api/historia-clinica/paciente/{id} con paciente dueño' $historiaPaciente1 200
+    $historiaRaw = $historiaPaciente1.Content | ConvertFrom-Json
+    $historiaData = @($historiaRaw)
+    Check 'Historia del paciente incluye la entrada QA' (
+        @($historiaData | Where-Object { $_.id -eq $entradaHistoriaId }).Count -eq 1)
+
+    $historiaPacienteAjeno = Invoke-Api -Method GET -Path "/api/historia-clinica/paciente/$paciente1Id" -Token $paciente2Token
+    Check-Status 'GET /api/historia-clinica/paciente/{id} con otro paciente (403)' $historiaPacienteAjeno 403
+
+    $historiaMedico = Invoke-Api -Method GET -Path "/api/historia-clinica/paciente/$paciente1Id" -Token $medico1Token
+    Check-Status 'GET /api/historia-clinica/paciente/{id} con médico (403)' $historiaMedico 403
+
+    $historiaAdmin = Invoke-Api -Method GET -Path "/api/historia-clinica/paciente/$paciente1Id" -Token $adminToken
+    Check-Status 'GET /api/historia-clinica/paciente/{id} con admin' $historiaAdmin 200
+
+    Write-Section 'Recetas (003)'
+
+    $recetaPaciente = Invoke-Api -Method POST -Path '/api/recetas' -Token $paciente1Token -Body @{
+        atencionMedicaId = $atencionId
+        indicacionesGenerales = 'No permitido'
+        items = @(@{ medicamento = 'Ibuprofeno' })
+    }
+    Check-Status 'POST /api/recetas con paciente (403)' $recetaPaciente 403
+
+    $recetaMedicoAjeno = Invoke-Api -Method POST -Path '/api/recetas' -Token $medico2Token -Body @{
+        atencionMedicaId = $atencionId
+        indicacionesGenerales = 'No es su atención'
+        items = @(@{ medicamento = 'Ibuprofeno'; dosis = '400 mg' })
+    }
+    Check-Status 'POST /api/recetas con otro médico (403)' $recetaMedicoAjeno 403
+
+    $recetaSinItems = Invoke-Api -Method POST -Path '/api/recetas' -Token $medico1Token -Body @{
+        atencionMedicaId = $atencionId
+        indicacionesGenerales = 'Sin ítems'
+        items = @()
+    }
+    Check-Status 'POST /api/recetas sin ítems (400)' $recetaSinItems 400
+
+    $recetaMedicamentoVacio = Invoke-Api -Method POST -Path '/api/recetas' -Token $medico1Token -Body @{
+        atencionMedicaId = $atencionId
+        indicacionesGenerales = 'Medicamento vacío'
+        items = @(@{ medicamento = '   '; dosis = '400 mg' })
+    }
+    Check-Status 'POST /api/recetas con medicamento vacío (400)' $recetaMedicamentoVacio 400
+
+    $recetaAtencionInexistente = Invoke-Api -Method POST -Path '/api/recetas' -Token $medico1Token -Body @{
+        atencionMedicaId = 999999
+        indicacionesGenerales = 'Atención inexistente'
+        items = @(@{ medicamento = 'Ibuprofeno'; dosis = '400 mg' })
+    }
+    Check-Status 'POST /api/recetas con atención inexistente (404)' $recetaAtencionInexistente 404
+
+    $crearReceta = Invoke-Api -Method POST -Path '/api/recetas' -Token $medico1Token -Body @{
+        atencionMedicaId = $atencionId
+        indicacionesGenerales = 'Tomar con alimentos'
+        items = @(
+            @{
+                medicamento = 'Ibuprofeno'
+                dosis = '400 mg'
+                frecuencia = 'Cada 8 horas'
+                duracion = '5 días'
+                indicaciones = 'Después de las comidas'
+            }
+        )
+    }
+    Check-Status 'POST /api/recetas (médico dueño)' $crearReceta 201
+    $recetaId = Get-JsonField $crearReceta 'id'
+    Check 'Alta de receta devuelve Id' ($recetaId -gt 0)
+    $recetaCreadaData = $crearReceta.Content | ConvertFrom-Json
+    $recetaItems = @($recetaCreadaData.items)
+    Check 'Receta creada incluye 1 ítem con medicamento' (
+        $recetaItems.Count -eq 1 -and
+        $recetaItems[0].medicamento -eq 'Ibuprofeno')
+
+    $obtenerRecetaPaciente1 = Invoke-Api -Method GET -Path "/api/recetas/$recetaId" -Token $paciente1Token
+    Check-Status 'GET /api/recetas/{id} con paciente dueño' $obtenerRecetaPaciente1 200
+
+    $obtenerRecetaPaciente2 = Invoke-Api -Method GET -Path "/api/recetas/$recetaId" -Token $paciente2Token
+    Check-Status 'GET /api/recetas/{id} con otro paciente (403)' $obtenerRecetaPaciente2 403
+
+    $obtenerRecetaMedico1 = Invoke-Api -Method GET -Path "/api/recetas/$recetaId" -Token $medico1Token
+    Check-Status 'GET /api/recetas/{id} con médico dueño' $obtenerRecetaMedico1 200
+
+    $obtenerRecetaMedico2 = Invoke-Api -Method GET -Path "/api/recetas/$recetaId" -Token $medico2Token
+    Check-Status 'GET /api/recetas/{id} con otro médico (403)' $obtenerRecetaMedico2 403
+
+    $obtenerRecetaAdmin = Invoke-Api -Method GET -Path "/api/recetas/$recetaId" -Token $adminToken
+    Check-Status 'GET /api/recetas/{id} con admin' $obtenerRecetaAdmin 200
+
+    $recetaInexistente = Invoke-Api -Method GET -Path '/api/recetas/999999' -Token $adminToken
+    Check-Status 'GET /api/recetas/{id} inexistente' $recetaInexistente 404
+
+    $recetasPaciente1 = Invoke-Api -Method GET -Path "/api/recetas/paciente/$paciente1Id" -Token $paciente1Token
+    Check-Status 'GET /api/recetas/paciente/{id} con paciente dueño' $recetasPaciente1 200
+
+    $recetasPacienteAjeno = Invoke-Api -Method GET -Path "/api/recetas/paciente/$paciente1Id" -Token $paciente2Token
+    Check-Status 'GET /api/recetas/paciente/{id} con otro paciente (403)' $recetasPacienteAjeno 403
+
+    $recetasPacienteMedico = Invoke-Api -Method GET -Path "/api/recetas/paciente/$paciente1Id" -Token $medico1Token
+    Check-Status 'GET /api/recetas/paciente/{id} con médico (403)' $recetasPacienteMedico 403
+
+    $recetasPacienteAdmin = Invoke-Api -Method GET -Path "/api/recetas/paciente/$paciente1Id" -Token $adminToken
+    Check-Status 'GET /api/recetas/paciente/{id} con admin' $recetasPacienteAdmin 200
+
+    $recetasMedico1 = Invoke-Api -Method GET -Path "/api/recetas/medico/$medicoId1" -Token $medico1Token
+    Check-Status 'GET /api/recetas/medico/{id} con médico dueño' $recetasMedico1 200
+
+    $recetasMedicoAjeno = Invoke-Api -Method GET -Path "/api/recetas/medico/$medicoId1" -Token $medico2Token
+    Check-Status 'GET /api/recetas/medico/{id} con otro médico (403)' $recetasMedicoAjeno 403
+
+    $recetasMedicoPaciente = Invoke-Api -Method GET -Path "/api/recetas/medico/$medicoId1" -Token $paciente1Token
+    Check-Status 'GET /api/recetas/medico/{id} con paciente (403)' $recetasMedicoPaciente 403
+
+    $recetasMedicoAdmin = Invoke-Api -Method GET -Path "/api/recetas/medico/$medicoId1" -Token $adminToken
+    Check-Status 'GET /api/recetas/medico/{id} con admin' $recetasMedicoAdmin 200
+
+    $cerrarAtencionPaciente = Invoke-Api -Method PATCH -Path "/api/atenciones/$atencionId/cerrar" -Token $paciente1Token -Body @{
+        observacionesCierre = 'No permitido'
+    }
+    Check-Status 'PATCH /api/atenciones/{id}/cerrar con paciente (403)' $cerrarAtencionPaciente 403
+
+    $cerrarAtencionMedicoAjeno = Invoke-Api -Method PATCH -Path "/api/atenciones/$atencionId/cerrar" -Token $medico2Token -Body @{
+        observacionesCierre = 'No es su atención'
+    }
+    Check-Status 'PATCH /api/atenciones/{id}/cerrar con otro médico (403)' $cerrarAtencionMedicoAjeno 403
+
+    $cerrarAtencion = Invoke-Api -Method PATCH -Path "/api/atenciones/$atencionId/cerrar" -Token $medico1Token -Body @{
+        observacionesCierre = 'Cierre QA22'
+    }
+    Check-Status 'PATCH /api/atenciones/{id}/cerrar (médico dueño)' $cerrarAtencion 200
+    Check 'Atención queda Cerrada' ((Get-JsonField $cerrarAtencion 'estado') -eq 'Cerrada')
+
+    $recerrarAtencion = Invoke-Api -Method PATCH -Path "/api/atenciones/$atencionId/cerrar" -Token $medico1Token -Body @{
+        observacionesCierre = 'Segundo cierre'
+    }
+    Check-Status 'PATCH /api/atenciones/{id}/cerrar nuevamente (400)' $recerrarAtencion 400
+
+    $historiaEnCerrada = Invoke-Api -Method POST -Path "/api/atenciones/$atencionId/historia" -Token $medico1Token -Body @{
+        atencionMedicaId = $atencionId
+        contenido = 'Entrada en atención cerrada'
+    }
+    Check-Status 'POST historia en atención cerrada (400)' $historiaEnCerrada 400
+
+    Write-Section 'Usuario inactivo'
+
+    $desactivarPaciente2 = Invoke-Api -Method PATCH -Path "/api/usuarios/$paciente2UsuarioId/estado" -Token $adminToken -Body @{
+        estado = 'Inactivo'
+    }
+    Check-Status 'PATCH desactivar paciente QA 2' $desactivarPaciente2 204
+
+    $loginInactivo = Invoke-Api -Method POST -Path '/api/auth/login' -Body @{
+        email = $paciente2Email
+        password = $pacientePassword
+    }
+    Check-Status 'Login de usuario inactivo (403)' $loginInactivo 403
+    Check-ProblemDetails 'Login de usuario inactivo responde ProblemDetails' $loginInactivo 403
+
+    $reactivarPaciente2 = Invoke-Api -Method PATCH -Path "/api/usuarios/$paciente2UsuarioId/estado" -Token $adminToken -Body @{
+        estado = 'Activo'
+    }
+    Check-Status 'PATCH reactivar paciente QA 2' $reactivarPaciente2 204
 }
 catch {
     Check 'Ejecución sin errores inesperados' $false $_.Exception.Message
@@ -395,13 +1305,13 @@ finally {
         $script:Client.Dispose()
     }
 
-    Write-Section 'Limpieza de datos front14'
+    Write-Section "Limpieza de datos $($script:Prefix)"
 
     if ($KeepData) {
-        Write-Host 'KeepData activo: no se eliminaron los datos front14. de prueba.' -ForegroundColor Yellow
+        Write-Host "KeepData activo: no se eliminaron los datos $($script:Prefix) de prueba." -ForegroundColor Yellow
     }
     else {
-        Remove-Front14Data
+        Remove-QaData
     }
 }
 

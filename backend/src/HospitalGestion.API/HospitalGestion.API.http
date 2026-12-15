@@ -2,6 +2,8 @@
 @adminEmail = admin@hospital.local
 ### Reemplazar por la contraseña del admin seed de tu LocalDB (no versionar credenciales).
 @adminPassword = PASSWORD_DEL_SEED_LOCAL
+### Los ejemplos de alta usan el prefijo QA qa22. y valores fijos de ejemplo:
+### si repetís una corrida, cambiá el sufijo/email/DNI/matrícula o limpiá con cleanup-localdb.ps1.
 
 ### Login administrador (guarda el token en la variable loginAdmin)
 # @name loginAdmin
@@ -38,24 +40,28 @@ Content-Type: application/json
 
 {
   "nombre": "Ana",
-  "apellido": "Perez",
-  "email": "ana.perez@example.com",
-  "dni": "30111222",
+  "apellido": "QA22",
+  "email": "qa22.paciente@example.com",
+  "dni": "22900111",
   "password": "Paciente12345",
   "fechaNacimiento": "1990-05-10",
   "direccion": "Calle Falsa 123",
   "telefono": "1144556677",
   "obraSocial": "OSDE",
-  "numeroAfiliado": "OSDE-001"
+  "numeroAfiliado": "QA22-001"
 }
 
 ###
 @pacienteToken = {{registrarPaciente.response.body.$.token}}
 
 ### Perfil propio del paciente autenticado
+# @name perfilPaciente
 GET {{host}}/api/usuarios/me
 Authorization: Bearer {{pacienteToken}}
 Accept: application/json
+
+###
+@pacienteId = {{perfilPaciente.response.body.$.pacienteId}}
 
 ### Actualizar perfil propio del paciente
 PUT {{host}}/api/usuarios/me
@@ -64,14 +70,14 @@ Content-Type: application/json
 
 {
   "nombre": "Ana",
-  "apellido": "Perez",
-  "email": "ana.perez@example.com",
-  "dni": "30111222",
+  "apellido": "QA22",
+  "email": "qa22.paciente@example.com",
+  "dni": "22900111",
   "fechaNacimiento": "1990-05-10",
   "direccion": "Nueva Direccion 456",
   "telefono": "1144556677",
   "obraSocial": "OSDE",
-  "numeroAfiliado": "OSDE-001"
+  "numeroAfiliado": "QA22-001"
 }
 
 ### Alta de médico (Administrador)
@@ -82,12 +88,12 @@ Content-Type: application/json
 
 {
   "nombre": "Carlos",
-  "apellido": "Gomez",
-  "email": "carlos.gomez@example.com",
-  "dni": "28111222",
+  "apellido": "QA22",
+  "email": "qa22.medico@example.com",
+  "dni": "22800111",
   "password": "Medico12345",
   "rolId": 2,
-  "matricula": "MP-12345",
+  "matricula": "MP-QA22-0001",
   "telefonoContacto": "1144558899"
 }
 
@@ -99,13 +105,35 @@ Content-Type: application/json
 
 {
   "nombre": "Carlos",
-  "apellido": "Gomez",
-  "email": "carlos.gomez@example.com",
-  "dni": "28111222",
+  "apellido": "QA22",
+  "email": "qa22.medico@example.com",
+  "dni": "22800111",
   "estado": "Activo",
-  "matricula": "MP-12345",
+  "matricula": "MP-QA22-0001",
   "telefonoContacto": "1144550000"
 }
+
+### Login del médico QA y obtención de su MedicoId (perfil)
+# @name loginMedico
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "qa22.medico@example.com",
+  "password": "Medico12345"
+}
+
+###
+@medicoToken = {{loginMedico.response.body.$.token}}
+
+### Perfil del médico (incluye medicoId)
+# @name perfilMedico
+GET {{host}}/api/usuarios/me
+Authorization: Bearer {{medicoToken}}
+Accept: application/json
+
+###
+@medicoPerfilId = {{perfilMedico.response.body.$.medicoId}}
 
 ### Desactivar médico
 PATCH {{host}}/api/usuarios/{{medicoId}}/estado
@@ -137,8 +165,8 @@ Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
-  "nombre": "front17. Especialidad QA",
-  "descripcion": "Especialidad temporal para pruebas de la Tarea 17.",
+  "nombre": "qa22. Especialidad QA",
+  "descripcion": "Especialidad temporal para pruebas de la Tarea 22.",
   "duracionTurnoMinutos": 30,
   "activa": true
 }
@@ -162,7 +190,7 @@ Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
-  "medicoId": {{medicoId}},
+  "medicoId": {{medicoPerfilId}},
   "especialidadId": {{especialidadId}},
   "dia": "Lunes",
   "horaInicio": "09:00:00",
@@ -174,23 +202,25 @@ Content-Type: application/json
 @disponibilidadId = {{crearDisponibilidad.response.body.$.id}}
 
 ### Consultar disponibilidad por medico (cualquier usuario autenticado)
-GET {{host}}/api/disponibilidades?medicoId={{medicoId}}&soloActivas=true
+GET {{host}}/api/disponibilidades?medicoId={{medicoPerfilId}}&soloActivas=true
 Authorization: Bearer {{adminToken}}
 Accept: application/json
 
 ### Consultar franjas disponibles (cualquier usuario autenticado)
-GET {{host}}/api/turnos/disponibles?medicoId={{medicoId}}&especialidadId={{especialidadId}}&fecha=2026-12-21
+### Ajustar la fecha a un dia futuro que coincida con el dia de la disponibilidad.
+GET {{host}}/api/turnos/disponibles?medicoId={{medicoPerfilId}}&especialidadId={{especialidadId}}&fecha=2026-12-21
 Authorization: Bearer {{pacienteToken}}
 Accept: application/json
 
 ### Reservar turno (Paciente o Administrador)
+### La API interpreta la fecha en UTC: 12:00Z equivale a 09:00 en Argentina.
 # @name crearTurno
 POST {{host}}/api/turnos
 Authorization: Bearer {{pacienteToken}}
 Content-Type: application/json
 
 {
-  "medicoId": {{medicoId}},
+  "medicoId": {{medicoPerfilId}},
   "especialidadId": {{especialidadId}},
   "fechaHoraInicio": "2026-12-21T12:00:00Z",
   "motivoConsulta": "Control general"
@@ -204,7 +234,7 @@ GET {{host}}/api/turnos/{{turnoId}}
 Authorization: Bearer {{pacienteToken}}
 Accept: application/json
 
-### Reprogramar turno (Administrador, medico o paciente dueno)
+### Reprogramar turno (Administrador, medico o paciente dueno; solo Reservado o Confirmado)
 PATCH {{host}}/api/turnos/{{turnoId}}/reprogramar
 Authorization: Bearer {{pacienteToken}}
 Content-Type: application/json
@@ -213,7 +243,8 @@ Content-Type: application/json
   "nuevaFechaHoraInicio": "2026-12-21T12:30:00Z"
 }
 
-### Cancelar turno (Administrador, medico o paciente dueno)
+### Cancelar turno (Administrador, medico o paciente dueno; solo Reservado o Confirmado)
+### Alternativa al flujo clinico: no ejecutar si despues vas a registrar atencion/receta.
 PATCH {{host}}/api/turnos/{{turnoId}}/cancelar
 Authorization: Bearer {{pacienteToken}}
 Content-Type: application/json
@@ -222,7 +253,7 @@ Content-Type: application/json
   "motivo": "Cancelado por el paciente"
 }
 
-### Cambiar estado clinico del turno (Administrador o medico dueno)
+### Cambiar estado a Confirmado (Administrador o medico dueno; desde Reservado)
 PATCH {{host}}/api/turnos/{{turnoId}}/estado
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
@@ -231,3 +262,86 @@ Content-Type: application/json
   "estado": "Confirmado",
   "observaciones": "Confirmado por secretaria"
 }
+
+### Cambiar estado a Atendido (Administrador o medico dueno; desde Confirmado)
+PATCH {{host}}/api/turnos/{{turnoId}}/estado
+Authorization: Bearer {{medicoToken}}
+Content-Type: application/json
+
+{
+  "estado": "Atendido",
+  "observaciones": "Paciente presente"
+}
+
+### Registrar atencion medica desde el turno (Administrador o medico dueno)
+# @name crearAtencion
+POST {{host}}/api/atenciones
+Authorization: Bearer {{medicoToken}}
+Content-Type: application/json
+
+{
+  "turnoId": {{turnoId}},
+  "diagnostico": "Diagnostico de ejemplo QA22",
+  "tratamiento": "Tratamiento de ejemplo QA22"
+}
+
+###
+@atencionId = {{crearAtencion.response.body.$.id}}
+
+### Consultar atencion (Administrador, medico o paciente dueno)
+GET {{host}}/api/atenciones/{{atencionId}}
+Authorization: Bearer {{pacienteToken}}
+Accept: application/json
+
+### Agregar entrada a historia clinica (Administrador o medico dueno)
+# @name crearHistoria
+POST {{host}}/api/atenciones/{{atencionId}}/historia
+Authorization: Bearer {{medicoToken}}
+Content-Type: application/json
+
+{
+  "atencionMedicaId": {{atencionId}},
+  "contenido": "Evolucion de ejemplo QA22"
+}
+
+### Consultar historia clinica por paciente (Administrador o paciente dueno)
+GET {{host}}/api/historia-clinica/paciente/{{pacienteId}}
+Authorization: Bearer {{pacienteToken}}
+Accept: application/json
+
+### Crear receta con item (Administrador o medico dueno)
+# @name crearReceta
+POST {{host}}/api/recetas
+Authorization: Bearer {{medicoToken}}
+Content-Type: application/json
+
+{
+  "atencionMedicaId": {{atencionId}},
+  "items": [
+    {
+      "medicamento": "Ibuprofeno QA22",
+      "dosis": "400 mg",
+      "frecuencia": "Cada 8 horas",
+      "duracion": "5 dias",
+      "indicaciones": "Tomar con alimentos"
+    }
+  ]
+}
+
+###
+@recetaId = {{crearReceta.response.body.$.id}}
+
+### Consultar receta (Administrador, medico o paciente dueno)
+GET {{host}}/api/recetas/{{recetaId}}
+Authorization: Bearer {{pacienteToken}}
+Accept: application/json
+
+### Listar recetas por paciente (Administrador o paciente dueno)
+GET {{host}}/api/recetas/paciente/{{pacienteId}}
+Authorization: Bearer {{pacienteToken}}
+Accept: application/json
+
+### Cerrar atencion medica (Administrador o medico dueno)
+PATCH {{host}}/api/atenciones/{{atencionId}}/cerrar
+Authorization: Bearer {{medicoToken}}
+Content-Type: application/json
