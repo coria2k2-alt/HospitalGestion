@@ -54,6 +54,68 @@ namespace HospitalGestion.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HospitalGestion.Domain.Entities.AtencionMedica", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Diagnostico")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("FechaCierre")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<int>("MedicoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ObservacionesCierre")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("PacienteId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Tratamiento")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("TurnoId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TurnoId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_AtencionesMedicas_TurnoId_Unico");
+
+                    b.HasIndex("MedicoId", "FechaCreacion");
+
+                    b.HasIndex("PacienteId", "FechaCreacion");
+
+                    b.ToTable("AtencionesMedicas", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_AtencionesMedicas_Estado", "[Estado] IN (1, 2, 3)");
+                        });
+                });
+
             modelBuilder.Entity("HospitalGestion.Domain.Entities.DisponibilidadHoraria", b =>
                 {
                     b.Property<int>("Id")
@@ -92,6 +154,42 @@ namespace HospitalGestion.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_DisponibilidadesHorarias_RangoHorario", "[HoraInicio] < [HoraFin]");
                         });
+                });
+
+            modelBuilder.Entity("HospitalGestion.Domain.Entities.EntradaHistoriaClinica", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AtencionMedicaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Contenido")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<int>("PacienteId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AtencionMedicaId");
+
+                    b.HasIndex("PacienteId", "FechaCreacion");
+
+                    b.ToTable("EntradasHistoriaClinica", "dbo");
                 });
 
             modelBuilder.Entity("HospitalGestion.Domain.Entities.Especialidad", b =>
@@ -163,6 +261,45 @@ namespace HospitalGestion.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HospitalGestion.Domain.Entities.ItemReceta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Dosis")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Duracion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Frecuencia")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Indicaciones")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Medicamento")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("RecetaMedicaId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecetaMedicaId");
+
+                    b.ToTable("ItemsReceta", "dbo");
+                });
+
             modelBuilder.Entity("HospitalGestion.Domain.Entities.Medico", b =>
                 {
                     b.Property<int>("Id")
@@ -231,6 +368,43 @@ namespace HospitalGestion.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Pacientes", "dbo");
+                });
+
+            modelBuilder.Entity("HospitalGestion.Domain.Entities.RecetaMedica", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AtencionMedicaId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FechaEmision")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("IndicacionesGenerales")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("MedicoId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PacienteId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AtencionMedicaId");
+
+                    b.HasIndex("MedicoId", "FechaEmision");
+
+                    b.HasIndex("PacienteId", "FechaEmision");
+
+                    b.ToTable("RecetasMedicas", "dbo");
                 });
 
             modelBuilder.Entity("HospitalGestion.Domain.Entities.Rol", b =>
@@ -438,6 +612,33 @@ namespace HospitalGestion.Infrastructure.Persistence.Migrations
                     b.Navigation("Usuario");
                 });
 
+            modelBuilder.Entity("HospitalGestion.Domain.Entities.AtencionMedica", b =>
+                {
+                    b.HasOne("HospitalGestion.Domain.Entities.Medico", "Medico")
+                        .WithMany()
+                        .HasForeignKey("MedicoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HospitalGestion.Domain.Entities.Paciente", "Paciente")
+                        .WithMany()
+                        .HasForeignKey("PacienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HospitalGestion.Domain.Entities.Turno", "Turno")
+                        .WithMany()
+                        .HasForeignKey("TurnoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Medico");
+
+                    b.Navigation("Paciente");
+
+                    b.Navigation("Turno");
+                });
+
             modelBuilder.Entity("HospitalGestion.Domain.Entities.DisponibilidadHoraria", b =>
                 {
                     b.HasOne("HospitalGestion.Domain.Entities.Especialidad", "Especialidad")
@@ -455,6 +656,36 @@ namespace HospitalGestion.Infrastructure.Persistence.Migrations
                     b.Navigation("Especialidad");
 
                     b.Navigation("Medico");
+                });
+
+            modelBuilder.Entity("HospitalGestion.Domain.Entities.EntradaHistoriaClinica", b =>
+                {
+                    b.HasOne("HospitalGestion.Domain.Entities.AtencionMedica", "AtencionMedica")
+                        .WithMany()
+                        .HasForeignKey("AtencionMedicaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HospitalGestion.Domain.Entities.Paciente", "Paciente")
+                        .WithMany()
+                        .HasForeignKey("PacienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AtencionMedica");
+
+                    b.Navigation("Paciente");
+                });
+
+            modelBuilder.Entity("HospitalGestion.Domain.Entities.ItemReceta", b =>
+                {
+                    b.HasOne("HospitalGestion.Domain.Entities.RecetaMedica", "RecetaMedica")
+                        .WithMany("Items")
+                        .HasForeignKey("RecetaMedicaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RecetaMedica");
                 });
 
             modelBuilder.Entity("HospitalGestion.Domain.Entities.Medico", b =>
@@ -477,6 +708,33 @@ namespace HospitalGestion.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("HospitalGestion.Domain.Entities.RecetaMedica", b =>
+                {
+                    b.HasOne("HospitalGestion.Domain.Entities.AtencionMedica", "AtencionMedica")
+                        .WithMany()
+                        .HasForeignKey("AtencionMedicaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HospitalGestion.Domain.Entities.Medico", "Medico")
+                        .WithMany()
+                        .HasForeignKey("MedicoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HospitalGestion.Domain.Entities.Paciente", "Paciente")
+                        .WithMany()
+                        .HasForeignKey("PacienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AtencionMedica");
+
+                    b.Navigation("Medico");
+
+                    b.Navigation("Paciente");
                 });
 
             modelBuilder.Entity("HospitalGestion.Domain.Entities.Turno", b =>
@@ -522,6 +780,11 @@ namespace HospitalGestion.Infrastructure.Persistence.Migrations
                     b.Navigation("Disponibilidades");
 
                     b.Navigation("Turnos");
+                });
+
+            modelBuilder.Entity("HospitalGestion.Domain.Entities.RecetaMedica", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("HospitalGestion.Domain.Entities.Rol", b =>

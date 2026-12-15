@@ -13,6 +13,8 @@ import Login from './pages/Login.jsx'
 import MedicoHome from './pages/medico/MedicoHome.jsx'
 import NotFound from './pages/NotFound.jsx'
 import PacienteHome from './pages/paciente/PacienteHome.jsx'
+import PacienteTurnos from './pages/paciente/PacienteTurnos.jsx'
+import PacienteTurnosNuevo from './pages/paciente/PacienteTurnosNuevo.jsx'
 import Perfil from './pages/perfil/Perfil.jsx'
 import Register from './pages/Register.jsx'
 
@@ -47,6 +49,11 @@ function App() {
 
           <Route element={<RequireRole allowedRoles={[ROLES.PACIENTE]} />}>
             <Route path="paciente" element={<PacienteHome />} />
+            <Route path="paciente/turnos" element={<PacienteTurnos />} />
+            <Route
+              path="paciente/turnos/nuevo"
+              element={<PacienteTurnosNuevo />}
+            />
           </Route>
         </Route>
       </Route>

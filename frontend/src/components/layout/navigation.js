@@ -18,7 +18,7 @@ const NAV_ITEMS = {
   ],
   [ROLES.PACIENTE]: [
     { label: 'Inicio', to: '/paciente' },
-    { label: 'Turnos', disabled: true },
+    { label: 'Turnos', to: '/paciente/turnos' },
     { label: 'Historial', disabled: true },
     { label: 'Recetas', disabled: true },
   ],
