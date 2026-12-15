@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Text;
 using HospitalGestion.API.Authorization;
 using HospitalGestion.Application.Interfaces.Repositories;
@@ -42,6 +42,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITurnoRepository, TurnoRepository>();
         services.AddScoped<IMedicoRepository, MedicoRepository>();
         services.AddScoped<IPacienteRepository, PacienteRepository>();
+        services.AddScoped<IAtencionMedicaRepository, AtencionMedicaRepository>();
+        services.AddScoped<IEntradaHistoriaClinicaRepository, EntradaHistoriaClinicaRepository>();
+        services.AddScoped<IRecetaMedicaRepository, RecetaMedicaRepository>();
 
         return services;
     }
@@ -55,6 +58,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IEspecialidadService, EspecialidadService>();
         services.AddScoped<IDisponibilidadHorariaService, DisponibilidadHorariaService>();
         services.AddScoped<ITurnoService, TurnoService>();
+        services.AddScoped<IAtencionMedicaService, AtencionMedicaService>();
+        services.AddScoped<IRecetaMedicaService, RecetaMedicaService>();
         services.AddScoped<IPasswordHasher, Pbkdf2PasswordHasher>();
 
         services.AddOptions<AgendaOptions>()
