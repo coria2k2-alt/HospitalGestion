@@ -2,7 +2,7 @@
 param(
     [string]$Server = '(localdb)\MSSQLLocalDB',
     [string]$Database = 'HospitalGestionDb',
-    [string[]]$Prefixes = @('front17.'),
+    [string[]]$Prefixes = @('front21.'),
     [switch]$IncludePrevious,
     [switch]$SkipSeedCheck
 )
@@ -79,7 +79,11 @@ if ($IncludePrevious) {
         'front13.',
         'front14.',
         'front15.',
-        'front16.'
+        'front16.',
+        'front17.',
+        'front18.',
+        'front19.',
+        'front20.'
     )
 }
 
@@ -105,6 +109,16 @@ try {
     $condiciones = @($prefijos | ForEach-Object { "u.[Email] LIKE '$_%'" })
     $where = $condiciones -join ' OR '
     $whereEspecialidad = (@($prefijos | ForEach-Object { "[Nombre] LIKE '$_%'" })) -join ' OR '
+    $atencionesQaWhere = @"
+a.[MedicoId] IN (
+        SELECT m.[Id] FROM [dbo].[Medicos] m
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = m.[UsuarioId]
+        WHERE ($where))
+   OR a.[PacienteId] IN (
+        SELECT p.[Id] FROM [dbo].[Pacientes] p
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = p.[UsuarioId]
+        WHERE ($where))
+"@
 
     $totalUsuarios = Invoke-SqlcmdChecked -Sql @"
 SELECT COUNT(*) FROM [dbo].[Usuarios] u WHERE ($where);
@@ -130,6 +144,53 @@ WHERE d.[MedicoId] IN (
     WHERE ($where));
 "@ -Scalar
 
+    $totalAtenciones = Invoke-SqlcmdChecked -Sql @"
+SELECT COUNT(*) FROM [dbo].[AtencionesMedicas] a
+WHERE ($atencionesQaWhere);
+"@ -Scalar
+
+    $totalEntradas = Invoke-SqlcmdChecked -Sql @"
+SELECT COUNT(*) FROM [dbo].[EntradasHistoriaClinica] e
+WHERE e.[AtencionMedicaId] IN (
+        SELECT a.[Id] FROM [dbo].[AtencionesMedicas] a
+        WHERE ($atencionesQaWhere))
+   OR e.[PacienteId] IN (
+        SELECT p.[Id] FROM [dbo].[Pacientes] p
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = p.[UsuarioId]
+        WHERE ($where));
+"@ -Scalar
+
+    $totalRecetas = Invoke-SqlcmdChecked -Sql @"
+SELECT COUNT(*) FROM [dbo].[RecetasMedicas] r
+WHERE r.[AtencionMedicaId] IN (
+        SELECT a.[Id] FROM [dbo].[AtencionesMedicas] a
+        WHERE ($atencionesQaWhere))
+   OR r.[MedicoId] IN (
+        SELECT m.[Id] FROM [dbo].[Medicos] m
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = m.[UsuarioId]
+        WHERE ($where))
+   OR r.[PacienteId] IN (
+        SELECT p.[Id] FROM [dbo].[Pacientes] p
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = p.[UsuarioId]
+        WHERE ($where));
+"@ -Scalar
+
+    $totalItemsReceta = Invoke-SqlcmdChecked -Sql @"
+SELECT COUNT(*) FROM [dbo].[ItemsReceta] i
+INNER JOIN [dbo].[RecetasMedicas] r ON r.[Id] = i.[RecetaMedicaId]
+WHERE r.[AtencionMedicaId] IN (
+        SELECT a.[Id] FROM [dbo].[AtencionesMedicas] a
+        WHERE ($atencionesQaWhere))
+   OR r.[MedicoId] IN (
+        SELECT m.[Id] FROM [dbo].[Medicos] m
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = m.[UsuarioId]
+        WHERE ($where))
+   OR r.[PacienteId] IN (
+        SELECT p.[Id] FROM [dbo].[Pacientes] p
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = p.[UsuarioId]
+        WHERE ($where));
+"@ -Scalar
+
     $totalEspecialidades = Invoke-SqlcmdChecked -Sql @"
 SELECT COUNT(*) FROM [dbo].[Especialidades]
 WHERE ($whereEspecialidad)
@@ -139,6 +200,10 @@ WHERE ($whereEspecialidad)
     Write-Host "Usuarios encontrados: $totalUsuarios"
     Write-Host "Turnos encontrados: $totalTurnos"
     Write-Host "Disponibilidades encontradas: $totalDisponibilidades"
+    Write-Host "Atenciones encontradas: $totalAtenciones"
+    Write-Host "Entradas de historia encontradas: $totalEntradas"
+    Write-Host "Recetas encontradas: $totalRecetas"
+    Write-Host "Ítems de receta encontrados: $totalItemsReceta"
     Write-Host "Especialidades de QA eliminables: $totalEspecialidades"
 
     if ($totalUsuarios -gt 0) {
@@ -155,9 +220,64 @@ SELECT TOP (10) u.[Email] FROM [dbo].[Usuarios] u WHERE ($where) ORDER BY u.[Ema
     }
 
     $objetivo = "$Server / $Database"
-    $accion = "Eliminar $totalUsuarios usuario(s), $totalTurnos turno(s), $totalDisponibilidades disponibilidad(es) y $totalEspecialidades especialidad(es) de QA"
+    $accion = "Eliminar $totalUsuarios usuario(s), $totalTurnos turno(s), $totalDisponibilidades disponibilidad(es), $totalAtenciones atención(es), $totalEntradas entrada(s) de historia, $totalRecetas receta(s), $totalItemsReceta ítem(s) de receta y $totalEspecialidades especialidad(es) de QA"
 
     if ($PSCmdlet.ShouldProcess($objetivo, $accion)) {
+        if ($totalItemsReceta -gt 0) {
+            Invoke-SqlcmdChecked -Sql @"
+DELETE i FROM [dbo].[ItemsReceta] i
+INNER JOIN [dbo].[RecetasMedicas] r ON r.[Id] = i.[RecetaMedicaId]
+WHERE r.[AtencionMedicaId] IN (
+        SELECT a.[Id] FROM [dbo].[AtencionesMedicas] a
+        WHERE ($atencionesQaWhere))
+   OR r.[MedicoId] IN (
+        SELECT m.[Id] FROM [dbo].[Medicos] m
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = m.[UsuarioId]
+        WHERE ($where))
+   OR r.[PacienteId] IN (
+        SELECT p.[Id] FROM [dbo].[Pacientes] p
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = p.[UsuarioId]
+        WHERE ($where));
+"@ | Out-Null
+        }
+
+        if ($totalRecetas -gt 0) {
+            Invoke-SqlcmdChecked -Sql @"
+DELETE r FROM [dbo].[RecetasMedicas] r
+WHERE r.[AtencionMedicaId] IN (
+        SELECT a.[Id] FROM [dbo].[AtencionesMedicas] a
+        WHERE ($atencionesQaWhere))
+   OR r.[MedicoId] IN (
+        SELECT m.[Id] FROM [dbo].[Medicos] m
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = m.[UsuarioId]
+        WHERE ($where))
+   OR r.[PacienteId] IN (
+        SELECT p.[Id] FROM [dbo].[Pacientes] p
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = p.[UsuarioId]
+        WHERE ($where));
+"@ | Out-Null
+        }
+
+        if ($totalEntradas -gt 0) {
+            Invoke-SqlcmdChecked -Sql @"
+DELETE e FROM [dbo].[EntradasHistoriaClinica] e
+WHERE e.[AtencionMedicaId] IN (
+        SELECT a.[Id] FROM [dbo].[AtencionesMedicas] a
+        WHERE ($atencionesQaWhere))
+   OR e.[PacienteId] IN (
+        SELECT p.[Id] FROM [dbo].[Pacientes] p
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = p.[UsuarioId]
+        WHERE ($where));
+"@ | Out-Null
+        }
+
+        if ($totalAtenciones -gt 0) {
+            Invoke-SqlcmdChecked -Sql @"
+DELETE a FROM [dbo].[AtencionesMedicas] a
+WHERE ($atencionesQaWhere);
+"@ | Out-Null
+        }
+
         if ($totalTurnos -gt 0) {
             Invoke-SqlcmdChecked -Sql @"
 DELETE t FROM [dbo].[Turnos] t
@@ -209,21 +329,68 @@ WHERE t.[MedicoId] IN (
         WHERE ($where));
 "@ -Scalar
 
+        $atencionesRestantes = Invoke-SqlcmdChecked -Sql @"
+SELECT COUNT(*) FROM [dbo].[AtencionesMedicas] a
+WHERE ($atencionesQaWhere);
+"@ -Scalar
+
+        $entradasRestantes = Invoke-SqlcmdChecked -Sql @"
+SELECT COUNT(*) FROM [dbo].[EntradasHistoriaClinica] e
+WHERE e.[AtencionMedicaId] IN (
+        SELECT a.[Id] FROM [dbo].[AtencionesMedicas] a
+        WHERE ($atencionesQaWhere))
+   OR e.[PacienteId] IN (
+        SELECT p.[Id] FROM [dbo].[Pacientes] p
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = p.[UsuarioId]
+        WHERE ($where));
+"@ -Scalar
+
+        $recetasRestantes = Invoke-SqlcmdChecked -Sql @"
+SELECT COUNT(*) FROM [dbo].[RecetasMedicas] r
+WHERE r.[AtencionMedicaId] IN (
+        SELECT a.[Id] FROM [dbo].[AtencionesMedicas] a
+        WHERE ($atencionesQaWhere))
+   OR r.[MedicoId] IN (
+        SELECT m.[Id] FROM [dbo].[Medicos] m
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = m.[UsuarioId]
+        WHERE ($where))
+   OR r.[PacienteId] IN (
+        SELECT p.[Id] FROM [dbo].[Pacientes] p
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = p.[UsuarioId]
+        WHERE ($where));
+"@ -Scalar
+
+        $itemsRestantes = Invoke-SqlcmdChecked -Sql @"
+SELECT COUNT(*) FROM [dbo].[ItemsReceta] i
+INNER JOIN [dbo].[RecetasMedicas] r ON r.[Id] = i.[RecetaMedicaId]
+WHERE r.[AtencionMedicaId] IN (
+        SELECT a.[Id] FROM [dbo].[AtencionesMedicas] a
+        WHERE ($atencionesQaWhere))
+   OR r.[MedicoId] IN (
+        SELECT m.[Id] FROM [dbo].[Medicos] m
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = m.[UsuarioId]
+        WHERE ($where))
+   OR r.[PacienteId] IN (
+        SELECT p.[Id] FROM [dbo].[Pacientes] p
+        INNER JOIN [dbo].[Usuarios] u ON u.[Id] = p.[UsuarioId]
+        WHERE ($where));
+"@ -Scalar
+
         $especialidadesRestantes = Invoke-SqlcmdChecked -Sql @"
 SELECT COUNT(*) FROM [dbo].[Especialidades]
 WHERE ($whereEspecialidad)
   AND [Id] NOT IN (1, 2, 3, 4);
 "@ -Scalar
 
-        if ($usuariosRestantes -eq 0 -and $turnosRestantes -eq 0 -and $especialidadesRestantes -eq 0) {
-            Write-Ok "No quedan usuarios, turnos ni especialidades de QA para los prefijos indicados."
+        if ($usuariosRestantes -eq 0 -and $turnosRestantes -eq 0 -and $atencionesRestantes -eq 0 -and $entradasRestantes -eq 0 -and $recetasRestantes -eq 0 -and $itemsRestantes -eq 0 -and $especialidadesRestantes -eq 0) {
+            Write-Ok "No quedan usuarios, turnos, atenciones, historia, recetas ni especialidades de QA para los prefijos indicados."
         }
         else {
-            Write-Fail "Quedaron $usuariosRestantes usuario(s), $turnosRestantes turno(s) y $especialidadesRestantes especialidad(es) de QA sin eliminar."
+            Write-Fail "Quedaron $usuariosRestantes usuario(s), $turnosRestantes turno(s), $atencionesRestantes atención(es), $entradasRestantes entrada(s) de historia, $recetasRestantes receta(s), $itemsRestantes ítem(s) de receta y $especialidadesRestantes especialidad(es) de QA sin eliminar."
         }
     }
     else {
-        Write-Host "WHATIF se eliminarían $totalUsuarios usuario(s), $totalTurnos turno(s), $totalDisponibilidades disponibilidad(es) y $totalEspecialidades especialidad(es). No se modificó la base." -ForegroundColor Yellow
+        Write-Host "WHATIF se eliminarían $totalUsuarios usuario(s), $totalTurnos turno(s), $totalDisponibilidades disponibilidad(es), $totalAtenciones atención(es), $totalEntradas entrada(s) de historia, $totalRecetas receta(s), $totalItemsReceta ítem(s) de receta y $totalEspecialidades especialidad(es). No se modificó la base." -ForegroundColor Yellow
     }
 
     $huerfanosSql = @"
@@ -245,11 +412,28 @@ SELECT
   + (SELECT COUNT(*) FROM [dbo].[DisponibilidadesHorarias] d
         LEFT JOIN [dbo].[Medicos] m ON m.[Id] = d.[MedicoId]
         LEFT JOIN [dbo].[Especialidades] e ON e.[Id] = d.[EspecialidadId]
-        WHERE m.[Id] IS NULL OR e.[Id] IS NULL);
+        WHERE m.[Id] IS NULL OR e.[Id] IS NULL)
+  + (SELECT COUNT(*) FROM [dbo].[AtencionesMedicas] a
+        LEFT JOIN [dbo].[Turnos] t ON t.[Id] = a.[TurnoId]
+        LEFT JOIN [dbo].[Medicos] m ON m.[Id] = a.[MedicoId]
+        LEFT JOIN [dbo].[Pacientes] p ON p.[Id] = a.[PacienteId]
+        WHERE t.[Id] IS NULL OR m.[Id] IS NULL OR p.[Id] IS NULL)
+  + (SELECT COUNT(*) FROM [dbo].[EntradasHistoriaClinica] e
+        LEFT JOIN [dbo].[AtencionesMedicas] a ON a.[Id] = e.[AtencionMedicaId]
+        LEFT JOIN [dbo].[Pacientes] p ON p.[Id] = e.[PacienteId]
+        WHERE a.[Id] IS NULL OR p.[Id] IS NULL)
+  + (SELECT COUNT(*) FROM [dbo].[RecetasMedicas] r
+        LEFT JOIN [dbo].[AtencionesMedicas] a ON a.[Id] = r.[AtencionMedicaId]
+        LEFT JOIN [dbo].[Medicos] m ON m.[Id] = r.[MedicoId]
+        LEFT JOIN [dbo].[Pacientes] p ON p.[Id] = r.[PacienteId]
+        WHERE a.[Id] IS NULL OR m.[Id] IS NULL OR p.[Id] IS NULL)
+  + (SELECT COUNT(*) FROM [dbo].[ItemsReceta] i
+        LEFT JOIN [dbo].[RecetasMedicas] r ON r.[Id] = i.[RecetaMedicaId]
+        WHERE r.[Id] IS NULL);
 "@
     $huerfanos = Invoke-SqlcmdChecked -Sql $huerfanosSql -Scalar
     if ($huerfanos -eq 0) {
-        Write-Ok "No hay filas huérfanas en perfiles, turnos ni disponibilidades."
+        Write-Ok "No hay filas huérfanas en perfiles, turnos, atenciones, historia ni recetas."
     }
     else {
         Write-Fail "Hay $huerfanos fila(s) huérfana(s) en las tablas verificadas."

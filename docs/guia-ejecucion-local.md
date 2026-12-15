@@ -259,7 +259,7 @@ Resultado esperado: `43/43 PASS` y código de salida `0`.
 
 ## 10. Limpieza de datos de prueba
 
-El script `scripts/qa/cleanup-localdb.ps1` elimina usuarios cuyos emails empiezan con los prefijos de QA. Por defecto solo toca `front17.`; con `-IncludePrevious` también limpia `front09.` a `front16.`.
+El script `scripts/qa/cleanup-localdb.ps1` elimina usuarios cuyos emails empiezan con los prefijos de QA. Por defecto solo toca `front21.`; con `-IncludePrevious` también limpia `front09.` a `front20.`.
 
 ### 10.1 Simular la limpieza
 
@@ -282,9 +282,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/qa/cleanup-localdb.p
 El script:
 
 - Valida que cada prefijo cumpla `^front\d{2}\.$`.
-- Elimina primero los turnos y disponibilidades de los usuarios de QA, luego los usuarios y finalmente las especialidades de QA sin referencias. Los perfiles se eliminan por cascada.
+- Elimina primero ítems de receta, recetas, entradas de historia y atenciones de los usuarios de QA; luego turnos y disponibilidades, después los usuarios y finalmente las especialidades de QA sin referencias. Los perfiles se eliminan por cascada.
 - No toca el admin seed ni las 4 especialidades seed.
-- Verifica que no queden usuarios, turnos ni registros huérfanos.
+- Verifica que no queden usuarios, turnos, atenciones, historia, recetas ni registros huérfanos.
 - Comprueba que el admin seed y las especialidades seed sigan existiendo.
 - Devuelve código `1` si algo falla.
 

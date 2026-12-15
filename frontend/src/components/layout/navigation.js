@@ -12,15 +12,15 @@ const NAV_ITEMS = {
   [ROLES.MEDICO]: [
     { label: 'Inicio', to: '/medico' },
     { label: 'Agenda', disabled: true },
-    { label: 'Atenciones', disabled: true },
+    { label: 'Atenciones', to: '/medico/atenciones', end: false },
     { label: 'Historia clínica', disabled: true },
     { label: 'Recetas', disabled: true },
   ],
   [ROLES.PACIENTE]: [
     { label: 'Inicio', to: '/paciente' },
     { label: 'Turnos', to: '/paciente/turnos' },
-    { label: 'Historial', disabled: true },
-    { label: 'Recetas', disabled: true },
+    { label: 'Historial', to: '/paciente/historial' },
+    { label: 'Recetas', to: '/paciente/recetas' },
   ],
 }
 

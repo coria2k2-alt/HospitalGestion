@@ -10,9 +10,13 @@ import AdminUsuarioNuevo from './pages/admin/AdminUsuarioNuevo.jsx'
 import AdminUsuarios from './pages/admin/AdminUsuarios.jsx'
 import HomeRedirect from './pages/HomeRedirect.jsx'
 import Login from './pages/Login.jsx'
+import MedicoAtencionDetalle from './pages/medico/MedicoAtencionDetalle.jsx'
+import MedicoAtenciones from './pages/medico/MedicoAtenciones.jsx'
 import MedicoHome from './pages/medico/MedicoHome.jsx'
 import NotFound from './pages/NotFound.jsx'
+import PacienteHistorial from './pages/paciente/PacienteHistorial.jsx'
 import PacienteHome from './pages/paciente/PacienteHome.jsx'
+import PacienteRecetas from './pages/paciente/PacienteRecetas.jsx'
 import PacienteTurnos from './pages/paciente/PacienteTurnos.jsx'
 import PacienteTurnosNuevo from './pages/paciente/PacienteTurnosNuevo.jsx'
 import Perfil from './pages/perfil/Perfil.jsx'
@@ -45,6 +49,11 @@ function App() {
 
           <Route element={<RequireRole allowedRoles={[ROLES.MEDICO]} />}>
             <Route path="medico" element={<MedicoHome />} />
+            <Route path="medico/atenciones" element={<MedicoAtenciones />} />
+            <Route
+              path="medico/atenciones/:id"
+              element={<MedicoAtencionDetalle />}
+            />
           </Route>
 
           <Route element={<RequireRole allowedRoles={[ROLES.PACIENTE]} />}>
@@ -54,6 +63,8 @@ function App() {
               path="paciente/turnos/nuevo"
               element={<PacienteTurnosNuevo />}
             />
+            <Route path="paciente/historial" element={<PacienteHistorial />} />
+            <Route path="paciente/recetas" element={<PacienteRecetas />} />
           </Route>
         </Route>
       </Route>
