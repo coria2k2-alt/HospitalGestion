@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import Alert from '../../components/ui/Alert.jsx'
 import LoadingState from '../../components/ui/LoadingState.jsx'
@@ -12,60 +12,125 @@ import {
   reprogramarTurno,
   formatFechaHoraLocal,
   ESTADO_TURNO,
+  normalizarEstadoTurno,
 } from '../../services/turnosService.js'
 
 export function PacienteTurnos() {
-  const { perfil, cargando: cargandoPerfil, error: errorPerfil } = usePerfil()
+  const {
+    perfil,
+    cargando: cargandoPerfil,
+    error: errorPerfil,
+    recargar: recargarPerfil,
+  } = usePerfil()
   const [turnos, setTurnos] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState(null)
+  const [recarga, setRecarga] = useState(0)
   const [mensajeExito, setMensajeExito] = useState(null)
 
-  // Modales
   const [turnoACancelar, setTurnoACancelar] = useState(null)
   const [turnoAReprogramar, setTurnoAReprogramar] = useState(null)
   const [accionCargando, setAccionCargando] = useState(false)
   const [modalError, setModalError] = useState(null)
 
-  const cargarTurnos = useCallback(async (pacienteId, signal) => {
-    try {
-      setCargando(true)
-      setError(null)
-      const data = await obtenerTurnosPorPaciente(pacienteId, { signal })
-      setTurnos(data)
-    } catch (err) {
-      if (err.name !== 'AbortError') {
-        setError(err.message || 'Error al cargar los turnos.')
-      }
-    } finally {
-      setCargando(false)
-    }
-  }, [])
-
   useEffect(() => {
-    if (!perfil?.pacienteId) return undefined
+    if (!perfil?.pacienteId) {
+      return undefined
+    }
 
     const controller = new AbortController()
-    cargarTurnos(perfil.pacienteId, controller.signal)
+    const pacienteId = perfil.pacienteId
+
+    async function cargarTurnos() {
+      try {
+        const data = await obtenerTurnosPorPaciente(pacienteId, {
+          signal: controller.signal,
+        })
+
+        if (!controller.signal.aborted) {
+          setTurnos(Array.isArray(data) ? data : [])
+          setError(null)
+        }
+      } catch (err) {
+        if (err?.name === 'AbortError') {
+          return
+        }
+
+        if (!controller.signal.aborted) {
+          setTurnos([])
+          setError(err?.message || 'Error al cargar los turnos.')
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setCargando(false)
+        }
+      }
+    }
+
+    cargarTurnos()
 
     return () => {
       controller.abort()
     }
-  }, [perfil?.pacienteId, cargarTurnos])
+  }, [perfil?.pacienteId, recarga])
+
+  const handleReintentar = () => {
+    setCargando(true)
+    setError(null)
+    setRecarga((actual) => actual + 1)
+  }
+
+  const actualizarTurno = (actualizado) => {
+    if (actualizado?.id) {
+      setTurnos((actual) =>
+        actual.map((turno) =>
+          turno.id === actualizado.id ? actualizado : turno,
+        ),
+      )
+      return
+    }
+
+    setCargando(true)
+    setRecarga((actual) => actual + 1)
+  }
+
+  const abrirCancelar = (turno) => {
+    setMensajeExito(null)
+    setModalError(null)
+    setTurnoACancelar(turno)
+  }
+
+  const cerrarCancelar = () => {
+    setTurnoACancelar(null)
+    setModalError(null)
+    setMensajeExito(null)
+  }
+
+  const abrirReprogramar = (turno) => {
+    setMensajeExito(null)
+    setModalError(null)
+    setTurnoAReprogramar(turno)
+  }
+
+  const cerrarReprogramar = () => {
+    setTurnoAReprogramar(null)
+    setModalError(null)
+    setMensajeExito(null)
+  }
 
   const handleCancelarConfirm = async (motivo) => {
     if (!turnoACancelar) return
+
     try {
       setAccionCargando(true)
       setModalError(null)
-      await cancelarTurno(turnoACancelar.id, { motivo })
+      setMensajeExito(null)
+      const actualizado = await cancelarTurno(turnoACancelar.id, { motivo })
+      actualizarTurno(actualizado)
       setMensajeExito('El turno ha sido cancelado con éxito.')
       setTurnoACancelar(null)
-      if (perfil?.pacienteId) {
-        await cargarTurnos(perfil.pacienteId)
-      }
     } catch (err) {
-      setModalError(err.message || 'Error al cancelar el turno.')
+      setModalError(err?.message || 'Error al cancelar el turno.')
     } finally {
       setAccionCargando(false)
     }
@@ -73,73 +138,112 @@ export function PacienteTurnos() {
 
   const handleReprogramarConfirm = async (nuevaFechaHoraInicio) => {
     if (!turnoAReprogramar) return
+
     try {
       setAccionCargando(true)
       setModalError(null)
-      await reprogramarTurno(turnoAReprogramar.id, { nuevaFechaHoraInicio })
+      setMensajeExito(null)
+      const actualizado = await reprogramarTurno(turnoAReprogramar.id, {
+        nuevaFechaHoraInicio,
+      })
+      actualizarTurno(actualizado)
       setMensajeExito('El turno ha sido reprogramado con éxito.')
       setTurnoAReprogramar(null)
-      if (perfil?.pacienteId) {
-        await cargarTurnos(perfil.pacienteId)
-      }
     } catch (err) {
-      setModalError(err.message || 'Error al reprogramar el turno.')
+      setModalError(err?.message || 'Error al reprogramar el turno.')
     } finally {
       setAccionCargando(false)
     }
   }
 
   if (cargandoPerfil) {
-    return <LoadingState mensaje="Cargando información del paciente..." />
+    return (
+      <section className="page">
+        <LoadingState mensaje="Cargando información del paciente..." />
+      </section>
+    )
   }
 
   if (errorPerfil) {
-    return <Alert type="danger">{errorPerfil}</Alert>
+    return (
+      <section className="page">
+        <Alert variant="error" title="No se pudo cargar tu perfil">
+          {errorPerfil}{' '}
+          <button
+            type="button"
+            className="perfil-link-button"
+            onClick={recargarPerfil}
+          >
+            Reintentar
+          </button>
+        </Alert>
+      </section>
+    )
   }
 
   if (!perfil?.pacienteId) {
     return (
-      <Alert type="warning">
-        No se encontró un perfil de paciente asociado a esta cuenta.
-      </Alert>
+      <section className="page">
+        <Alert variant="warning">
+          No se encontró un perfil de paciente asociado a esta cuenta.
+        </Alert>
+      </section>
     )
   }
 
   return (
-    <div className="turnos-container">
-      <header className="page-header flex-between">
+    <section className="page">
+      <header className="page-header page-header--row">
         <div>
-          <h2>Mis Turnos Médicos</h2>
-          <p className="subtitle">Consulta, reprogramá o cancelá tus citas agendadas.</p>
+          <p className="page-eyebrow">Portal del paciente</p>
+          <h1>Mis turnos médicos</h1>
+          <p className="page-subtitle">
+            Consulta, reprogramá o cancelá tus citas agendadas.
+          </p>
         </div>
-        <Link to="/paciente/turnos/nuevo" className="btn btn-primary">
-          + Solicitar Nuevo Turno
+        <Link
+          to="/paciente/turnos/nuevo"
+          className="perfil-button perfil-button--primary"
+        >
+          + Solicitar nuevo turno
         </Link>
       </header>
 
-      {mensajeExito && (
-        <Alert type="success" onClose={() => setMensajeExito(null)}>
-          {mensajeExito}
-        </Alert>
-      )}
+      <Link className="perfil-link" to="/paciente">
+        Volver al inicio
+      </Link>
 
-      {error && <Alert type="danger">{error}</Alert>}
+      {mensajeExito && <Alert variant="success">{mensajeExito}</Alert>}
 
       {cargando ? (
         <LoadingState mensaje="Cargando mis turnos..." />
+      ) : error ? (
+        <Alert variant="error" title="No se pudieron cargar los turnos">
+          {error}{' '}
+          <button
+            type="button"
+            className="perfil-link-button"
+            onClick={handleReintentar}
+          >
+            Reintentar
+          </button>
+        </Alert>
       ) : turnos.length === 0 ? (
-        <div className="empty-state">
+        <div className="clinica-empty">
           <p>No tenés turnos agendados en este momento.</p>
-          <Link to="/paciente/turnos/nuevo" className="btn btn-primary btn-sm">
+          <Link
+            to="/paciente/turnos/nuevo"
+            className="perfil-button perfil-button--primary clinica-button--small"
+          >
             Reservar mi primer turno
           </Link>
         </div>
       ) : (
-        <div className="table-responsive">
-          <table className="table">
+        <div className="clinica-table-wrapper">
+          <table className="clinica-table">
             <thead>
               <tr>
-                <th>Fecha y Hora</th>
+                <th>Fecha y hora</th>
                 <th>Especialidad</th>
                 <th>Médico</th>
                 <th>Motivo</th>
@@ -148,48 +252,47 @@ export function PacienteTurnos() {
               </tr>
             </thead>
             <tbody>
-              {turnos.map((t) => {
+              {turnos.map((turno) => {
+                const estado = normalizarEstadoTurno(turno.estado)
                 const esActivo =
-                  t.estado === ESTADO_TURNO.RESERVADO ||
-                  t.estado === ESTADO_TURNO.CONFIRMADO
+                  estado === ESTADO_TURNO.RESERVADO ||
+                  estado === ESTADO_TURNO.CONFIRMADO
 
                 return (
-                  <tr key={t.id}>
+                  <tr key={turno.id}>
                     <td>
-                      <strong>{formatFechaHoraLocal(t.fechaHoraInicio)}</strong>
+                      <strong>
+                        {formatFechaHoraLocal(turno.fechaHoraInicio)}
+                      </strong>
                     </td>
-                    <td>{t.especialidadNombre}</td>
-                    <td>{t.medicoNombreCompleto}</td>
-                    <td>{t.motivoConsulta || '-'}</td>
+                    <td>{turno.especialidadNombre}</td>
+                    <td>{turno.medicoNombreCompleto}</td>
+                    <td>{turno.motivoConsulta || '-'}</td>
                     <td>
-                      <EstadoTurnoBadge estado={t.estado} />
+                      <EstadoTurnoBadge estado={turno.estado} />
                     </td>
                     <td>
                       {esActivo ? (
-                        <div className="actions-cell">
+                        <div className="clinica-actions">
                           <button
                             type="button"
-                            className="btn btn-sm btn-outline"
-                            onClick={() => {
-                              setModalError(null)
-                              setTurnoAReprogramar(t)
-                            }}
+                            className="perfil-button perfil-button--ghost clinica-button--small"
+                            onClick={() => abrirReprogramar(turno)}
                           >
                             Reprogramar
                           </button>
                           <button
                             type="button"
-                            className="btn btn-sm btn-danger-outline"
-                            onClick={() => {
-                              setModalError(null)
-                              setTurnoACancelar(t)
-                            }}
+                            className="perfil-button clinica-button--danger clinica-button--small"
+                            onClick={() => abrirCancelar(turno)}
                           >
                             Cancelar
                           </button>
                         </div>
                       ) : (
-                        <span className="text-muted small">Sin acciones</span>
+                        <span className="clinica-muted clinica-small">
+                          Sin acciones
+                        </span>
                       )}
                     </td>
                   </tr>
@@ -200,25 +303,28 @@ export function PacienteTurnos() {
         </div>
       )}
 
-      {/* Modales */}
-      <CancelarTurnoModal
-        turno={turnoACancelar}
-        isOpen={Boolean(turnoACancelar)}
-        onClose={() => setTurnoACancelar(null)}
-        onConfirm={handleCancelarConfirm}
-        cargando={accionCargando}
-        error={modalError}
-      />
+      {turnoACancelar && (
+        <CancelarTurnoModal
+          turno={turnoACancelar}
+          isOpen
+          onClose={cerrarCancelar}
+          onConfirm={handleCancelarConfirm}
+          cargando={accionCargando}
+          error={modalError}
+        />
+      )}
 
-      <ReprogramarTurnoModal
-        turno={turnoAReprogramar}
-        isOpen={Boolean(turnoAReprogramar)}
-        onClose={() => setTurnoAReprogramar(null)}
-        onConfirm={handleReprogramarConfirm}
-        cargando={accionCargando}
-        error={modalError}
-      />
-    </div>
+      {turnoAReprogramar && (
+        <ReprogramarTurnoModal
+          turno={turnoAReprogramar}
+          isOpen
+          onClose={cerrarReprogramar}
+          onConfirm={handleReprogramarConfirm}
+          cargando={accionCargando}
+          error={modalError}
+        />
+      )}
+    </section>
   )
 }
 

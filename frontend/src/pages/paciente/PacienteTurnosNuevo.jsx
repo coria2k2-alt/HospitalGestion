@@ -14,7 +14,7 @@ export default function PacienteTurnosNuevo() {
         ahora podés consultar, reprogramar y cancelar tus turnos existentes.
       </Alert>
 
-      <div className="page-card-actions">
+      <div className="perfil-card-actions">
         <Link className="perfil-link" to="/paciente/turnos">
           Volver a mis turnos
         </Link>

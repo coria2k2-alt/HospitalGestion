@@ -269,19 +269,19 @@ npm run build
 
 ## 9. Smoke tests de API
 
-El script `scripts/smoke/api-smoke.ps1` es el smoke consolidado de cierre: prueba OpenAPI/Swagger, CORS, autenticación, usuarios, especialidades, disponibilidades, turnos (incluida concurrencia y reprogramación/cancelación), atenciones, historia clínica, recetas, cierre de atención y usuario inactivo. Crea datos con prefijo `qa22.` (configurable con `-Prefix`) y los limpia al finalizar con `cleanup-localdb.ps1`.
+El script `scripts/smoke/api-smoke.ps1` es el smoke consolidado de cierre: prueba OpenAPI/Swagger, CORS, autenticación, usuarios, especialidades, disponibilidades, turnos (incluida concurrencia y reprogramación/cancelación), atenciones, historia clínica, recetas, cierre de atención y usuario inactivo. Crea datos con el prefijo configurable con `-Prefix` (para #24 usar `-Prefix qa24.`) y los limpia al finalizar con `cleanup-localdb.ps1`.
 
 Requisitos:
 
 - API escuchando en `http://localhost:5207`.
 - LocalDB migrada y `sqlcmd` en `PATH`.
 - Opcional: `HG_ADMIN_PASSWORD` con la contraseña del admin seed. Si no se define, el
-  script crea un administrador temporal `qa22.admin.*` directamente en LocalDB y lo
-  elimina en la limpieza final (no modifica el seed).
+  script crea un administrador temporal `qa24.admin.*` (con `-Prefix qa24.`) directamente
+  en LocalDB y lo elimina en la limpieza final (no modifica el seed).
 
 ```powershell
 $env:HG_ADMIN_PASSWORD = "<contraseña-recibida>"
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke/api-smoke.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke/api-smoke.ps1 -Prefix qa24.
 $LASTEXITCODE
 ```
 
@@ -289,7 +289,7 @@ También funciona sin `HG_ADMIN_PASSWORD` usando el admin temporal QA. Resultado
 
 ## 10. Limpieza de datos de prueba
 
-El script `scripts/qa/cleanup-localdb.ps1` elimina datos cuyos emails empiezan con los prefijos de QA. Por defecto solo toca `qa23.`; con `-IncludePrevious` también limpia `front09.` a `front21.` y `qa22.`.
+El script `scripts/qa/cleanup-localdb.ps1` elimina datos cuyos emails empiezan con los prefijos de QA. Por defecto solo toca `qa24.`; con `-IncludePrevious` también limpia `front09.` a `front21.`, `qa22.` y `qa23.`.
 
 ### 10.1 Simular la limpieza
 
@@ -342,4 +342,4 @@ Antes de cerrar una sesión:
 1. Detener API y Vite con `Ctrl+C`.
 2. Ejecutar la limpieza de datos de prueba.
 3. Actualizar `docs/progreso.md` con lo probado y el próximo paso.
-4. No dejar procesos `dotnet`, `node` ni datos `qa22.` activos.
+4. No dejar procesos `dotnet`, `node` ni datos `qa24.` activos.

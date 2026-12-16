@@ -4,7 +4,7 @@ export function EstadoTurnoBadge({ estado }) {
   const info = getEstadoTurnoInfo(estado)
 
   return (
-    <span className={`badge ${info.claseCss}`}>
+    <span className={`clinica-badge ${info.claseCss}`}>
       {info.nombre}
     </span>
   )
