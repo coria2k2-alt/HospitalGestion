@@ -1,4 +1,4 @@
-# Smoke tests HTTP — Cierre (Tareas #14, #17, #20 y #22)
+# Smoke tests HTTP — Cierre (Tareas #14, #17, #20, #22 y #23)
 
 Script reproducible para validar contra la API real y LocalDB los flujos de:
 
@@ -56,7 +56,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke/api-smoke.ps1 
 | `-AdminPassword` | `$env:HG_ADMIN_PASSWORD` | Contraseña del admin seed; si falta, usa admin temporal QA. |
 | `-Server` | `(localdb)\MSSQLLocalDB` | Servidor SQL usado por la limpieza. |
 | `-Database` | `HospitalGestionDb` | Base usada por la limpieza. |
-| `-Prefix` | `qa22.` | Prefijo de emails/datos QA; debe cumplir `^(front|qa)\d{2}\.$`. |
+| `-Prefix` | `qa23.` | Prefijo de emails/datos QA; debe cumplir `^(front|qa)\d{2}\.$`. |
 | `-KeepData` | desactivado | No ejecuta la limpieza final. |
 
 ## Qué valida
@@ -88,7 +88,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke/api-smoke.ps1 
   duplicada `409`, sin diagnóstico `400`, turno inexistente `404`, consultas por
   dueño/ajeno/admin, listados por paciente/médico, historia por médico dueño,
   `403` ajenos, ID inconsistente `400`, vacía `400`, historia visible para paciente
-  dueño/admin y `403` para médico/otro paciente.
+  dueño/admin y `403` para médico/otro paciente. Historia por atención
+  (`GET /api/atenciones/{id}/historia`): `200` para médico/paciente dueños, `401` sin
+  token, `403` con otro médico y `404` inexistente, siempre con `ProblemDetails`.
 - **Recetas 003:** `403` a paciente/médico ajeno, sin ítems `400`, medicamento vacío
   `400`, atención inexistente `404`, alta con ítem, consultas por dueño/ajeno/admin,
   listados por paciente/médico.
@@ -101,7 +103,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke/api-smoke.ps1 
 
 ## Datos de prueba y limpieza
 
-El script crea datos con el prefijo `qa22.` (pacientes, médicos, admin temporal si
+El script crea datos con el prefijo `qa23.` (pacientes, médicos, admin temporal si
 corresponde, especialidad, disponibilidad, turnos, atención, historia y recetas) y los
 elimina en `finally` salvo `-KeepData`, invocando `scripts/qa/cleanup-localdb.ps1`.
 
@@ -114,4 +116,4 @@ seed (`admin@hospital.local`) sigue existiendo y que las 4 especialidades seed s
 intactas.
 
 El código de salida es `0` si todas las comprobaciones pasan y `1` si falla alguna.
-Resultado esperado en la corrida de cierre: **187/187 PASS**.
+Resultado esperado en la corrida de cierre: **196/196 PASS**.

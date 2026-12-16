@@ -17,7 +17,10 @@ import {
   normalizarEstadoAtencion,
   obtenerAtencionPorId,
 } from '../../services/atencionesService.js'
-import { agregarEntradaHistoria } from '../../services/historiaClinicaService.js'
+import {
+  agregarEntradaHistoria,
+  listarHistoriaPorAtencion,
+} from '../../services/historiaClinicaService.js'
 import {
   crearReceta,
   listarRecetasPorMedico,
@@ -32,7 +35,7 @@ export default function MedicoAtencionDetalle() {
   const [atencion, setAtencion] = useState(null)
   const [turno, setTurno] = useState(null)
   const [recetas, setRecetas] = useState([])
-  const [entradasSesion, setEntradasSesion] = useState([])
+  const [historiaAtencion, setHistoriaAtencion] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [recarga, setRecarga] = useState(0)
@@ -58,11 +61,14 @@ export default function MedicoAtencionDetalle() {
           signal: controller.signal,
         })
 
-        const [turnoData, recetasData] = await Promise.all([
+        const [turnoData, recetasData, historiaData] = await Promise.all([
           obtenerTurnoPorId(atencionData.turnoId, {
             signal: controller.signal,
           }),
           listarRecetasPorMedico(atencionData.medicoId, {
+            signal: controller.signal,
+          }),
+          listarHistoriaPorAtencion(atencionData.id, {
             signal: controller.signal,
           }),
         ])
@@ -71,6 +77,7 @@ export default function MedicoAtencionDetalle() {
           setAtencion(atencionData)
           setTurno(turnoData)
           setRecetas(Array.isArray(recetasData) ? recetasData : [])
+          setHistoriaAtencion(Array.isArray(historiaData) ? historiaData : [])
         }
       } catch (requestError) {
         if (requestError?.name === 'AbortError') {
@@ -81,6 +88,7 @@ export default function MedicoAtencionDetalle() {
           setAtencion(null)
           setTurno(null)
           setRecetas([])
+          setHistoriaAtencion([])
           setError(
             requestError?.message ||
               'No se pudo cargar la atención médica.',
@@ -131,7 +139,7 @@ export default function MedicoAtencionDetalle() {
       const entrada = await agregarEntradaHistoria(atencion.id, {
         contenido,
       })
-      setEntradasSesion((actual) => [...actual, entrada])
+      setHistoriaAtencion((actual) => [entrada, ...actual])
       setExito('La entrada de historia clínica se agregó correctamente.')
       return true
     } catch (requestError) {
@@ -327,12 +335,6 @@ export default function MedicoAtencionDetalle() {
           <h2>Historia clínica</h2>
         </header>
 
-        <Alert variant="info">
-          En esta versión el backend permite agregar entradas al médico, pero
-          no listar el historial previo del paciente desde su cuenta. Abajo se
-          muestran las entradas agregadas durante esta sesión.
-        </Alert>
-
         {puedeAgregarHistoria ? (
           <AgregarEntradaHistoria
             onGuardar={handleGuardarHistoria}
@@ -346,13 +348,13 @@ export default function MedicoAtencionDetalle() {
           </Alert>
         )}
 
-        {entradasSesion.length === 0 ? (
+        {historiaAtencion.length === 0 ? (
           <p className="clinica-muted">
-            Todavía no agregaste entradas en esta sesión.
+            Todavía no hay entradas de historia para esta atención.
           </p>
         ) : (
           <ol className="clinica-timeline">
-            {entradasSesion.map((entrada) => (
+            {historiaAtencion.map((entrada) => (
               <li className="clinica-timeline-item" key={entrada.id}>
                 <span className="clinica-timeline-date">
                   {formatFechaHoraLocal(entrada.fechaCreacion)}

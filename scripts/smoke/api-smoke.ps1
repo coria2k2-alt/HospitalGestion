@@ -1,6 +1,6 @@
 ﻿# Smoke tests HTTP de cierre — Tareas #14, #17, #20 y #22.
 # Requiere la API en ejecución (por defecto http://localhost:5207) y LocalDB migrada.
-# Los datos de prueba usan el prefijo configurado (por defecto qa22.) y se limpian al finalizar.
+# Los datos de prueba usan el prefijo configurado (por defecto qa23.) y se limpian al finalizar.
 #
 # Autenticación:
 # - Si existe -AdminPassword o la variable HG_ADMIN_PASSWORD, se usa el admin seed (solo lectura).
@@ -13,7 +13,7 @@ param(
     [string]$AdminPassword = $env:HG_ADMIN_PASSWORD,
     [string]$Server = '(localdb)\MSSQLLocalDB',
     [string]$Database = 'HospitalGestionDb',
-    [string]$Prefix = 'qa22.',
+    [string]$Prefix = 'qa23.',
     [switch]$KeepData
 )
 
@@ -1149,6 +1149,28 @@ VALUES (@usuarioId, N'Administrador temporal QA22');
 
     $historiaAdmin = Invoke-Api -Method GET -Path "/api/historia-clinica/paciente/$paciente1Id" -Token $adminToken
     Check-Status 'GET /api/historia-clinica/paciente/{id} con admin' $historiaAdmin 200
+
+    $historiaAtencionMedico = Invoke-Api -Method GET -Path "/api/atenciones/$atencionId/historia" -Token $medico1Token
+    Check-Status 'GET /api/atenciones/{id}/historia con médico dueño' $historiaAtencionMedico 200
+    $historiaAtencionRaw = $historiaAtencionMedico.Content | ConvertFrom-Json
+    $historiaAtencionData = @($historiaAtencionRaw)
+    Check 'Historia de la atención incluye la entrada QA' (
+        @($historiaAtencionData | Where-Object { $_.id -eq $entradaHistoriaId }).Count -eq 1)
+
+    $historiaAtencionPaciente = Invoke-Api -Method GET -Path "/api/atenciones/$atencionId/historia" -Token $paciente1Token
+    Check-Status 'GET /api/atenciones/{id}/historia con paciente dueño' $historiaAtencionPaciente 200
+
+    $historiaAtencionAjeno = Invoke-Api -Method GET -Path "/api/atenciones/$atencionId/historia" -Token $medico2Token
+    Check-Status 'GET /api/atenciones/{id}/historia con otro médico (403)' $historiaAtencionAjeno 403
+    Check-ProblemDetails 'GET /api/atenciones/{id}/historia ajeno responde ProblemDetails' $historiaAtencionAjeno 403
+
+    $historiaAtencionSinToken = Invoke-Api -Method GET -Path "/api/atenciones/$atencionId/historia"
+    Check-Status 'GET /api/atenciones/{id}/historia sin token (401)' $historiaAtencionSinToken 401
+    Check-ProblemDetails 'GET /api/atenciones/{id}/historia sin token responde ProblemDetails' $historiaAtencionSinToken 401
+
+    $historiaAtencionInexistente = Invoke-Api -Method GET -Path '/api/atenciones/999999/historia' -Token $adminToken
+    Check-Status 'GET /api/atenciones/{id}/historia inexistente (404)' $historiaAtencionInexistente 404
+    Check-ProblemDetails 'GET /api/atenciones/{id}/historia inexistente responde ProblemDetails' $historiaAtencionInexistente 404
 
     Write-Section 'Recetas (003)'
 

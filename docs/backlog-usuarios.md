@@ -49,13 +49,13 @@
 ### Fase 9: Integración Transversal, QA y Cierre
 - [x] **22.** `[QA+DOCS] P1:` Ampliar smoke tests HTTP para cubrir flujos clave de turnos, atenciones y recetas (incluyendo `401`/`403`/`400`/`409` y limpieza de datos de prueba en `LocalDB`), actualizar documentación y ejecutar checklist E2E de cierre (`feat/22-qa-turnos-atenciones-cierre`).
 
-- [ ] **23.**  [FIX / API+DOCS] P2: Evaluar y resolver (si decidís habilitarlo) el ajuste mínimo de lectura de historia clínica para el médico dueño / por atención, y documentar explícitamente las decisiones clínicas y de alcance (feat/23-historia-acceso-medico-y-docs).
+- [x] **23.**  [FIX / API+DOCS] P2: Evaluar y resolver (si decidís habilitarlo) el ajuste mínimo de lectura de historia clínica para el médico dueño / por atención, y documentar explícitamente las decisiones clínicas y de alcance (feat/23-historia-acceso-medico-y-docs). *(Implementado `GET /api/atenciones/{id}/historia` acotado a la atención para admin/médico/paciente dueño; frontend de detalle médico conectado; smoke 196/196 PASS; `GET /api/historia-clinica/paciente/{id}` sin cambios.)*
 
 - [ ] **24.**  [FRONTEND / POLISH] P2: Cerrar validación manual de #18 y #21 en navegador (responsive, teclado, estados vacíos/error) y corregir solo los defectos reales detectados o deuda CSS/lint acordada (fix/24-cierre-ui-turnos-y-clinica).
 
 - [ ] **25.**  [TESTS] P2: Agregar pruebas automatizadas clave (por ejemplo tests unitarios de reglas de dominio/aplicación en .NET o pruebas de smoke/integración) para no depender solo de pruebas manuales (feat/25-tests-automatizados-clave).
 
-**Próximo paso:** #23/#24 — definir acceso del médico a historia clínica y cerrar validación manual de la UI de #18 y #21 (responsive, teclado y deuda lint); luego #25 tests automatizados.
+**Próximo paso:** #24/#25 — cerrar validación manual de la UI de #18 y #21 (responsive, teclado y deuda lint) y agregar tests automatizados clave.
 
 Fase 10: Preparación de Entrega / Despliegue y Cierre Final
 ### Fase 19: Preparacion de Entrega/ Despliegue y Cierre Final

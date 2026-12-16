@@ -233,6 +233,23 @@ public class AtencionMedicaService : IAtencionMedicaService
         return EntradaHistoriaClinicaMapper.ToDtoList(entradas);
     }
 
+    public async Task<IReadOnlyList<EntradaHistoriaClinicaDto>> ObtenerHistoriaPorAtencionAsync(
+        int atencionId,
+        SolicitanteContexto solicitante,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(solicitante);
+
+        var atencion = await _atencionRepository.ObtenerPorIdAsync(atencionId, cancellationToken)
+            ?? throw new NotFoundException("No se encontr\u00f3 la atenci\u00f3n m\u00e9dica indicada.");
+
+        await ValidarAccesoAsync(atencion, solicitante, cancellationToken);
+
+        var entradas = await _historiaRepository.ObtenerPorAtencionAsync(atencionId, cancellationToken);
+
+        return EntradaHistoriaClinicaMapper.ToDtoList(entradas);
+    }
+
     public async Task<EntradaHistoriaClinicaDto> AgregarEntradaHistoriaAsync(
         CrearEntradaHistoriaClinicaRequestDto request,
         SolicitanteContexto solicitante,
