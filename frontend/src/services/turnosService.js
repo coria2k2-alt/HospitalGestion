@@ -1,24 +1,86 @@
 import { api } from './api.js'
 
 export const ESTADO_TURNO = {
-  RESERVADO: 1,
-  CONFIRMADO: 2,
-  ATENDIDO: 3,
-  CANCELADO: 4,
-  AUSENTE: 5,
+  RESERVADO: 'Reservado',
+  CONFIRMADO: 'Confirmado',
+  ATENDIDO: 'Atendido',
+  CANCELADO: 'Cancelado',
+  AUSENTE: 'Ausente',
+}
+
+const ESTADOS_TURNO_POR_ID = {
+  1: ESTADO_TURNO.RESERVADO,
+  2: ESTADO_TURNO.CONFIRMADO,
+  3: ESTADO_TURNO.ATENDIDO,
+  4: ESTADO_TURNO.CANCELADO,
+  5: ESTADO_TURNO.AUSENTE,
 }
 
 export const ESTADOS_TURNO_INFO = [
-  { id: 1, nombre: 'Reservado', claseCss: 'badge-reservado' },
-  { id: 2, nombre: 'Confirmado', claseCss: 'badge-confirmado' },
-  { id: 3, nombre: 'Atendido', claseCss: 'badge-atendido' },
-  { id: 4, nombre: 'Cancelado', claseCss: 'badge-cancelado' },
-  { id: 5, nombre: 'Ausente', claseCss: 'badge-ausente' },
+  {
+    id: ESTADO_TURNO.RESERVADO,
+    nombre: 'Reservado',
+    claseCss: 'clinica-badge--turno-reservado',
+  },
+  {
+    id: ESTADO_TURNO.CONFIRMADO,
+    nombre: 'Confirmado',
+    claseCss: 'clinica-badge--turno-confirmado',
+  },
+  {
+    id: ESTADO_TURNO.ATENDIDO,
+    nombre: 'Atendido',
+    claseCss: 'clinica-badge--turno-atendido',
+  },
+  {
+    id: ESTADO_TURNO.CANCELADO,
+    nombre: 'Cancelado',
+    claseCss: 'clinica-badge--turno-cancelado',
+  },
+  {
+    id: ESTADO_TURNO.AUSENTE,
+    nombre: 'Ausente',
+    claseCss: 'clinica-badge--turno-ausente',
+  },
 ]
 
-export function getEstadoTurnoInfo(estadoId) {
-  const info = ESTADOS_TURNO_INFO.find((e) => e.id === Number(estadoId))
-  return info ?? { id: estadoId, nombre: `Estado ${estadoId}`, claseCss: 'badge-default' }
+export function normalizarEstadoTurno(estado) {
+  if (typeof estado === 'number') {
+    return ESTADOS_TURNO_POR_ID[estado] ?? String(estado)
+  }
+
+  const textoOriginal = String(estado ?? '').trim()
+
+  if (!textoOriginal) {
+    return ''
+  }
+
+  if (/^\d+$/.test(textoOriginal)) {
+    return ESTADOS_TURNO_POR_ID[Number(textoOriginal)] ?? textoOriginal
+  }
+
+  const texto = textoOriginal.toLowerCase()
+
+  if (texto === 'reservado') return ESTADO_TURNO.RESERVADO
+  if (texto === 'confirmado') return ESTADO_TURNO.CONFIRMADO
+  if (texto === 'atendido') return ESTADO_TURNO.ATENDIDO
+  if (texto === 'cancelado') return ESTADO_TURNO.CANCELADO
+  if (texto === 'ausente') return ESTADO_TURNO.AUSENTE
+
+  return textoOriginal
+}
+
+export function getEstadoTurnoInfo(estado) {
+  const nombre = normalizarEstadoTurno(estado)
+  const info = ESTADOS_TURNO_INFO.find((e) => e.id === nombre)
+
+  return (
+    info ?? {
+      id: estado,
+      nombre: nombre || 'Sin estado',
+      claseCss: 'clinica-badge--neutral',
+    }
+  )
 }
 
 export function formatFechaHoraLocal(fechaHoraIso) {

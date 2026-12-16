@@ -39,7 +39,7 @@
 ### Fase 7: Módulo `002-turnos-y-agenda` (Especialidades, Disponibilidad y Turnos)
 - [x] **16.** `[002-DOMAIN+APP] P0:` Modelar entidades, enums y reglas de negocio de `Especialidad`, `DisponibilidadHoraria` (o agenda médica) y `Turno`, junto con sus DTOs, interfaces de repositorio y validaciones de superposición/estados (`feat/16-turnos-domain-application`).
 - [x] **17.** `[002-INFRA+API] P0:` Configurar tablas, relaciones y migración EF Core en `Infrastructure`, implementar repositorios/servicios y exponer endpoints REST en `API` (catálogo de especialidades, agenda de médicos y reserva/consulta/cancelación/reprogramación de turnos con control de roles y `ProblemDetails`) (`feat/17-turnos-infra-api`).
-- [ ] **18.** `[002-FRONT] P1:` Construir capa de servicio/errores, vistas de agenda y gestión de turnos para `Paciente` (buscar especialidad/médico, reservar y cancelar/ver sus turnos) y `Médico`/`Administrador` (ver agenda del día/semana y cambiar estados permitidos) integrada a `Navbar`/`Sidebar` (`feat/18-turnos-frontend`). *(Implementación/UI conectada en `fix/18-conectar-turnos-ui` + componentes base mergeados en PR #22; pendiente validación manual en navegador antes de marcar `[x]`.)*
+- [ ] **18.** `[002-FRONT] P1:` Construir capa de servicio/errores, vistas de agenda y gestión de turnos para `Paciente` (buscar especialidad/médico, reservar y cancelar/ver sus turnos) y `Médico`/`Administrador` (ver agenda del día/semana y cambiar estados permitidos) integrada a `Navbar`/`Sidebar` (`feat/18-turnos-frontend`). *(Implementación/UI conectada en `fix/18-conectar-turnos-ui` + componentes base mergeados en PR #22; #24 corrigió estados `string`, lint, CSS/Alert y modales; verificación técnica OK, pendiente validación manual en navegador según `docs/checklist-e2e-cierre.md` antes de marcar `[x]`.)*
 
 ### Fase 8: Módulo `003-historia-clinica-y-recetas` (Atenciones, Evolución y Recetas)
 - [x] **19.** `[003-DOMAIN+APP] P0:` Modelar entidades y reglas de `AtencionMedica` (vinculada a `Turno`, `Paciente` y `Médico`), `EntradaHistoriaClinica` y `RecetaMedica` / `ItemReceta`, junto con DTOs, repositorios y reglas de acceso/cierre de atención (`feat/19-atenciones-domain-application`).
@@ -51,11 +51,11 @@
 
 - [x] **23.**  [FIX / API+DOCS] P2: Evaluar y resolver (si decidís habilitarlo) el ajuste mínimo de lectura de historia clínica para el médico dueño / por atención, y documentar explícitamente las decisiones clínicas y de alcance (feat/23-historia-acceso-medico-y-docs). *(Implementado `GET /api/atenciones/{id}/historia` acotado a la atención para admin/médico/paciente dueño; frontend de detalle médico conectado; smoke 196/196 PASS; `GET /api/historia-clinica/paciente/{id}` sin cambios.)*
 
-- [ ] **24.**  [FRONTEND / POLISH] P2: Cerrar validación manual de #18 y #21 en navegador (responsive, teclado, estados vacíos/error) y corregir solo los defectos reales detectados o deuda CSS/lint acordada (fix/24-cierre-ui-turnos-y-clinica).
+- [ ] **24.**  [FRONTEND / POLISH] P2: Cerrar validación manual de #18 y #21 en navegador (responsive, teclado, estados vacíos/error) y corregir solo los defectos reales detectados o deuda CSS/lint acordada (fix/24-cierre-ui-turnos-y-clinica). *(Implementado en `fix/24-cierre-ui-turnos-y-clinica`: lint 0 errores, estados `string` de Turnos, `Alert variant`, reutilización de `Modal`/clases `clinica-*`/`perfil-*`, foco/teclado en `Modal`, cleanup `qa24.`; `npm run build` y smoke `196/196 PASS`. Pendiente validación manual en navegador con el checklist de `docs/checklist-e2e-cierre.md` para marcar `[x]`.)*
 
 - [ ] **25.**  [TESTS] P2: Agregar pruebas automatizadas clave (por ejemplo tests unitarios de reglas de dominio/aplicación en .NET o pruebas de smoke/integración) para no depender solo de pruebas manuales (feat/25-tests-automatizados-clave).
 
-**Próximo paso:** #24/#25 — cerrar validación manual de la UI de #18 y #21 (responsive, teclado y deuda lint) y agregar tests automatizados clave.
+**Próximo paso:** #24 (validación manual pendiente en navegador según checklist) y #25 — agregar tests automatizados clave.
 
 Fase 10: Preparación de Entrega / Despliegue y Cierre Final
 ### Fase 19: Preparacion de Entrega/ Despliegue y Cierre Final

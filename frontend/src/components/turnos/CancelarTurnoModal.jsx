@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import Alert from '../ui/Alert.jsx'
+import Modal from '../ui/Modal.jsx'
 import { formatFechaHoraLocal } from '../../services/turnosService.js'
 
 export function CancelarTurnoModal({
   turno,
-  isOpen,
+  isOpen = true,
   onClose,
   onConfirm,
   cargando = false,
@@ -18,68 +19,53 @@ export function CancelarTurnoModal({
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    onConfirm(motivo)
+    onConfirm(motivo.trim())
   }
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true">
-      <div className="modal-container">
-        <header className="modal-header">
-          <h3>Cancelar Turno</h3>
+    <Modal titulo="Cancelar turno" onClose={onClose} cerrable={!cargando}>
+      <form className="clinica-form" onSubmit={handleSubmit}>
+        {error && <Alert variant="error">{error}</Alert>}
+
+        <p>
+          ¿Estás seguro de que deseas cancelar el turno con el médico{' '}
+          <strong>{turno.medicoNombreCompleto}</strong> previsto para el{' '}
+          <strong>{formatFechaHoraLocal(turno.fechaHoraInicio)}</strong>?
+        </p>
+
+        <div className="clinica-field">
+          <label htmlFor="motivoCancelacion">
+            Motivo de cancelación (opcional)
+          </label>
+          <textarea
+            id="motivoCancelacion"
+            rows="3"
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+            placeholder="Ingresá el motivo de la cancelación..."
+            disabled={cargando}
+          />
+        </div>
+
+        <div className="clinica-form-actions">
           <button
             type="button"
-            className="btn-close"
+            className="perfil-button"
             onClick={onClose}
             disabled={cargando}
-            aria-label="Cerrar modal"
           >
-            ×
+            Volver
           </button>
-        </header>
-
-        <form onSubmit={handleSubmit}>
-          <div className="modal-body">
-            {error && <Alert type="danger">{error}</Alert>}
-
-            <p>
-              ¿Estás seguro de que deseas cancelar el turno con el médico{' '}
-              <strong>{turno.medicoNombreCompleto}</strong> previsto para el{' '}
-              <strong>{formatFechaHoraLocal(turno.fechaHoraInicio)}</strong>?
-            </p>
-
-            <div className="form-group">
-              <label htmlFor="motivoCancelacion">Motivo de cancelación (opcional):</label>
-              <textarea
-                id="motivoCancelacion"
-                rows="3"
-                value={motivo}
-                onChange={(e) => setMotivo(e.target.value)}
-                placeholder="Ingresá el motivo de la cancelación..."
-                disabled={cargando}
-              />
-            </div>
-          </div>
-
-          <footer className="modal-footer">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={onClose}
-              disabled={cargando}
-            >
-              Volver
-            </button>
-            <button
-              type="submit"
-              className="btn btn-danger"
-              disabled={cargando}
-            >
-              {cargando ? 'Cancelando...' : 'Confirmar Cancelación'}
-            </button>
-          </footer>
-        </form>
-      </div>
-    </div>
+          <button
+            type="submit"
+            className="perfil-button clinica-button--danger"
+            disabled={cargando}
+          >
+            {cargando ? 'Cancelando...' : 'Confirmar cancelación'}
+          </button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 
