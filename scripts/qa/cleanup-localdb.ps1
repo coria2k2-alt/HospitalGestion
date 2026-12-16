@@ -2,7 +2,7 @@
 param(
     [string]$Server = '(localdb)\MSSQLLocalDB',
     [string]$Database = 'HospitalGestionDb',
-    [string[]]$Prefixes = @('qa22.'),
+    [string[]]$Prefixes = @('qa23.'),
     [switch]$IncludePrevious,
     [switch]$SkipSeedCheck
 )
@@ -84,7 +84,8 @@ if ($IncludePrevious) {
         'front18.',
         'front19.',
         'front20.',
-        'front21.'
+        'front21.',
+        'qa22.'
     )
 }
 

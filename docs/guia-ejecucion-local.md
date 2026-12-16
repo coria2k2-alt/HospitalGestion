@@ -202,6 +202,7 @@ Transiciones de turno: `Reservado -> Confirmado -> Atendido`. La cancelación se
 | GET | `/api/atenciones/medico/{medicoId}` | Administrador o médico dueño |
 | PATCH | `/api/atenciones/{id}/cerrar` | Administrador o médico dueño |
 | POST | `/api/atenciones/{id}/historia` | Administrador o médico dueño |
+| GET | `/api/atenciones/{id}/historia` | Administrador, médico o paciente dueño de la atención |
 | GET | `/api/historia-clinica/paciente/{pacienteId}` | Administrador o paciente dueño |
 | POST | `/api/recetas` | Administrador o médico dueño |
 | GET | `/api/recetas/{id}` | Administrador, médico o paciente dueño |
@@ -209,7 +210,10 @@ Transiciones de turno: `Reservado -> Confirmado -> Atendido`. La cancelación se
 | GET | `/api/recetas/medico/{medicoId}` | Administrador o médico dueño |
 
 La atención se crea desde un turno en estado `Atendido`; la historia es append-only y
-no se puede agregar a una atención `Cerrada` o `Cancelada`.
+no se puede agregar a una atención `Cerrada` o `Cancelada`. El médico puede consultar
+las entradas de una atención puntual donde es dueño mediante
+`GET /api/atenciones/{id}/historia`; el historial completo del paciente por
+`/api/historia-clinica/paciente/{id}` sigue reservado a administrador y paciente dueño.
 
 ## 7. Levantar el frontend
 
@@ -281,11 +285,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke/api-smoke.ps1
 $LASTEXITCODE
 ```
 
-También funciona sin `HG_ADMIN_PASSWORD` usando el admin temporal QA. Resultado esperado: `187/187 PASS` y código de salida `0`; ejecutarlo dos veces seguidas confirma idempotencia. El detalle de cobertura está en `scripts/smoke/README.md`.
+También funciona sin `HG_ADMIN_PASSWORD` usando el admin temporal QA. Resultado esperado: `196/196 PASS` y código de salida `0`; ejecutarlo dos veces seguidas confirma idempotencia. El detalle de cobertura está en `scripts/smoke/README.md`.
 
 ## 10. Limpieza de datos de prueba
 
-El script `scripts/qa/cleanup-localdb.ps1` elimina datos cuyos emails empiezan con los prefijos de QA. Por defecto solo toca `qa22.`; con `-IncludePrevious` también limpia `front09.` a `front21.`.
+El script `scripts/qa/cleanup-localdb.ps1` elimina datos cuyos emails empiezan con los prefijos de QA. Por defecto solo toca `qa23.`; con `-IncludePrevious` también limpia `front09.` a `front21.` y `qa22.`.
 
 ### 10.1 Simular la limpieza
 

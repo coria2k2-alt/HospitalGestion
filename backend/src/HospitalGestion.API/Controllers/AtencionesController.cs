@@ -88,6 +88,19 @@ public sealed class AtencionesController : ControllerBase
         return Ok(atenciones);
     }
 
+    [HttpGet("{id:int}/historia")]
+    public async Task<ActionResult<IReadOnlyList<EntradaHistoriaClinicaDto>>> ObtenerHistoriaPorAtencion(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var historia = await _atencionService.ObtenerHistoriaPorAtencionAsync(
+            id,
+            User.ObtenerSolicitante(),
+            cancellationToken);
+
+        return Ok(historia);
+    }
+
     [HttpPost("{id:int}/historia")]
     [Authorize(Policy = PoliticasAutorizacion.GestionAgenda)]
     public async Task<ActionResult<EntradaHistoriaClinicaDto>> AgregarEntradaHistoria(

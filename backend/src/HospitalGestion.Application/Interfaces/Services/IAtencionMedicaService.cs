@@ -11,5 +11,6 @@ public interface IAtencionMedicaService
     Task<IReadOnlyList<AtencionMedicaDto>> ObtenerPorPacienteAsync(int pacienteId, SolicitanteContexto solicitante, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<AtencionMedicaDto>> ObtenerPorMedicoAsync(int medicoId, SolicitanteContexto solicitante, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<EntradaHistoriaClinicaDto>> ObtenerHistoriaPorPacienteAsync(int pacienteId, SolicitanteContexto solicitante, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<EntradaHistoriaClinicaDto>> ObtenerHistoriaPorAtencionAsync(int atencionId, SolicitanteContexto solicitante, CancellationToken cancellationToken = default);
     Task<EntradaHistoriaClinicaDto> AgregarEntradaHistoriaAsync(CrearEntradaHistoriaClinicaRequestDto request, SolicitanteContexto solicitante, CancellationToken cancellationToken = default);
 }
