@@ -51,6 +51,27 @@ export const HERO_POR_ROL = {
   },
 }
 
+export const ESTADISTICAS_POR_ROL = {
+  [ROLES.ADMINISTRADOR]: {
+    eyebrow: 'Estadísticas institucionales',
+    title: 'Indicadores del hospital',
+    subtitle:
+      'Un panorama rápido de usuarios y especialidades registradas en el sistema.',
+  },
+  [ROLES.MEDICO]: {
+    eyebrow: 'Estadísticas',
+    title: 'Tu actividad profesional',
+    subtitle:
+      'Resumen de tus turnos, atenciones, recetas y disponibilidad horaria.',
+  },
+  [ROLES.PACIENTE]: {
+    eyebrow: 'Estadísticas',
+    title: 'Tu actividad en el hospital',
+    subtitle:
+      'Resumen de tus turnos, atenciones, recetas e historia clínica.',
+  },
+}
+
 export const ACCIONES_POR_ROL = {
   [ROLES.ADMINISTRADOR]: [
     {

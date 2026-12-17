@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import HospitalInfo from '../../components/home/HospitalInfo.jsx'
 import HomeHero from '../../components/home/HomeHero.jsx'
 import QuickAccessGrid from '../../components/home/QuickAccessGrid.jsx'
+import StatsBanner from '../../components/home/StatsBanner.jsx'
 import {
   ACCIONES_POR_ROL,
   HERO_POR_ROL,
@@ -9,6 +10,7 @@ import {
 import Alert from '../../components/ui/Alert.jsx'
 import LoadingState from '../../components/ui/LoadingState.jsx'
 import { ROLES, useAuth } from '../../context/AuthContext.js'
+import { useEstadisticasHome } from '../../hooks/useEstadisticasHome.js'
 import { usePerfil } from '../../hooks/usePerfil.js'
 import {
   formatFecha,
@@ -18,6 +20,17 @@ import {
 export default function PacienteHome() {
   const { usuario, rol } = useAuth()
   const { perfil, cargando, error, recargar } = usePerfil()
+  const {
+    metricas,
+    huboFallo,
+    cargando: cargandoEstadisticas,
+    error: errorEstadisticas,
+    recargar: recargarEstadisticas,
+  } = useEstadisticasHome({
+    rol,
+    perfilId: perfil?.pacienteId ?? null,
+    esperando: cargando,
+  })
 
   const hero = HERO_POR_ROL[rol] ?? HERO_POR_ROL[ROLES.PACIENTE]
   const acciones = ACCIONES_POR_ROL[rol] ?? ACCIONES_POR_ROL[ROLES.PACIENTE]
@@ -87,6 +100,15 @@ export default function PacienteHome() {
           </div>
         </article>
       )}
+
+      <StatsBanner
+        rol={rol}
+        metricas={metricas}
+        cargando={cargandoEstadisticas}
+        huboFallo={huboFallo}
+        error={errorEstadisticas}
+        onReintentar={recargarEstadisticas}
+      />
 
       <QuickAccessGrid acciones={acciones} />
       <HospitalInfo />
