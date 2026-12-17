@@ -53,13 +53,23 @@
 
 - [ ] **24.**  [FRONTEND / POLISH] P2: Cerrar validación manual de #18 y #21 en navegador (responsive, teclado, estados vacíos/error) y corregir solo los defectos reales detectados o deuda CSS/lint acordada (fix/24-cierre-ui-turnos-y-clinica). *(Implementado en `fix/24-cierre-ui-turnos-y-clinica`: lint 0 errores, estados `string` de Turnos, `Alert variant`, reutilización de `Modal`/clases `clinica-*`/`perfil-*`, foco/teclado en `Modal`, cleanup `qa24.`; `npm run build` y smoke `196/196 PASS`. Pendiente validación manual en navegador con el checklist de `docs/checklist-e2e-cierre.md` para marcar `[x]`.)*
 
-- [x] **25.**  [TESTS] P2: Agregar pruebas automatizadas clave (por ejemplo tests unitarios de reglas de dominio/aplicación en .NET o pruebas de smoke/integración) para no depender solo de pruebas manuales (feat/25-tests-automatizados-clave). *(Implementado `backend/tests/HospitalGestion.Tests` con xUnit y fakes manuales: Domain + Application 001/002/003, 147/147 PASS; build 0 errores/0 advertencias; sin cambios funcionales ni de LocalDB.)*
+- [x] **25.**  [TESTS] P2: Agregar pruebas automatizadas clave (por ejemplo tests unitarios de reglas de dominio/aplicación en .NET o pruebas de smoke/integración) para no depender solo de pruebas manuales (feat/25-tests-automatizados-clave).
 
-**Próximo paso:** #24 (validación manual pendiente en navegador según checklist) y luego #26/#27 (configuración/despliegue y cierre final).
 
-Fase 10: Preparación de Entrega / Despliegue y Cierre Final
-### Fase 19: Preparacion de Entrega/ Despliegue y Cierre Final
+### Fase 10: Inicio Institucional, Navegación Enriquecida y Estadísticas
 
-- [ ] **26.** [DEVOPS / CONFIG] P2: Revisar variables de entorno, perfiles de ejecución, Docker/build de producción (backend + frontend) y guía de despliegue/demostración limpia (feat/26-config-build-despliegue).
+- [ ] **26.** [FRONT / NAV] P1: Rediseñar la barra superior y el menú de navegación con menús desplegables/secciones claras (El Hospital, Pacientes, Profesionales, Especialidades, Institucional), accesos rápidos y barra de búsqueda rápida en la cabecera (feat/26-front-nav-buscador-header). *(Implementado en `feat/26-front-nav-buscador-header` como frontend puro: menú de secciones por rol con `Próximamente` para lo no construido, accesos rápidos, búsqueda estática filtrada por rol y navegación directa, dropdowns accesibles en escritorio (>820px) y `Sidebar` como drawer mobile (<=820px) con búsqueda/accesos; sin tocar backend, `api.js`, auth ni guards. Archivos nuevos: `components/layout/NavDropdown.jsx`, `components/layout/QuickSearch.jsx`, `hooks/useDismissible.js`, `services/navigationSearch.js`, `styles/header.css`; modificados: `components/layout/navigation.js`, `Navbar.jsx`, `Sidebar.jsx`, `AppLayout.jsx`, `styles/layout.css`, `main.jsx`, docs. Verificación: lint 0 errores, build frontend OK (94 módulos), backend build 0 errores/0 advertencias, Node 25/25 PASS, SSR 35/35 PASS, Edge headless 25/25 PASS. Pendiente validación manual en navegador (responsive real, teclado/touch, modal, login/logout/sesión) para marcar `[x]`.)*
 
-- [ ] **27.** [DOCS / RELEASE] P2: Auditoría final de docs/progreso.md, docs/backlog-usuarios.md, README y demo end-to-end completa lista para defensa/entrega/portfolio (chore/27-cierre-final-y-documentacion)
+- [ ] **27.** [FRONT / HOME] P1: Enriquecer la pantalla de inicio (Home / portales de acceso) con hero institucional, grilla de accesos rápidos con botones/tarjetas a las acciones principales y sección de información hospitalaria (Bienvenida, Autoridades, Guía para pacientes, Guardia y contacto) (feat/29-front-home-accesos-institucional).
+
+- [ ] **28.** [FRONT / STATS] P1: Incorporar el bloque de Estadísticas / Indicadores (estilo tarjetas/métricas sobre banner con fondo clínico sutil, legibilidad garantizada y modo responsivo) conectado a datos reales del sistema o métricas resumidas (feat/30-front-estadisticas-home).
+
+- [ ] **29.** [FRONT / ESPECIALIDADES] P2: Crear vista/sección pública o autenticable de Equipos y Especialidades (catálogo de especialidades, médicos asociados y accesos directos para solicitar turno o consultar información) (feat/31-front-catalogo-especialidades).
+
+- [ ] **30.** [FRONT / UX-HOME] P2: Pulir jerarquía visual, botones de acción, estados vacíos/cargando, contraste sobre fondos con imagen y comportamiento responsivo (360px, 768px, escritorio) y por teclado en toda la nueva portada (fix/32-front-pulido-ui-home).
+
+### Fase 11: Preparacion de Entrega/ Despliegue y Cierre Final
+
+- [ ] **31.** [DEVOPS / CONFIG] P2: Revisar variables de entorno, perfiles de ejecución, Docker/build de producción (backend + frontend) y guía de despliegue/demostración limpia (feat/26-config-build-despliegue).
+
+- [ ] **32.** [DOCS / RELEASE] P2: Auditoría final de docs/progreso.md, docs/backlog-usuarios.md, README y demo end-to-end completa lista para defensa/entrega/portfolio (chore/27-cierre-final-y-documentacion)
