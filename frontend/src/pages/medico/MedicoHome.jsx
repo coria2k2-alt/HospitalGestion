@@ -1,54 +1,39 @@
 import { Link } from 'react-router'
+import HospitalInfo from '../../components/home/HospitalInfo.jsx'
+import HomeHero from '../../components/home/HomeHero.jsx'
+import QuickAccessGrid from '../../components/home/QuickAccessGrid.jsx'
+import {
+  ACCIONES_POR_ROL,
+  HERO_POR_ROL,
+} from '../../components/home/homeContent.js'
 import Alert from '../../components/ui/Alert.jsx'
 import LoadingState from '../../components/ui/LoadingState.jsx'
-import { useAuth } from '../../context/AuthContext.js'
+import { ROLES, useAuth } from '../../context/AuthContext.js'
 import { usePerfil } from '../../hooks/usePerfil.js'
 import { getNombreCompleto } from '../../services/perfilService.js'
-import { getRoleLabel } from '../../services/usuariosService.js'
-
-const MODULES = [
-  {
-    title: 'Agenda',
-    description: 'Consulta de turnos asignados y disponibilidad horaria.',
-  },
-  {
-    title: 'Atenciones',
-    description: 'Registro de la atención médica del paciente.',
-    to: '/medico/atenciones',
-    linkLabel: 'Ir a atenciones',
-  },
-  {
-    title: 'Historia clínica',
-    description: 'Evolución clínica y antecedentes del paciente.',
-  },
-  {
-    title: 'Recetas',
-    description:
-      'Emisión y consulta de recetas desde el detalle de cada atención.',
-  },
-]
 
 export default function MedicoHome() {
   const { usuario, rol } = useAuth()
   const { perfil, cargando, error, recargar } = usePerfil()
+
+  const hero = HERO_POR_ROL[rol] ?? HERO_POR_ROL[ROLES.MEDICO]
+  const acciones = ACCIONES_POR_ROL[rol] ?? ACCIONES_POR_ROL[ROLES.MEDICO]
 
   const nombre =
     getNombreCompleto(perfil) ||
     usuario?.nombreCompleto ||
     usuario?.email ||
     'médico'
-  const rolVisible = getRoleLabel(perfil?.rolNombre) || rol
 
   return (
     <section className="page">
-      <header className="page-header">
-        <p className="page-eyebrow">Panel médico</p>
-        <h1>Hola, {nombre}</h1>
-        <p className="page-subtitle">
-          Sesión iniciada como {rolVisible}. Desde acá vas a concentrar la
-          atención de tus pacientes.
-        </p>
-      </header>
+      <HomeHero
+        eyebrow={hero.eyebrow}
+        nombre={nombre}
+        subtitle={hero.subtitle}
+        cta={hero.cta}
+        secondary={hero.secondary}
+      />
 
       {cargando && <LoadingState mensaje="Cargando tu ficha profesional..." />}
 
@@ -94,21 +79,8 @@ export default function MedicoHome() {
         </article>
       )}
 
-      <div className="page-grid">
-        {MODULES.map((modulo) => (
-          <article className="page-card" key={modulo.title}>
-            <h2>{modulo.title}</h2>
-            <p>{modulo.description}</p>
-            {modulo.to ? (
-              <Link className="page-card-link" to={modulo.to}>
-                {modulo.linkLabel}
-              </Link>
-            ) : (
-              <span className="page-card-tag">Próximamente</span>
-            )}
-          </article>
-        ))}
-      </div>
+      <QuickAccessGrid acciones={acciones} />
+      <HospitalInfo />
     </section>
   )
 }

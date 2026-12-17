@@ -1,0 +1,216 @@
+import { ROLES } from '../../context/AuthContext.js'
+import { FUTURE_ITEM_LABEL } from '../layout/navigation.js'
+
+export { FUTURE_ITEM_LABEL }
+
+export const HOSPITAL = {
+  nombre: 'Hospital General del Centro',
+  descripcion:
+    'Un hospital orientado a la atención integral, la docencia y el cuidado cercano de la comunidad.',
+}
+
+export const HERO_POR_ROL = {
+  [ROLES.ADMINISTRADOR]: {
+    eyebrow: 'Portal de administración',
+    subtitle:
+      'Centralizá la gestión de usuarios, profesionales y la operación diaria del hospital.',
+    cta: {
+      label: 'Gestionar usuarios',
+      to: '/admin/usuarios',
+    },
+    secondary: {
+      label: 'Nuevo usuario',
+      to: '/admin/usuarios/nuevo',
+    },
+  },
+  [ROLES.MEDICO]: {
+    eyebrow: 'Portal médico',
+    subtitle:
+      'Accedé a tus atenciones y a la información clínica de tus pacientes en un solo lugar.',
+    cta: {
+      label: 'Ver atenciones',
+      to: '/medico/atenciones',
+    },
+    secondary: {
+      label: 'Mi perfil',
+      to: '/perfil',
+    },
+  },
+  [ROLES.PACIENTE]: {
+    eyebrow: 'Portal del paciente',
+    subtitle:
+      'Gestioná tus turnos y consultá tu historial y recetas de forma simple y segura.',
+    cta: {
+      label: 'Ver mis turnos',
+      to: '/paciente/turnos',
+    },
+    secondary: {
+      label: 'Mi perfil',
+      to: '/perfil',
+    },
+  },
+}
+
+export const ACCIONES_POR_ROL = {
+  [ROLES.ADMINISTRADOR]: [
+    {
+      id: 'usuarios',
+      title: 'Usuarios',
+      description:
+        'Listado por rol y estado, alta de administradores y médicos, edición y activación.',
+      to: '/admin/usuarios',
+      linkLabel: 'Gestionar usuarios',
+    },
+    {
+      id: 'nuevo-usuario',
+      title: 'Nuevo usuario',
+      description:
+        'Alta de administradores y médicos con sus datos de perfil y credenciales de acceso.',
+      to: '/admin/usuarios/nuevo',
+      linkLabel: 'Crear usuario',
+    },
+    {
+      id: 'perfil',
+      title: 'Mi perfil',
+      description:
+        'Consultá y actualizá tus datos personales y la información de tu cuenta.',
+      to: '/perfil',
+      linkLabel: 'Editar mi perfil',
+    },
+    {
+      id: 'medicos',
+      title: 'Médicos',
+      description:
+        'Datos de los profesionales, matrícula y contacto, vinculados a su cuenta.',
+      upcoming: true,
+    },
+    {
+      id: 'especialidades',
+      title: 'Especialidades y consultorios',
+      description:
+        'Catálogos necesarios para organizar la oferta médica del hospital.',
+      upcoming: true,
+    },
+    {
+      id: 'agendas',
+      title: 'Agendas',
+      description:
+        'Disponibilidad horaria de cada médico para la reserva de turnos.',
+      upcoming: true,
+    },
+  ],
+  [ROLES.MEDICO]: [
+    {
+      id: 'atenciones',
+      title: 'Atenciones',
+      description:
+        'Registro de la atención médica, evolución clínica y emisión de recetas.',
+      to: '/medico/atenciones',
+      linkLabel: 'Ir a atenciones',
+    },
+    {
+      id: 'perfil',
+      title: 'Mi perfil',
+      description:
+        'Consultá y actualizá tu matrícula, teléfono de contacto y datos de cuenta.',
+      to: '/perfil',
+      linkLabel: 'Editar mi perfil',
+    },
+    {
+      id: 'agenda',
+      title: 'Agenda',
+      description:
+        'Consulta de turnos asignados y disponibilidad horaria del consultorio.',
+      upcoming: true,
+    },
+    {
+      id: 'historia-clinica',
+      title: 'Historia clínica',
+      description:
+        'Evolución clínica y antecedentes del paciente a lo largo del tiempo.',
+      upcoming: true,
+    },
+    {
+      id: 'recetas',
+      title: 'Recetas',
+      description:
+        'Emisión y consulta de recetas desde el detalle de cada atención.',
+      upcoming: true,
+    },
+  ],
+  [ROLES.PACIENTE]: [
+    {
+      id: 'turnos',
+      title: 'Turnos',
+      description:
+        'Reserva, consulta y cancelación de turnos con los médicos disponibles.',
+      to: '/paciente/turnos',
+      linkLabel: 'Ir a turnos',
+    },
+    {
+      id: 'historial',
+      title: 'Historial',
+      description:
+        'Consulta de la historia clínica y las atenciones recibidas.',
+      to: '/paciente/historial',
+      linkLabel: 'Ver historial',
+    },
+    {
+      id: 'recetas',
+      title: 'Recetas',
+      description: 'Consulta de las recetas emitidas por los médicos.',
+      to: '/paciente/recetas',
+      linkLabel: 'Ver recetas',
+    },
+    {
+      id: 'perfil',
+      title: 'Mi perfil',
+      description:
+        'Consultá y actualizá tus datos personales, obra social y teléfono.',
+      to: '/perfil',
+      linkLabel: 'Editar mi perfil',
+    },
+  ],
+}
+
+export const INFO_INSTITUCIONAL = [
+  {
+    id: 'bienvenida',
+    title: 'Bienvenida',
+    description:
+      'El Hospital General del Centro acompaña a cada paciente y a su familia con una atención humana, segura y de calidad. Este portal reúne los accesos principales para gestionar turnos, consultas y documentación clínica.',
+  },
+  {
+    id: 'autoridades',
+    title: 'Autoridades',
+    description: 'Equipo de conducción institucional:',
+    items: [
+      'Dirección Médica',
+      'Dirección Administrativa',
+      'Coordinación de Enfermería',
+      'Comité de Calidad y Seguridad del Paciente',
+    ],
+  },
+  {
+    id: 'guia-pacientes',
+    title: 'Guía para pacientes',
+    description: 'Recomendaciones para una atención ágil:',
+    items: [
+      'Solicitá tus turnos desde el portal o por teléfono.',
+      'Presentate 15 minutos antes con DNI y credencial de obra social.',
+      'Si no podés asistir, cancelá el turno con anticipación.',
+      'Ante una urgencia, acercate a la guardia o llamá al número de contacto.',
+    ],
+  },
+  {
+    id: 'guardia-contacto',
+    title: 'Guardia y contacto',
+    description: 'Atención telefónica y presencial:',
+    items: [
+      'Guardia médica 24 horas: (011) 5555-0100',
+      'Consultas administrativas: (011) 5555-0110',
+      'Av. de la Salud 1450, Ciudad',
+      'contacto@hospitalgeneral.gob.ar',
+    ],
+  },
+]

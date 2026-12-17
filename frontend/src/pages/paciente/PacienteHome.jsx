@@ -1,56 +1,42 @@
 import { Link } from 'react-router'
+import HospitalInfo from '../../components/home/HospitalInfo.jsx'
+import HomeHero from '../../components/home/HomeHero.jsx'
+import QuickAccessGrid from '../../components/home/QuickAccessGrid.jsx'
+import {
+  ACCIONES_POR_ROL,
+  HERO_POR_ROL,
+} from '../../components/home/homeContent.js'
 import Alert from '../../components/ui/Alert.jsx'
 import LoadingState from '../../components/ui/LoadingState.jsx'
-import { useAuth } from '../../context/AuthContext.js'
+import { ROLES, useAuth } from '../../context/AuthContext.js'
 import { usePerfil } from '../../hooks/usePerfil.js'
 import {
   formatFecha,
   getNombreCompleto,
 } from '../../services/perfilService.js'
-import { getRoleLabel } from '../../services/usuariosService.js'
-
-const MODULES = [
-  {
-    title: 'Turnos',
-    description: 'Reserva y cancelación de turnos con los médicos disponibles.',
-    to: '/paciente/turnos',
-    linkLabel: 'Ir a turnos',
-  },
-  {
-    title: 'Historial',
-    description: 'Consulta de la historia clínica y las atenciones recibidas.',
-    to: '/paciente/historial',
-    linkLabel: 'Ver historial',
-  },
-  {
-    title: 'Recetas',
-    description: 'Consulta de las recetas emitidas por los médicos.',
-    to: '/paciente/recetas',
-    linkLabel: 'Ver recetas',
-  },
-]
 
 export default function PacienteHome() {
   const { usuario, rol } = useAuth()
   const { perfil, cargando, error, recargar } = usePerfil()
+
+  const hero = HERO_POR_ROL[rol] ?? HERO_POR_ROL[ROLES.PACIENTE]
+  const acciones = ACCIONES_POR_ROL[rol] ?? ACCIONES_POR_ROL[ROLES.PACIENTE]
 
   const nombre =
     getNombreCompleto(perfil) ||
     usuario?.nombreCompleto ||
     usuario?.email ||
     'paciente'
-  const rolVisible = getRoleLabel(perfil?.rolNombre) || rol
 
   return (
     <section className="page">
-      <header className="page-header">
-        <p className="page-eyebrow">Portal del paciente</p>
-        <h1>Hola, {nombre}</h1>
-        <p className="page-subtitle">
-          Sesión iniciada como {rolVisible}. Desde acá vas a gestionar tus turnos
-          y consultar tu información médica.
-        </p>
-      </header>
+      <HomeHero
+        eyebrow={hero.eyebrow}
+        nombre={nombre}
+        subtitle={hero.subtitle}
+        cta={hero.cta}
+        secondary={hero.secondary}
+      />
 
       {cargando && <LoadingState mensaje="Cargando tus datos..." />}
 
@@ -102,21 +88,8 @@ export default function PacienteHome() {
         </article>
       )}
 
-      <div className="page-grid">
-        {MODULES.map((modulo) => (
-          <article className="page-card" key={modulo.title}>
-            <h2>{modulo.title}</h2>
-            <p>{modulo.description}</p>
-            {modulo.to ? (
-              <Link className="page-card-link" to={modulo.to}>
-                {modulo.linkLabel}
-              </Link>
-            ) : (
-              <span className="page-card-tag">Próximamente</span>
-            )}
-          </article>
-        ))}
-      </div>
+      <QuickAccessGrid acciones={acciones} />
+      <HospitalInfo />
     </section>
   )
 }
