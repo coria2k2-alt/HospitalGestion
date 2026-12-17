@@ -1,33 +1,271 @@
 import { ROLES } from '../../context/AuthContext.js'
 
-const NAV_ITEMS = {
+export const FUTURE_ITEM_LABEL = 'Próximamente'
+
+const SECCIONES_POR_ROL = {
   [ROLES.ADMINISTRADOR]: [
-    { label: 'Inicio', to: '/admin' },
-    { label: 'Usuarios', to: '/admin/usuarios', end: false },
-    { label: 'Médicos', disabled: true },
-    { label: 'Especialidades', disabled: true },
-    { label: 'Consultorios', disabled: true },
-    { label: 'Agendas', disabled: true },
+    {
+      id: 'inicio',
+      label: 'Inicio',
+      items: [
+        {
+          label: 'Panel de administración',
+          to: '/admin',
+          keywords: ['inicio', 'home', 'panel', 'administracion'],
+        },
+      ],
+    },
+    {
+      id: 'gestion',
+      label: 'Gestión',
+      items: [
+        {
+          label: 'Usuarios',
+          to: '/admin/usuarios',
+          end: false,
+          keywords: [
+            'usuarios',
+            'pacientes',
+            'medicos',
+            'administradores',
+            'listado',
+            'buscar',
+          ],
+        },
+        {
+          label: 'Nuevo usuario',
+          to: '/admin/usuarios/nuevo',
+          keywords: [
+            'alta',
+            'crear',
+            'usuario',
+            'nuevo',
+            'medico',
+            'administrador',
+          ],
+        },
+        {
+          label: 'Médicos',
+          disabled: true,
+          keywords: ['medicos', 'profesionales'],
+        },
+        {
+          label: 'Especialidades',
+          disabled: true,
+          keywords: ['especialidades'],
+        },
+        {
+          label: 'Consultorios',
+          disabled: true,
+          keywords: ['consultorios'],
+        },
+        {
+          label: 'Agendas',
+          disabled: true,
+          keywords: ['agendas', 'disponibilidad', 'horarios'],
+        },
+      ],
+    },
+    {
+      id: 'cuenta',
+      label: 'Mi cuenta',
+      items: [
+        {
+          label: 'Mi perfil',
+          to: '/perfil',
+          keywords: ['perfil', 'cuenta', 'datos', 'email'],
+        },
+      ],
+    },
   ],
   [ROLES.MEDICO]: [
-    { label: 'Inicio', to: '/medico' },
-    { label: 'Agenda', disabled: true },
-    { label: 'Atenciones', to: '/medico/atenciones', end: false },
-    { label: 'Historia clínica', disabled: true },
-    { label: 'Recetas', disabled: true },
+    {
+      id: 'inicio',
+      label: 'Inicio',
+      items: [
+        {
+          label: 'Panel médico',
+          to: '/medico',
+          keywords: ['inicio', 'home', 'panel', 'medico'],
+        },
+      ],
+    },
+    {
+      id: 'atencion',
+      label: 'Atención',
+      items: [
+        {
+          label: 'Atenciones',
+          to: '/medico/atenciones',
+          end: false,
+          keywords: ['atenciones', 'turnos', 'pacientes', 'atender'],
+        },
+        {
+          label: 'Agenda',
+          disabled: true,
+          keywords: ['agenda', 'turnos', 'horarios'],
+        },
+        {
+          label: 'Historia clínica',
+          disabled: true,
+          keywords: ['historia', 'clinica', 'evolucion'],
+        },
+        {
+          label: 'Recetas',
+          disabled: true,
+          keywords: ['recetas', 'medicamentos'],
+        },
+      ],
+    },
+    {
+      id: 'cuenta',
+      label: 'Mi cuenta',
+      items: [
+        {
+          label: 'Mi perfil',
+          to: '/perfil',
+          keywords: ['perfil', 'cuenta', 'datos', 'matricula'],
+        },
+      ],
+    },
   ],
   [ROLES.PACIENTE]: [
-    { label: 'Inicio', to: '/paciente' },
-    { label: 'Turnos', to: '/paciente/turnos' },
-    { label: 'Historial', to: '/paciente/historial' },
-    { label: 'Recetas', to: '/paciente/recetas' },
+    {
+      id: 'inicio',
+      label: 'Inicio',
+      items: [
+        {
+          label: 'Panel del paciente',
+          to: '/paciente',
+          keywords: ['inicio', 'home', 'panel', 'paciente'],
+        },
+      ],
+    },
+    {
+      id: 'turnos',
+      label: 'Mis turnos',
+      items: [
+        {
+          label: 'Turnos',
+          to: '/paciente/turnos',
+          keywords: ['turnos', 'reservas', 'citas', 'consultar'],
+        },
+        {
+          label: 'Solicitar turno',
+          to: '/paciente/turnos/nuevo',
+          keywords: ['reservar', 'nuevo', 'turno', 'solicitar'],
+        },
+      ],
+    },
+    {
+      id: 'salud',
+      label: 'Mi salud',
+      items: [
+        {
+          label: 'Historial',
+          to: '/paciente/historial',
+          keywords: ['historial', 'historia', 'clinica', 'atenciones'],
+        },
+        {
+          label: 'Recetas',
+          to: '/paciente/recetas',
+          keywords: ['recetas', 'medicamentos'],
+        },
+      ],
+    },
+    {
+      id: 'cuenta',
+      label: 'Mi cuenta',
+      items: [
+        {
+          label: 'Mi perfil',
+          to: '/perfil',
+          keywords: ['perfil', 'cuenta', 'datos', 'obra social'],
+        },
+      ],
+    },
   ],
 }
 
-export const FUTURE_ITEM_LABEL = 'Próximamente'
+const ACCESOS_RAPIDOS = {
+  [ROLES.ADMINISTRADOR]: [
+    {
+      label: 'Usuarios',
+      to: '/admin/usuarios',
+      end: false,
+      keywords: ['usuarios'],
+    },
+    {
+      label: 'Nuevo usuario',
+      to: '/admin/usuarios/nuevo',
+      keywords: ['nuevo', 'usuario', 'alta'],
+    },
+  ],
+  [ROLES.MEDICO]: [
+    {
+      label: 'Atenciones',
+      to: '/medico/atenciones',
+      end: false,
+      keywords: ['atenciones'],
+    },
+    {
+      label: 'Mi perfil',
+      to: '/perfil',
+      keywords: ['perfil'],
+    },
+  ],
+  [ROLES.PACIENTE]: [
+    {
+      label: 'Turnos',
+      to: '/paciente/turnos',
+      keywords: ['turnos'],
+    },
+    {
+      label: 'Historial',
+      to: '/paciente/historial',
+      keywords: ['historial'],
+    },
+    {
+      label: 'Recetas',
+      to: '/paciente/recetas',
+      keywords: ['recetas'],
+    },
+  ],
+}
 
-const PERFIL_ITEM = { label: 'Mi perfil', to: '/perfil' }
+export function getSeccionesNavegacion(rol) {
+  return SECCIONES_POR_ROL[rol] ?? []
+}
 
 export function getNavigationForRole(rol) {
-  return [...(NAV_ITEMS[rol] ?? []), PERFIL_ITEM]
+  return getSeccionesNavegacion(rol).flatMap((seccion) => seccion.items)
+}
+
+export function getAccesosRapidos(rol) {
+  return ACCESOS_RAPIDOS[rol] ?? []
+}
+
+export function esItemActivo(pathname, item) {
+  if (!item?.to) {
+    return false
+  }
+
+  if (item.end === false) {
+    return pathname === item.to || pathname.startsWith(`${item.to}/`)
+  }
+
+  return pathname === item.to
+}
+
+export function getIndiceBusqueda(rol) {
+  return getSeccionesNavegacion(rol).flatMap((seccion) =>
+    seccion.items
+      .filter((item) => item.to && !item.disabled)
+      .map((item) => ({
+        label: item.label,
+        section: seccion.label,
+        to: item.to,
+        keywords: item.keywords ?? [],
+      })),
+  )
 }
