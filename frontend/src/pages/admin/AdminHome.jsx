@@ -1,65 +1,31 @@
-import { Link } from 'react-router'
-import Alert from '../../components/ui/Alert.jsx'
-import { useAuth } from '../../context/AuthContext.js'
-
-const MODULES = [
-  {
-    title: 'Usuarios',
-    description:
-      'Listado por rol y estado, alta de administradores/médicos, edición y activación.',
-    to: '/admin/usuarios',
-  },
-  {
-    title: 'Médicos',
-    description:
-      'Datos de los profesionales, matrícula y contacto, vinculados a su cuenta.',
-  },
-  {
-    title: 'Especialidades y consultorios',
-    description:
-      'Catálogos necesarios para organizar la oferta médica del hospital.',
-  },
-  {
-    title: 'Agendas',
-    description:
-      'Disponibilidad horaria de cada médico para la futura reserva de turnos.',
-  },
-]
+import HospitalInfo from '../../components/home/HospitalInfo.jsx'
+import HomeHero from '../../components/home/HomeHero.jsx'
+import QuickAccessGrid from '../../components/home/QuickAccessGrid.jsx'
+import {
+  ACCIONES_POR_ROL,
+  HERO_POR_ROL,
+} from '../../components/home/homeContent.js'
+import { ROLES, useAuth } from '../../context/AuthContext.js'
 
 export default function AdminHome() {
   const { usuario, rol } = useAuth()
+  const hero = HERO_POR_ROL[rol] ?? HERO_POR_ROL[ROLES.ADMINISTRADOR]
+  const acciones =
+    ACCIONES_POR_ROL[rol] ?? ACCIONES_POR_ROL[ROLES.ADMINISTRADOR]
+  const nombre = usuario?.nombreCompleto || usuario?.email || 'administrador'
 
   return (
     <section className="page">
-      <header className="page-header">
-        <p className="page-eyebrow">Panel de administración</p>
-        <h1>Hola, {usuario?.email || 'administrador'}</h1>
-        <p className="page-subtitle">
-          Sesión iniciada como {rol}. Desde acá se gestionará la operación
-          administrativa del hospital.
-        </p>
-      </header>
+      <HomeHero
+        eyebrow={hero.eyebrow}
+        nombre={nombre}
+        subtitle={hero.subtitle}
+        cta={hero.cta}
+        secondary={hero.secondary}
+      />
 
-      <Alert variant="info" title="Gestión de usuarios disponible">
-        El módulo de Usuarios ya está operativo. Médicos, especialidades,
-        consultorios y agendas se incorporarán en próximas tareas.
-      </Alert>
-
-      <div className="page-grid">
-        {MODULES.map((modulo) => (
-          <article className="page-card" key={modulo.title}>
-            <h2>{modulo.title}</h2>
-            <p>{modulo.description}</p>
-            {modulo.to ? (
-              <Link className="page-card-link" to={modulo.to}>
-                Gestionar usuarios
-              </Link>
-            ) : (
-              <span className="page-card-tag">Próximamente</span>
-            )}
-          </article>
-        ))}
-      </div>
+      <QuickAccessGrid acciones={acciones} />
+      <HospitalInfo />
     </section>
   )
 }

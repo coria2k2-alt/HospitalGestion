@@ -11,6 +11,7 @@ import './styles/header.css'
 import './styles/admin.css'
 import './styles/perfil.css'
 import './styles/atenciones.css'
+import './styles/home.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

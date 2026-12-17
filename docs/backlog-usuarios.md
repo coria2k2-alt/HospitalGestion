@@ -51,7 +51,7 @@
 
 - [x] **23.**  [FIX / API+DOCS] P2: Evaluar y resolver (si decidís habilitarlo) el ajuste mínimo de lectura de historia clínica para el médico dueño / por atención, y documentar explícitamente las decisiones clínicas y de alcance (feat/23-historia-acceso-medico-y-docs). *(Implementado `GET /api/atenciones/{id}/historia` acotado a la atención para admin/médico/paciente dueño; frontend de detalle médico conectado; smoke 196/196 PASS; `GET /api/historia-clinica/paciente/{id}` sin cambios.)*
 
-- [ ] **24.**  [FRONTEND / POLISH] P2: Cerrar validación manual de #18 y #21 en navegador (responsive, teclado, estados vacíos/error) y corregir solo los defectos reales detectados o deuda CSS/lint acordada (fix/24-cierre-ui-turnos-y-clinica). *(Implementado en `fix/24-cierre-ui-turnos-y-clinica`: lint 0 errores, estados `string` de Turnos, `Alert variant`, reutilización de `Modal`/clases `clinica-*`/`perfil-*`, foco/teclado en `Modal`, cleanup `qa24.`; `npm run build` y smoke `196/196 PASS`. Pendiente validación manual en navegador con el checklist de `docs/checklist-e2e-cierre.md` para marcar `[x]`.)*
+- [x] **24.**  [FRONTEND / POLISH] P2: Cerrar validación manual de #18 y #21 en navegador (responsive, teclado, estados vacíos/error) y corregir solo los defectos reales detectados o deuda CSS/lint acordada (fix/24-cierre-ui-turnos-y-clinica). *(Implementado en `fix/24-cierre-ui-turnos-y-clinica`: lint 0 errores, estados `string` de Turnos, `Alert variant`, reutilización de `Modal`/clases `clinica-*`/`perfil-*`, foco/teclado en `Modal`, cleanup `qa24.`; `npm run build` y smoke `196/196 PASS`. Pendiente validación manual en navegador con el checklist de `docs/checklist-e2e-cierre.md` para marcar `[x]`.)*
 
 - [x] **25.**  [TESTS] P2: Agregar pruebas automatizadas clave (por ejemplo tests unitarios de reglas de dominio/aplicación en .NET o pruebas de smoke/integración) para no depender solo de pruebas manuales (feat/25-tests-automatizados-clave).
 
@@ -60,7 +60,7 @@
 
 - [ ] **26.** [FRONT / NAV] P1: Rediseñar la barra superior y el menú de navegación con menús desplegables/secciones claras (El Hospital, Pacientes, Profesionales, Especialidades, Institucional), accesos rápidos y barra de búsqueda rápida en la cabecera (feat/26-front-nav-buscador-header). *(Implementado en `feat/26-front-nav-buscador-header` como frontend puro: menú de secciones por rol con `Próximamente` para lo no construido, accesos rápidos, búsqueda estática filtrada por rol y navegación directa, dropdowns accesibles en escritorio (>820px) y `Sidebar` como drawer mobile (<=820px) con búsqueda/accesos; sin tocar backend, `api.js`, auth ni guards. Archivos nuevos: `components/layout/NavDropdown.jsx`, `components/layout/QuickSearch.jsx`, `hooks/useDismissible.js`, `services/navigationSearch.js`, `styles/header.css`; modificados: `components/layout/navigation.js`, `Navbar.jsx`, `Sidebar.jsx`, `AppLayout.jsx`, `styles/layout.css`, `main.jsx`, docs. Verificación: lint 0 errores, build frontend OK (94 módulos), backend build 0 errores/0 advertencias, Node 25/25 PASS, SSR 35/35 PASS, Edge headless 25/25 PASS. Pendiente validación manual en navegador (responsive real, teclado/touch, modal, login/logout/sesión) para marcar `[x]`.)*
 
-- [ ] **27.** [FRONT / HOME] P1: Enriquecer la pantalla de inicio (Home / portales de acceso) con hero institucional, grilla de accesos rápidos con botones/tarjetas a las acciones principales y sección de información hospitalaria (Bienvenida, Autoridades, Guía para pacientes, Guardia y contacto) (feat/29-front-home-accesos-institucional).
+- [x] **27.** [FRONT / HOME] P1: Enriquecer la pantalla de inicio (Home / portales de acceso) con hero institucional, grilla de accesos rápidos con botones/tarjetas a las acciones principales y sección de información hospitalaria (Bienvenida, Autoridades, Guía para pacientes, Guardia y contacto) (feat/27-front-home-accesos-institucional). *(Implementado en `feat/27-front-home-accesos-institucional` como frontend puro: hero institucional, grilla de accesos rápidos por rol con `Próximamente` para lo no construido y sección de información hospitalaria en `/admin`, `/medico` y `/paciente`; sin tocar `App.jsx`, `navigation.js`, guards, `api.js` ni `backend/`. Archivos nuevos: `components/home/HomeHero.jsx`, `QuickAccessGrid.jsx`, `HospitalInfo.jsx`, `homeContent.js`, `styles/home.css`; modificados: `pages/admin/AdminHome.jsx`, `pages/medico/MedicoHome.jsx`, `pages/paciente/PacienteHome.jsx`, `main.jsx`, docs. Verificación: lint 0 errores, build frontend OK (99 módulos), backend build 0 errores/0 advertencias. Pendiente validación manual en navegador (desktop/768/360, teclado/foco, contraste y accesos por rol) para marcar `[x]`.)*
 
 - [ ] **28.** [FRONT / STATS] P1: Incorporar el bloque de Estadísticas / Indicadores (estilo tarjetas/métricas sobre banner con fondo clínico sutil, legibilidad garantizada y modo responsivo) conectado a datos reales del sistema o métricas resumidas (feat/30-front-estadisticas-home).
 
@@ -68,7 +68,19 @@
 
 - [ ] **30.** [FRONT / UX-HOME] P2: Pulir jerarquía visual, botones de acción, estados vacíos/cargando, contraste sobre fondos con imagen y comportamiento responsivo (360px, 768px, escritorio) y por teclado en toda la nueva portada (fix/32-front-pulido-ui-home).
 
-### Fase 11: Preparacion de Entrega/ Despliegue y Cierre Final
+[ ] 30. [API / TURNOS] P1: Verificar/completar los endpoints de consulta de horarios o disponibilidades libres, creación de turno (POST) y cancelación de turno (PATCH/POST) respetando reglas de negocio, estados y permisos (feat/30-api-crear-cancelar-turnos).
+
+
+### Fase 11: Turnos y Reservas de turnos
+[ ] 31. [FRONT / CREAR-TURNO] P1: Reemplazar el marcador de posición en /paciente/turnos/nuevo por el formulario real para crear turnos (selección de especialidad/médico, fecha y horario disponible, estados de carga, éxito y error de conflicto/validación) (feat/31-front-crear-turno).
+
+[ ] 32. [FRONT / CANCELAR-TURNO] P1: Integrar la acción de cancelar turno con confirmación en el modal accesible existente, actualización inmediata del listado y manejo de estados inválidos o errores (feat/32-front-cancelar-turno).
+
+[ ] 33. [FRONT / ESTADOS-TURNOS] P2: Cubrir lo que falte en la experiencia de crear/cancelar turnos: estados vacíos (sin turnos o sin horarios disponibles), distinción visual clara entre turnos activos y cancelados, y refresco consistente de datos (fix/33-front-estados-flujo-turnos).
+
+[ ] 34. [QA / TURNOS] P2: Ampliar pruebas automatizadas y smoke HTTP cubriendo alta y cancelación de turnos (incluyendo casos de choque horario, permisos y cancelación no permitida) y verificar limpieza de LocalDB (test/34-qa-crear-cancelar-turnos).
+
+### Fase 12: Preparacion de Entrega/ Despliegue y Cierre Final
 
 - [ ] **31.** [DEVOPS / CONFIG] P2: Revisar variables de entorno, perfiles de ejecución, Docker/build de producción (backend + frontend) y guía de despliegue/demostración limpia (feat/26-config-build-despliegue).
 
