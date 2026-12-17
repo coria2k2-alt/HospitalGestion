@@ -53,9 +53,9 @@
 
 - [ ] **24.**  [FRONTEND / POLISH] P2: Cerrar validación manual de #18 y #21 en navegador (responsive, teclado, estados vacíos/error) y corregir solo los defectos reales detectados o deuda CSS/lint acordada (fix/24-cierre-ui-turnos-y-clinica). *(Implementado en `fix/24-cierre-ui-turnos-y-clinica`: lint 0 errores, estados `string` de Turnos, `Alert variant`, reutilización de `Modal`/clases `clinica-*`/`perfil-*`, foco/teclado en `Modal`, cleanup `qa24.`; `npm run build` y smoke `196/196 PASS`. Pendiente validación manual en navegador con el checklist de `docs/checklist-e2e-cierre.md` para marcar `[x]`.)*
 
-- [ ] **25.**  [TESTS] P2: Agregar pruebas automatizadas clave (por ejemplo tests unitarios de reglas de dominio/aplicación en .NET o pruebas de smoke/integración) para no depender solo de pruebas manuales (feat/25-tests-automatizados-clave).
+- [x] **25.**  [TESTS] P2: Agregar pruebas automatizadas clave (por ejemplo tests unitarios de reglas de dominio/aplicación en .NET o pruebas de smoke/integración) para no depender solo de pruebas manuales (feat/25-tests-automatizados-clave). *(Implementado `backend/tests/HospitalGestion.Tests` con xUnit y fakes manuales: Domain + Application 001/002/003, 147/147 PASS; build 0 errores/0 advertencias; sin cambios funcionales ni de LocalDB.)*
 
-**Próximo paso:** #24 (validación manual pendiente en navegador según checklist) y #25 — agregar tests automatizados clave.
+**Próximo paso:** #24 (validación manual pendiente en navegador según checklist) y luego #26/#27 (configuración/despliegue y cierre final).
 
 Fase 10: Preparación de Entrega / Despliegue y Cierre Final
 ### Fase 19: Preparacion de Entrega/ Despliegue y Cierre Final

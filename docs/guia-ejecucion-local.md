@@ -259,6 +259,25 @@ Backend:
 dotnet build backend/HospitalGestion.sln -v q
 ```
 
+### 8.1 Pruebas unitarias (.NET)
+
+El proyecto `backend/tests/HospitalGestion.Tests` contiene tests xUnit de reglas de `Domain` y servicios de `Application` (`001`, `002` y `003`) con fakes en memoria; no requieren LocalDB, API levantada ni secretos.
+
+```powershell
+dotnet test backend/HospitalGestion.sln -v q
+```
+
+Filtros útiles por área:
+
+```powershell
+dotnet test backend/HospitalGestion.sln --filter "FullyQualifiedName~HospitalGestion.Tests.Domain"
+dotnet test backend/HospitalGestion.sln --filter "FullyQualifiedName~AuthServiceTests|FullyQualifiedName~UsuarioServiceTests"
+dotnet test backend/HospitalGestion.sln --filter "FullyQualifiedName~DisponibilidadHorariaServiceTests|FullyQualifiedName~TurnoServiceTests"
+dotnet test backend/HospitalGestion.sln --filter "FullyQualifiedName~AtencionMedicaServiceTests|FullyQualifiedName~RecetaMedicaServiceTests"
+```
+
+Resultado esperado: **147/147 PASS**. Los tests unitarios no tocan la base de datos; la integración real se sigue validando con el smoke HTTP de la sección 9.
+
 Frontend:
 
 ```powershell
