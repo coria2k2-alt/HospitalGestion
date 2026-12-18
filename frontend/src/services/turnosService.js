@@ -1,6 +1,7 @@
 import { api } from './api.js'
 
 export const MOTIVO_CONSULTA_MAX = 500
+export const MOTIVO_CANCELACION_MAX = 500
 
 export function getFechaLocalHoy() {
   const hoy = new Date()

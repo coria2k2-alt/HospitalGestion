@@ -5,10 +5,11 @@ import LoadingState from '../../components/ui/LoadingState.jsx'
 import EstadoTurnoBadge from '../../components/turnos/EstadoTurnoBadge.jsx'
 import CancelarTurnoModal from '../../components/turnos/CancelarTurnoModal.jsx'
 import ReprogramarTurnoModal from '../../components/turnos/ReprogramarTurnoModal.jsx'
+import { puedeCancelarTurno } from '../../components/turnos/cancelacionTurno.js'
+import { useCancelarTurno } from '../../hooks/useCancelarTurno.js'
 import { usePerfil } from '../../hooks/usePerfil.js'
 import {
   obtenerTurnosPorPaciente,
-  cancelarTurno,
   reprogramarTurno,
   formatFechaHoraLocal,
   ESTADO_TURNO,
@@ -33,7 +34,6 @@ export function PacienteTurnos() {
   const [recarga, setRecarga] = useState(0)
   const [mensajeExito, setMensajeExito] = useState(null)
 
-  const [turnoACancelar, setTurnoACancelar] = useState(null)
   const [turnoAReprogramar, setTurnoAReprogramar] = useState(null)
   const [accionCargando, setAccionCargando] = useState(false)
   const [modalError, setModalError] = useState(null)
@@ -105,16 +105,24 @@ export function PacienteTurnos() {
     setRecarga((actual) => actual + 1)
   }
 
-  const abrirCancelar = (turno) => {
-    setMensajeExito(null)
-    setModalError(null)
-    setTurnoACancelar(turno)
-  }
+  const {
+    turno: turnoACancelar,
+    cargando: cancelando,
+    error: errorCancelacion,
+    abrir: abrirCancelar,
+    cerrar: cerrarCancelar,
+    confirmar: confirmarCancelacion,
+  } = useCancelarTurno({
+    onCancelado: (actualizado) => {
+      actualizarTurno(actualizado)
+      setMensajeExito('El turno ha sido cancelado con éxito.')
+    },
+    onRecargar: () => setRecarga((actual) => actual + 1),
+  })
 
-  const cerrarCancelar = () => {
-    setTurnoACancelar(null)
-    setModalError(null)
+  const handleAbrirCancelar = (turno) => {
     setMensajeExito(null)
+    abrirCancelar(turno)
   }
 
   const abrirReprogramar = (turno) => {
@@ -127,24 +135,6 @@ export function PacienteTurnos() {
     setTurnoAReprogramar(null)
     setModalError(null)
     setMensajeExito(null)
-  }
-
-  const handleCancelarConfirm = async (motivo) => {
-    if (!turnoACancelar) return
-
-    try {
-      setAccionCargando(true)
-      setModalError(null)
-      setMensajeExito(null)
-      const actualizado = await cancelarTurno(turnoACancelar.id, { motivo })
-      actualizarTurno(actualizado)
-      setMensajeExito('El turno ha sido cancelado con éxito.')
-      setTurnoACancelar(null)
-    } catch (err) {
-      setModalError(err?.message || 'Error al cancelar el turno.')
-    } finally {
-      setAccionCargando(false)
-    }
   }
 
   const handleReprogramarConfirm = async (nuevaFechaHoraInicio) => {
@@ -276,6 +266,7 @@ export function PacienteTurnos() {
                 const esActivo =
                   estado === ESTADO_TURNO.RESERVADO ||
                   estado === ESTADO_TURNO.CONFIRMADO
+                const puedeCancelar = puedeCancelarTurno(turno)
 
                 return (
                   <tr key={turno.id}>
@@ -300,13 +291,15 @@ export function PacienteTurnos() {
                           >
                             Reprogramar
                           </button>
-                          <button
-                            type="button"
-                            className="perfil-button clinica-button--danger clinica-button--small"
-                            onClick={() => abrirCancelar(turno)}
-                          >
-                            Cancelar
-                          </button>
+                          {puedeCancelar && (
+                            <button
+                              type="button"
+                              className="perfil-button clinica-button--danger clinica-button--small"
+                              onClick={() => handleAbrirCancelar(turno)}
+                            >
+                              Cancelar
+                            </button>
+                          )}
                         </div>
                       ) : (
                         <span className="clinica-muted clinica-small">
@@ -327,9 +320,10 @@ export function PacienteTurnos() {
           turno={turnoACancelar}
           isOpen
           onClose={cerrarCancelar}
-          onConfirm={handleCancelarConfirm}
-          cargando={accionCargando}
-          error={modalError}
+          onConfirm={confirmarCancelacion}
+          cargando={cancelando}
+          error={errorCancelacion?.mensaje ?? null}
+          errorVariant={errorCancelacion?.status === 409 ? 'warning' : 'error'}
         />
       )}
 

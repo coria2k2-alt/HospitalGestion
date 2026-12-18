@@ -1,4 +1,5 @@
 import TurnoEstadoBadge from './TurnoEstadoBadge.jsx'
+import { puedeCancelarTurno } from '../turnos/cancelacionTurno.js'
 import {
   ESTADO_TURNO,
   getEstadoTurnoNombre,
@@ -10,6 +11,7 @@ export default function TurnosMedicoTabla({
   atencionesPorTurno,
   onConfirmar,
   onAtender,
+  onCancelar,
   onRegistrarAtencion,
   onVerAtencion,
   procesandoId,
@@ -81,6 +83,17 @@ export default function TurnosMedicoTabla({
                         disabled={procesando}
                       >
                         {procesando ? 'Actualizando...' : 'Marcar atendido'}
+                      </button>
+                    )}
+
+                    {!atencion && puedeCancelarTurno(turno) && onCancelar && (
+                      <button
+                        type="button"
+                        className="perfil-button clinica-button--danger clinica-button--small"
+                        onClick={() => onCancelar(turno)}
+                        disabled={procesando}
+                      >
+                        Cancelar
                       </button>
                     )}
 

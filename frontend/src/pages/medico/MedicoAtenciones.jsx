@@ -3,8 +3,10 @@ import { Link, useNavigate } from 'react-router'
 import AtencionesTabla from '../../components/atenciones/AtencionesTabla.jsx'
 import CrearAtencionModal from '../../components/atenciones/CrearAtencionModal.jsx'
 import TurnosMedicoTabla from '../../components/atenciones/TurnosMedicoTabla.jsx'
+import CancelarTurnoModal from '../../components/turnos/CancelarTurnoModal.jsx'
 import Alert from '../../components/ui/Alert.jsx'
 import LoadingState from '../../components/ui/LoadingState.jsx'
+import { useCancelarTurno } from '../../hooks/useCancelarTurno.js'
 import { usePerfil } from '../../hooks/usePerfil.js'
 import {
   ESTADO_TURNO,
@@ -108,6 +110,31 @@ export default function MedicoAtenciones() {
     } finally {
       setProcesandoId(null)
     }
+  }
+
+  const {
+    turno: turnoACancelar,
+    cargando: cancelando,
+    error: errorCancelacion,
+    abrir: abrirCancelar,
+    cerrar: cerrarCancelar,
+    confirmar: confirmarCancelacion,
+  } = useCancelarTurno({
+    onCancelado: (actualizado) => {
+      setTurnos((actuales) =>
+        actuales.map((turno) =>
+          turno.id === actualizado.id ? actualizado : turno,
+        ),
+      )
+      setExito('El turno fue cancelado con éxito.')
+    },
+    onRecargar: () => setRecarga((actual) => actual + 1),
+  })
+
+  const handleAbrirCancelar = (turno) => {
+    setAccionError('')
+    setExito('')
+    abrirCancelar(turno)
   }
 
   const handleConfirmar = (turno) => {
@@ -235,6 +262,7 @@ export default function MedicoAtenciones() {
               atencionesPorTurno={atencionesPorTurno}
               onConfirmar={handleConfirmar}
               onAtender={handleAtender}
+              onCancelar={handleAbrirCancelar}
               onRegistrarAtencion={handleRegistrarAtencion}
               onVerAtencion={handleVerAtencion}
               procesandoId={procesandoId}
@@ -264,6 +292,19 @@ export default function MedicoAtenciones() {
           onConfirm={handleCrearAtencion}
           cargando={creandoAtencion}
           error={modalError}
+        />
+      )}
+
+      {turnoACancelar && (
+        <CancelarTurnoModal
+          turno={turnoACancelar}
+          isOpen
+          mostrarPaciente
+          onClose={cerrarCancelar}
+          onConfirm={confirmarCancelacion}
+          cargando={cancelando}
+          error={errorCancelacion?.mensaje ?? null}
+          errorVariant={errorCancelacion?.status === 409 ? 'warning' : 'error'}
         />
       )}
     </section>
