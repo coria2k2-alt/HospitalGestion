@@ -73,7 +73,9 @@
 }
 
 .clinica-badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 0.72rem;
@@ -81,6 +83,14 @@
   letter-spacing: 0.03em;
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+.clinica-badge-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  background: currentColor;
+  border-radius: 50%;
 }
 
 .clinica-badge--encurso {
@@ -118,10 +128,14 @@
   background: rgba(6, 118, 71, 0.1);
 }
 
-.clinica-badge--turno-cancelado,
-.clinica-badge--turno-ausente {
+.clinica-badge--turno-cancelado {
   color: var(--color-danger);
   background: rgba(180, 35, 24, 0.1);
+}
+
+.clinica-badge--turno-ausente {
+  color: #475569;
+  background: rgba(71, 85, 105, 0.12);
 }
 
 .clinica-table-wrapper {
@@ -136,6 +150,18 @@
   width: 100%;
   min-width: 760px;
   border-collapse: collapse;
+}
+
+.clinica-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .clinica-table th,
@@ -163,6 +189,22 @@
   background: rgba(15, 118, 110, 0.04);
 }
 
+.clinica-table tbody tr.turno-row--activo td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.clinica-table tbody tr.turno-row--finalizado {
+  background: rgba(91, 103, 120, 0.035);
+}
+
+.clinica-table tbody tr.turno-row--finalizado td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-text-muted);
+}
+
+.clinica-table tbody tr.turno-row--finalizado:hover {
+  background: rgba(15, 118, 110, 0.06);
+}
+
 .clinica-cell-text {
   min-width: 220px;
   max-width: 360px;
@@ -183,6 +225,31 @@
   background: var(--color-surface);
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
+}
+
+.empty-state {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+}
+
+.empty-state-title {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.empty-state-description {
+  max-width: 60ch;
+  margin: 0;
+}
+
+.empty-state-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  flex-wrap: wrap;
 }
 
 .clinica-timeline {

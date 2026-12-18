@@ -1,10 +1,12 @@
-import TurnoEstadoBadge from './TurnoEstadoBadge.jsx'
+import EstadoTurnoBadge from '../turnos/EstadoTurnoBadge.jsx'
+import EmptyState from '../ui/EmptyState.jsx'
 import { puedeCancelarTurno } from '../turnos/cancelacionTurno.js'
 import {
   ESTADO_TURNO,
-  getEstadoTurnoNombre,
-} from '../../services/atencionesService.js'
-import { formatFechaHoraLocal } from '../../services/turnosService.js'
+  getEstadoTurnoInfo,
+  normalizarEstadoTurno,
+  formatFechaHoraLocal,
+} from '../../services/turnosService.js'
 
 export default function TurnosMedicoTabla({
   turnos,
@@ -14,43 +16,69 @@ export default function TurnosMedicoTabla({
   onCancelar,
   onRegistrarAtencion,
   onVerAtencion,
+  onActualizar,
+  actualizando = false,
   procesandoId,
 }) {
   if (turnos.length === 0) {
     return (
-      <div className="clinica-empty">
-        <p>No tenés turnos registrados en tu agenda.</p>
-      </div>
+      <EmptyState
+        titulo="No hay turnos en tu agenda"
+        descripcion="Cuando un paciente reserve un turno, va a aparecer acá para confirmarlo, cancelarlo o registrar la atención."
+        accion={
+          onActualizar ? (
+            <button
+              type="button"
+              className="perfil-button"
+              onClick={onActualizar}
+              disabled={actualizando}
+            >
+              {actualizando ? 'Actualizando...' : 'Actualizar agenda'}
+            </button>
+          ) : null
+        }
+      />
     )
   }
 
   return (
-    <div className="clinica-table-wrapper">
+    <div
+      className="clinica-table-wrapper"
+      aria-busy={actualizando}
+    >
       <table className="clinica-table">
+        <caption className="clinica-sr-only">
+          Turnos de la agenda médica
+        </caption>
         <thead>
           <tr>
-            <th>Fecha y hora</th>
-            <th>Paciente</th>
-            <th>Especialidad</th>
-            <th>Estado</th>
-            <th>Acciones</th>
+            <th scope="col">Fecha y hora</th>
+            <th scope="col">Paciente</th>
+            <th scope="col">Especialidad</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Acciones</th>
           </tr>
         </thead>
         <tbody>
           {turnos.map((turno) => {
-            const estado = getEstadoTurnoNombre(turno.estado)
+            const info = getEstadoTurnoInfo(turno.estado)
+            const estado = normalizarEstadoTurno(turno.estado)
             const atencion = atencionesPorTurno.get(turno.id)
             const procesando = procesandoId === turno.id
 
             return (
-              <tr key={turno.id}>
+              <tr
+                key={turno.id}
+                className={`turno-row ${info.esActivo ? 'turno-row--activo' : 'turno-row--finalizado'}`}
+                data-estado={info.nombre}
+              >
                 <td>
                   <strong>{formatFechaHoraLocal(turno.fechaHoraInicio)}</strong>
                 </td>
                 <td>{turno.pacienteNombreCompleto}</td>
                 <td>{turno.especialidadNombre}</td>
                 <td>
-                  <TurnoEstadoBadge estado={turno.estado} />
+                  <EstadoTurnoBadge estado={turno.estado} />
                 </td>
                 <td>
                   <div className="clinica-actions">
@@ -69,7 +97,7 @@ export default function TurnosMedicoTabla({
                         type="button"
                         className="perfil-button perfil-button--ghost clinica-button--small"
                         onClick={() => onConfirmar(turno)}
-                        disabled={procesando}
+                        disabled={procesando || actualizando}
                       >
                         {procesando ? 'Confirmando...' : 'Confirmar'}
                       </button>
@@ -80,7 +108,7 @@ export default function TurnosMedicoTabla({
                         type="button"
                         className="perfil-button perfil-button--ghost clinica-button--small"
                         onClick={() => onAtender(turno)}
-                        disabled={procesando}
+                        disabled={procesando || actualizando}
                       >
                         {procesando ? 'Actualizando...' : 'Marcar atendido'}
                       </button>
@@ -91,7 +119,7 @@ export default function TurnosMedicoTabla({
                         type="button"
                         className="perfil-button clinica-button--danger clinica-button--small"
                         onClick={() => onCancelar(turno)}
-                        disabled={procesando}
+                        disabled={procesando || actualizando}
                       >
                         Cancelar
                       </button>
@@ -102,6 +130,7 @@ export default function TurnosMedicoTabla({
                         type="button"
                         className="perfil-button perfil-button--primary clinica-button--small"
                         onClick={() => onRegistrarAtencion(turno)}
+                        disabled={actualizando}
                       >
                         Registrar atención
                       </button>
@@ -112,7 +141,7 @@ export default function TurnosMedicoTabla({
                       estado !== ESTADO_TURNO.CONFIRMADO &&
                       estado !== ESTADO_TURNO.ATENDIDO && (
                         <span className="clinica-muted clinica-small">
-                          Sin acciones
+                          Turno finalizado
                         </span>
                       )}
                   </div>

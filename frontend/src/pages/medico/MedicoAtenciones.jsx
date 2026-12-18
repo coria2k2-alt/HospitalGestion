@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import AtencionesTabla from '../../components/atenciones/AtencionesTabla.jsx'
 import CrearAtencionModal from '../../components/atenciones/CrearAtencionModal.jsx'
@@ -8,6 +8,7 @@ import Alert from '../../components/ui/Alert.jsx'
 import LoadingState from '../../components/ui/LoadingState.jsx'
 import { useCancelarTurno } from '../../hooks/useCancelarTurno.js'
 import { usePerfil } from '../../hooks/usePerfil.js'
+import { useRefrescoManual } from '../../hooks/useRefrescoManual.js'
 import {
   ESTADO_TURNO,
   crearAtencion,
@@ -15,6 +16,7 @@ import {
 } from '../../services/atencionesService.js'
 import {
   cambiarEstadoTurno,
+  formatHoraLocal,
   obtenerTurnosPorMedico,
 } from '../../services/turnosService.js'
 
@@ -26,13 +28,22 @@ export default function MedicoAtenciones() {
   const [atenciones, setAtenciones] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
+  const [errorRefresco, setErrorRefresco] = useState('')
   const [accionError, setAccionError] = useState('')
   const [exito, setExito] = useState('')
-  const [recarga, setRecarga] = useState(0)
   const [procesandoId, setProcesandoId] = useState(null)
   const [turnoSeleccionado, setTurnoSeleccionado] = useState(null)
   const [creandoAtencion, setCreandoAtencion] = useState(false)
   const [modalError, setModalError] = useState('')
+  const haCargadoRef = useRef(false)
+
+  const {
+    recarga,
+    actualizando,
+    ultimaActualizacion,
+    solicitar: solicitarRefresco,
+    finalizar: finalizarRefresco,
+  } = useRefrescoManual()
 
   const atencionesPorTurno = useMemo(() => {
     return atenciones.reduce((mapa, atencion) => {
@@ -47,38 +58,56 @@ export default function MedicoAtenciones() {
     }
 
     const controller = new AbortController()
+    const medicoId = perfil.medicoId
 
     async function cargarAgenda() {
-      setCargando(true)
-      setError('')
+      if (!haCargadoRef.current) {
+        setCargando(true)
+      }
 
       try {
         const [turnosData, atencionesData] = await Promise.all([
-          obtenerTurnosPorMedico(perfil.medicoId, {
+          obtenerTurnosPorMedico(medicoId, {
             signal: controller.signal,
           }),
-          listarAtencionesPorMedico(perfil.medicoId, {
+          listarAtencionesPorMedico(medicoId, {
             signal: controller.signal,
           }),
         ])
 
-        if (!controller.signal.aborted) {
-          setTurnos(Array.isArray(turnosData) ? turnosData : [])
-          setAtenciones(Array.isArray(atencionesData) ? atencionesData : [])
-        }
-      } catch (requestError) {
-        if (requestError?.name === 'AbortError') {
+        if (controller.signal.aborted) {
           return
         }
 
-        if (!controller.signal.aborted) {
+        setTurnos(Array.isArray(turnosData) ? turnosData : [])
+        setAtenciones(Array.isArray(atencionesData) ? atencionesData : [])
+        setError('')
+        setErrorRefresco('')
+        haCargadoRef.current = true
+        finalizarRefresco(true)
+      } catch (requestError) {
+        if (
+          requestError?.name === 'AbortError' ||
+          controller.signal.aborted
+        ) {
+          return
+        }
+
+        if (!haCargadoRef.current) {
           setTurnos([])
           setAtenciones([])
           setError(
             requestError?.message ||
               'No se pudieron cargar tus turnos y atenciones.',
           )
+        } else {
+          setErrorRefresco(
+            requestError?.message ||
+              'No se pudieron actualizar tus turnos y atenciones.',
+          )
         }
+
+        finalizarRefresco(false)
       } finally {
         if (!controller.signal.aborted) {
           setCargando(false)
@@ -91,17 +120,29 @@ export default function MedicoAtenciones() {
     return () => {
       controller.abort()
     }
-  }, [perfil?.medicoId, recarga])
+  }, [perfil?.medicoId, recarga, finalizarRefresco])
+
+  const handleActualizar = () => {
+    setError('')
+    setErrorRefresco('')
+
+    if (!haCargadoRef.current) {
+      setCargando(true)
+    }
+
+    solicitarRefresco()
+  }
 
   const actualizarEstado = async (turno, nuevoEstado, mensaje) => {
     setProcesandoId(turno.id)
     setAccionError('')
+    setErrorRefresco('')
     setExito('')
 
     try {
       await cambiarEstadoTurno(turno.id, { estado: nuevoEstado })
       setExito(mensaje)
-      setRecarga((actual) => actual + 1)
+      solicitarRefresco()
     } catch (requestError) {
       setAccionError(
         requestError?.message ||
@@ -128,7 +169,7 @@ export default function MedicoAtenciones() {
       )
       setExito('El turno fue cancelado con éxito.')
     },
-    onRecargar: () => setRecarga((actual) => actual + 1),
+    onRecargar: () => solicitarRefresco(),
   })
 
   const handleAbrirCancelar = (turno) => {
@@ -216,20 +257,57 @@ export default function MedicoAtenciones() {
 
   return (
     <section className="page">
-      <header className="page-header">
-        <p className="page-eyebrow">Panel médico</p>
-        <h1>Atenciones</h1>
-        <p className="page-subtitle">
-          Gestioná tus turnos y registrá la atención clínica de tus pacientes.
-        </p>
+      <header className="page-header page-header--row">
+        <div>
+          <p className="page-eyebrow">Panel médico</p>
+          <h1>Atenciones</h1>
+          <p className="page-subtitle">
+            Gestioná tus turnos y registrá la atención clínica de tus pacientes.
+          </p>
+        </div>
+        <div className="turnos-page-actions">
+          <button
+            type="button"
+            className="perfil-button"
+            onClick={handleActualizar}
+            disabled={actualizando}
+          >
+            {actualizando ? 'Actualizando...' : 'Actualizar'}
+          </button>
+        </div>
       </header>
 
       <Link className="perfil-link" to="/medico">
         Volver al inicio
       </Link>
 
+      <p
+        className="turnos-refresh-status"
+        role="status"
+        aria-live="polite"
+      >
+        {actualizando
+          ? 'Actualizando turnos y atenciones...'
+          : ultimaActualizacion
+            ? `Última actualización: ${formatHoraLocal(ultimaActualizacion.toISOString())}`
+            : ''}
+      </p>
+
       {exito && <Alert variant="success">{exito}</Alert>}
       {accionError && <Alert variant="error">{accionError}</Alert>}
+
+      {errorRefresco && !cargando && !error && (
+        <Alert variant="warning" title="No se pudieron actualizar los datos">
+          {errorRefresco}{' '}
+          <button
+            type="button"
+            className="perfil-link-button"
+            onClick={handleActualizar}
+          >
+            Reintentar
+          </button>
+        </Alert>
+      )}
 
       {cargando && <LoadingState mensaje="Cargando turnos y atenciones..." />}
 
@@ -239,7 +317,7 @@ export default function MedicoAtenciones() {
           <button
             type="button"
             className="perfil-link-button"
-            onClick={() => setRecarga((actual) => actual + 1)}
+            onClick={handleActualizar}
           >
             Reintentar
           </button>
@@ -248,7 +326,7 @@ export default function MedicoAtenciones() {
 
       {!cargando && !error && (
         <>
-          <section className="clinica-section">
+          <section className="clinica-section" aria-busy={actualizando}>
             <div className="clinica-section-header">
               <h2>Mis turnos</h2>
               <p className="clinica-muted">
@@ -265,11 +343,13 @@ export default function MedicoAtenciones() {
               onCancelar={handleAbrirCancelar}
               onRegistrarAtencion={handleRegistrarAtencion}
               onVerAtencion={handleVerAtencion}
+              onActualizar={handleActualizar}
+              actualizando={actualizando}
               procesandoId={procesandoId}
             />
           </section>
 
-          <section className="clinica-section">
+          <section className="clinica-section" aria-busy={actualizando}>
             <div className="clinica-section-header">
               <h2>Atenciones registradas</h2>
               <p className="clinica-muted">
