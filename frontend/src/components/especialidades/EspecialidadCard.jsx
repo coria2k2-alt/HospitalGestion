@@ -53,8 +53,8 @@ export default function EspecialidadCard({ especialidad, rol }) {
               Solicitar turno
             </Link>
             <p className="especialidades-note">
-              El formulario de reserva online se habilita próximamente; por
-              ahora podés consultar tus turnos existentes.
+              Reservá tu turno online eligiendo especialidad, médico, fecha y
+              horario disponible.
             </p>
           </>
         )}

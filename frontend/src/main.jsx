@@ -13,6 +13,7 @@ import './styles/perfil.css'
 import './styles/atenciones.css'
 import './styles/home.css'
 import './styles/especialidades.css'
+import './styles/turnos.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

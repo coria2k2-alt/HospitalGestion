@@ -1,0 +1,113 @@
+using HospitalGestion.Application.Exceptions;
+using HospitalGestion.Application.Services;
+using HospitalGestion.Domain.Entities;
+using HospitalGestion.Domain.Enums;
+using HospitalGestion.Tests.Application.Fakes;
+
+namespace HospitalGestion.Tests.Application;
+
+public class MedicoServiceTests
+{
+    private static MedicoService CrearServicio(
+        IEnumerable<Medico> medicos,
+        IEnumerable<DisponibilidadHoraria> disponibilidades,
+        params Especialidad[] especialidades)
+        => new(
+            new InMemoryMedicoRepository(medicos, disponibilidades),
+            new InMemoryEspecialidadRepository(especialidades));
+
+    private static DisponibilidadHoraria Disponibilidad(
+        int medicoId,
+        int especialidadId,
+        bool activa = true) => new()
+        {
+            MedicoId = medicoId,
+            EspecialidadId = especialidadId,
+            Dia = DiaSemana.Lunes,
+            HoraInicio = new TimeOnly(9, 0),
+            HoraFin = new TimeOnly(11, 0),
+            Activa = activa
+        };
+
+    [Fact]
+    public async Task ObtenerActivosPorEspecialidadAsync_DevuelveSoloActivosConDisponibilidadActiva()
+    {
+        var rolMedico = DatosPrueba.RolMedico();
+        var activo = DatosPrueba.Medico(1, 10, rolMedico, "MAT-001");
+        var inactivo = DatosPrueba.Medico(2, 11, rolMedico, "MAT-002");
+        inactivo.Usuario.Estado = EstadoUsuario.Inactivo;
+        var sinDisponibilidad = DatosPrueba.Medico(3, 12, rolMedico, "MAT-003");
+        var disponibleInactiva = DatosPrueba.Medico(4, 13, rolMedico, "MAT-004");
+        var otraEspecialidad = DatosPrueba.Medico(5, 14, rolMedico, "MAT-005");
+
+        var servicio = CrearServicio(
+            new[] { activo, inactivo, sinDisponibilidad, disponibleInactiva, otraEspecialidad },
+            new[]
+            {
+                Disponibilidad(1, 1),
+                Disponibilidad(2, 1),
+                Disponibilidad(4, 1, activa: false),
+                Disponibilidad(5, 2)
+            },
+            DatosPrueba.Especialidad(1, "Clínica Médica"),
+            DatosPrueba.Especialidad(2, "Cardiología"));
+
+        var resultado = await servicio.ObtenerActivosPorEspecialidadAsync(1);
+
+        var dto = Assert.Single(resultado);
+        Assert.Equal(1, dto.Id);
+        Assert.Equal("Dr Médico1", dto.NombreCompleto);
+        Assert.Equal("MAT-001", dto.Matricula);
+    }
+
+    [Fact]
+    public async Task ObtenerActivosPorEspecialidadAsync_SinMedicosDevuelveListaVacia()
+    {
+        var servicio = CrearServicio(
+            Array.Empty<Medico>(),
+            Array.Empty<DisponibilidadHoraria>(),
+            DatosPrueba.Especialidad(1));
+
+        var resultado = await servicio.ObtenerActivosPorEspecialidadAsync(1);
+
+        Assert.Empty(resultado);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    public async Task ObtenerActivosPorEspecialidadAsync_EspecialidadInvalida_LanzaValidation(int especialidadId)
+    {
+        var servicio = CrearServicio(
+            Array.Empty<Medico>(),
+            Array.Empty<DisponibilidadHoraria>(),
+            DatosPrueba.Especialidad(1));
+
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            servicio.ObtenerActivosPorEspecialidadAsync(especialidadId));
+    }
+
+    [Fact]
+    public async Task ObtenerActivosPorEspecialidadAsync_EspecialidadInexistente_LanzaNotFound()
+    {
+        var servicio = CrearServicio(
+            Array.Empty<Medico>(),
+            Array.Empty<DisponibilidadHoraria>(),
+            DatosPrueba.Especialidad(1));
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            servicio.ObtenerActivosPorEspecialidadAsync(99));
+    }
+
+    [Fact]
+    public async Task ObtenerActivosPorEspecialidadAsync_EspecialidadInactiva_LanzaValidation()
+    {
+        var servicio = CrearServicio(
+            Array.Empty<Medico>(),
+            Array.Empty<DisponibilidadHoraria>(),
+            DatosPrueba.Especialidad(1, "Inactiva", 30, activa: false));
+
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            servicio.ObtenerActivosPorEspecialidadAsync(1));
+    }
+}

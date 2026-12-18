@@ -1,5 +1,37 @@
 import { api } from './api.js'
 
+export const MOTIVO_CONSULTA_MAX = 500
+
+export function getFechaLocalHoy() {
+  const hoy = new Date()
+  const mes = String(hoy.getMonth() + 1).padStart(2, '0')
+  const dia = String(hoy.getDate()).padStart(2, '0')
+  return `${hoy.getFullYear()}-${mes}-${dia}`
+}
+
+export function normalizarTurnoDisponible(disponible) {
+  const medicoId = Number(disponible?.medicoId)
+  const especialidadId = Number(disponible?.especialidadId)
+  const fechaHoraInicio = String(disponible?.fechaHoraInicio ?? '').trim()
+
+  if (
+    !Number.isInteger(medicoId) ||
+    medicoId <= 0 ||
+    !Number.isInteger(especialidadId) ||
+    especialidadId <= 0 ||
+    !fechaHoraInicio
+  ) {
+    return null
+  }
+
+  return {
+    medicoId,
+    especialidadId,
+    fechaHoraInicio,
+    fechaHoraFin: String(disponible?.fechaHoraFin ?? '').trim(),
+  }
+}
+
 export const ESTADO_TURNO = {
   RESERVADO: 'Reservado',
   CONFIRMADO: 'Confirmado',

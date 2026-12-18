@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import Alert from '../../components/ui/Alert.jsx'
 import LoadingState from '../../components/ui/LoadingState.jsx'
 import EstadoTurnoBadge from '../../components/turnos/EstadoTurnoBadge.jsx'
@@ -16,6 +16,11 @@ import {
 } from '../../services/turnosService.js'
 
 export function PacienteTurnos() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [avisoTurnoCreado] = useState(
+    () => location.state?.turnoCreado ?? null,
+  )
   const {
     perfil,
     cargando: cargandoPerfil,
@@ -32,6 +37,12 @@ export function PacienteTurnos() {
   const [turnoAReprogramar, setTurnoAReprogramar] = useState(null)
   const [accionCargando, setAccionCargando] = useState(false)
   const [modalError, setModalError] = useState(null)
+
+  useEffect(() => {
+    if (location.state?.turnoCreado) {
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [location.state, location.pathname, navigate])
 
   useEffect(() => {
     if (!perfil?.pacienteId) {
@@ -212,6 +223,14 @@ export function PacienteTurnos() {
       <Link className="perfil-link" to="/paciente">
         Volver al inicio
       </Link>
+
+      {avisoTurnoCreado && (
+        <Alert variant="success" title="Turno reservado con éxito">
+          Reservaste un turno de {avisoTurnoCreado.especialidadNombre} con{' '}
+          {avisoTurnoCreado.medicoNombreCompleto} para el{' '}
+          {formatFechaHoraLocal(avisoTurnoCreado.fechaHoraInicio)}.
+        </Alert>
+      )}
 
       {mensajeExito && <Alert variant="success">{mensajeExito}</Alert>}
 

@@ -1,0 +1,157 @@
+.turnos-form {
+  gap: var(--space-4);
+}
+
+.turnos-patient-note {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.turnos-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.turnos-field-error {
+  color: var(--color-danger);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.turnos-hint {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.turnos-field-meta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.turnos-counter {
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.turnos-slots-fieldset {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.turnos-slots-fieldset legend {
+  padding: 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.turnos-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+
+.turnos-slot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.turnos-slot:hover {
+  border-color: var(--color-primary);
+  background: rgba(15, 118, 110, 0.04);
+}
+
+.turnos-slot.is-selected {
+  border-color: var(--color-primary);
+  background: rgba(15, 118, 110, 0.1);
+  box-shadow: var(--shadow-sm);
+}
+
+.turnos-slot input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.turnos-slot input:disabled {
+  cursor: not-allowed;
+}
+
+.turnos-slot-time {
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.turnos-empty {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  color: var(--color-text-muted);
+  text-align: center;
+  background: var(--color-bg);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.turnos-empty p:first-child {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.turnos-form .clinica-form-actions {
+  align-items: stretch;
+}
+
+.turnos-form .clinica-form-actions .perfil-button {
+  text-decoration: none;
+}
+
+@media (max-width: 820px) {
+  .turnos-slots-grid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .turnos-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .turnos-slots-fieldset {
+    padding: var(--space-3);
+  }
+
+  .turnos-slots-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .turnos-slot-time {
+    font-size: 0.82rem;
+  }
+}
