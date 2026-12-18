@@ -1,0 +1,209 @@
+.especialidades-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.especialidades-search-field {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.especialidades-search-field label {
+  display: block;
+  margin-bottom: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.especialidades-search-field input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.92rem;
+}
+
+.especialidades-search-field input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.18);
+}
+
+.especialidades-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.especialidades-count {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.especialidades-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-4);
+}
+
+.especialidades-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.especialidades-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.especialidades-card-header h3 {
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+.especialidades-duration {
+  padding: 2px 8px;
+  color: var(--color-primary-dark);
+  background: rgba(15, 118, 110, 0.1);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.especialidades-description {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.especialidades-team {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--color-bg);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.especialidades-team-title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.especialidades-team-fallback {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.especialidades-details {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+
+.especialidades-details summary {
+  color: var(--color-primary-dark);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.especialidades-details-body {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.especialidades-actions {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.especialidades-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.especialidades-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.especialidades-button--primary {
+  color: #fff;
+  background: var(--color-primary);
+  border: 1px solid var(--color-primary);
+}
+
+.especialidades-button--primary:hover {
+  background: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+}
+
+.especialidades-button--ghost {
+  color: var(--color-primary-dark);
+  background: var(--color-surface);
+  border: 1px solid rgba(15, 118, 110, 0.35);
+}
+
+.especialidades-button--ghost:hover:not(:disabled) {
+  background: rgba(15, 118, 110, 0.08);
+}
+
+.especialidades-note {
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 520px) {
+  .especialidades-toolbar {
+    align-items: stretch;
+    padding: var(--space-3);
+  }
+
+  .especialidades-toolbar-meta {
+    justify-content: space-between;
+  }
+
+  .especialidades-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .especialidades-actions .especialidades-button {
+    width: 100%;
+  }
+}
