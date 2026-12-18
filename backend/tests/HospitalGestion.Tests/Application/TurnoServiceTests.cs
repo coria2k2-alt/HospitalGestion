@@ -451,4 +451,119 @@ public class TurnoServiceTests
         await Assert.ThrowsAsync<NotFoundException>(() => servicio.ReprogramarAsync(
             99, new ReprogramarTurnoRequestDto { NuevaFechaHoraInicio = nuevaFecha }, DatosPrueba.Administrador()));
     }
+
+    [Fact]
+    public async Task CrearAsync_IdsInvalidosOMotivoExcesivo_LanzaValidation()
+    {
+        var (servicio, _, reloj) = CrearServicio();
+
+        var medicoInvalido = CrearRequest(reloj);
+        medicoInvalido.MedicoId = 0;
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            servicio.CrearAsync(medicoInvalido, DatosPrueba.PacienteSolicitante(20)));
+
+        var especialidadInvalida = CrearRequest(reloj);
+        especialidadInvalida.EspecialidadId = -1;
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            servicio.CrearAsync(especialidadInvalida, DatosPrueba.PacienteSolicitante(20)));
+
+        var pacienteInvalido = CrearRequest(reloj);
+        pacienteInvalido.PacienteId = 0;
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            servicio.CrearAsync(pacienteInvalido, DatosPrueba.Administrador()));
+
+        var motivoExcesivo = CrearRequest(reloj);
+        motivoExcesivo.MotivoConsulta = new string('a', 501);
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            servicio.CrearAsync(motivoExcesivo, DatosPrueba.PacienteSolicitante(20)));
+    }
+
+    [Fact]
+    public async Task ObtenerDisponiblesAsync_MedicoInactivoYIdsInvalidos_LanzaValidation()
+    {
+        var medico = DatosPrueba.Medico(1, 10, DatosPrueba.RolMedico());
+        medico.Usuario.Estado = EstadoUsuario.Inactivo;
+        var (servicioInactivo, _, _) = CrearServicio(medico: medico);
+
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            servicioInactivo.ObtenerDisponiblesAsync(1, 1, FechaBase));
+
+        var (servicio, _, _) = CrearServicio();
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            servicio.ObtenerDisponiblesAsync(0, 1, FechaBase));
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            servicio.ObtenerDisponiblesAsync(1, 0, FechaBase));
+    }
+
+    [Fact]
+    public async Task CancelarAsync_AdministradorYMedicoAsignado_Cancelan()
+    {
+        var turnoAdmin = TurnoFuturo();
+        var (servicioAdmin, _, _) = CrearServicio(turnos: new[] { turnoAdmin });
+
+        var dtoAdmin = await servicioAdmin.CancelarAsync(
+            1, new CancelarTurnoRequestDto(), DatosPrueba.Administrador());
+        Assert.Equal(EstadoTurno.Cancelado, dtoAdmin.Estado);
+
+        var turnoMedico = TurnoFuturo();
+        var (servicioMedico, _, _) = CrearServicio(turnos: new[] { turnoMedico });
+
+        var dtoMedico = await servicioMedico.CancelarAsync(
+            1, new CancelarTurnoRequestDto { Motivo = "  Reprogramación  " }, DatosPrueba.MedicoSolicitante(10));
+        Assert.Equal(EstadoTurno.Cancelado, dtoMedico.Estado);
+        Assert.Equal("Reprogramación", dtoMedico.MotivoCancelacion);
+    }
+
+    [Fact]
+    public async Task CancelarAsync_MedicoAjeno_LanzaForbidden()
+    {
+        var turno = TurnoFuturo();
+        var (servicio, _, _) = CrearServicio(turnos: new[] { turno });
+
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            servicio.CancelarAsync(1, new CancelarTurnoRequestDto(), DatosPrueba.MedicoSolicitante(99)));
+    }
+
+    [Fact]
+    public async Task CancelarAsync_TurnoYaCanceladoOAusente_LanzaValidation()
+    {
+        var cancelado = TurnoFuturo(estado: EstadoTurno.Cancelado);
+        var (servicioCancelado, _, _) = CrearServicio(turnos: new[] { cancelado });
+        var exCancelado = await Assert.ThrowsAsync<ValidationException>(() =>
+            servicioCancelado.CancelarAsync(1, new CancelarTurnoRequestDto(), DatosPrueba.Administrador()));
+        Assert.Contains("ya está cancelado", exCancelado.Message);
+
+        var ausente = TurnoFuturo(estado: EstadoTurno.Ausente);
+        var (servicioAusente, _, _) = CrearServicio(turnos: new[] { ausente });
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            servicioAusente.CancelarAsync(1, new CancelarTurnoRequestDto(), DatosPrueba.Administrador()));
+    }
+
+    [Fact]
+    public async Task CancelarAsync_MotivoExcesivo_LanzaValidation()
+    {
+        var turno = TurnoFuturo();
+        var (servicio, _, _) = CrearServicio(turnos: new[] { turno });
+
+        await Assert.ThrowsAsync<ValidationException>(() => servicio.CancelarAsync(
+            1,
+            new CancelarTurnoRequestDto { Motivo = new string('m', 501) },
+            DatosPrueba.PacienteSolicitante(20)));
+    }
+
+    [Fact]
+    public async Task CambiarEstadoAsync_ObservacionesExcesivas_LanzaValidation()
+    {
+        var turno = TurnoFuturo();
+        var (servicio, _, _) = CrearServicio(turnos: new[] { turno });
+
+        await Assert.ThrowsAsync<ValidationException>(() => servicio.CambiarEstadoAsync(
+            1,
+            new ActualizarEstadoTurnoRequestDto
+            {
+                Estado = EstadoTurno.Confirmado,
+                Observaciones = new string('o', 1001)
+            },
+            DatosPrueba.MedicoSolicitante(10)));
+    }
 }

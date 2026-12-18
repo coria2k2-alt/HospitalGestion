@@ -13,6 +13,10 @@ namespace HospitalGestion.Application.Services;
 
 public class TurnoService : ITurnoService
 {
+    private const int LongitudMaximaMotivoConsulta = 500;
+    private const int LongitudMaximaMotivoCancelacion = 500;
+    private const int LongitudMaximaObservaciones = 1000;
+
     private readonly ITurnoRepository _turnoRepository;
     private readonly IDisponibilidadHorariaRepository _disponibilidadRepository;
     private readonly IEspecialidadRepository _especialidadRepository;
@@ -120,9 +124,22 @@ public class TurnoService : ITurnoService
         DateOnly fecha,
         CancellationToken cancellationToken = default)
     {
-        if (await _medicoRepository.ObtenerPorIdAsync(medicoId, cancellationToken) is null)
+        if (medicoId <= 0)
         {
-            throw new NotFoundException("No se encontró el médico indicado.");
+            throw new ValidationException("El médico indicado no es válido.");
+        }
+
+        if (especialidadId <= 0)
+        {
+            throw new ValidationException("La especialidad indicada no es válida.");
+        }
+
+        var medico = await _medicoRepository.ObtenerPorIdAsync(medicoId, cancellationToken)
+            ?? throw new NotFoundException("No se encontró el médico indicado.");
+
+        if (medico.Usuario is not null && medico.Usuario.Estado != EstadoUsuario.Activo)
+        {
+            throw new ValidationException("El médico indicado no está activo.");
         }
 
         var especialidad = await _especialidadRepository.ObtenerPorIdAsync(especialidadId, cancellationToken)
@@ -220,6 +237,31 @@ public class TurnoService : ITurnoService
             throw new ForbiddenException("Solo un paciente o un administrador puede reservar turnos.");
         }
 
+        if (request.MedicoId <= 0)
+        {
+            throw new ValidationException("El médico indicado no es válido.");
+        }
+
+        if (request.EspecialidadId <= 0)
+        {
+            throw new ValidationException("La especialidad indicada no es válida.");
+        }
+
+        if (request.PacienteId.HasValue && request.PacienteId.Value <= 0)
+        {
+            throw new ValidationException("El paciente indicado no es válido.");
+        }
+
+        var motivoConsulta = string.IsNullOrWhiteSpace(request.MotivoConsulta)
+            ? null
+            : request.MotivoConsulta.Trim();
+
+        if (motivoConsulta is not null && motivoConsulta.Length > LongitudMaximaMotivoConsulta)
+        {
+            throw new ValidationException(
+                $"El motivo de consulta no puede superar los {LongitudMaximaMotivoConsulta} caracteres.");
+        }
+
         var paciente = await ResolverPacienteParaReservaAsync(request, solicitante, cancellationToken);
 
         var medico = await _medicoRepository.ObtenerPorIdAsync(request.MedicoId, cancellationToken)
@@ -261,9 +303,7 @@ public class TurnoService : ITurnoService
             FechaHoraInicio = fechaHoraInicio,
             FechaHoraFin = fechaHoraFin,
             Estado = EstadoTurno.Reservado,
-            MotivoConsulta = string.IsNullOrWhiteSpace(request.MotivoConsulta)
-                ? null
-                : request.MotivoConsulta.Trim(),
+            MotivoConsulta = motivoConsulta,
             FechaCreacion = _reloj.AhoraUtc(),
             FechaActualizacion = _reloj.AhoraUtc()
         };
@@ -282,10 +322,25 @@ public class TurnoService : ITurnoService
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(solicitante);
 
+        var motivoCancelacion = string.IsNullOrWhiteSpace(request.Motivo)
+            ? null
+            : request.Motivo.Trim();
+
+        if (motivoCancelacion is not null && motivoCancelacion.Length > LongitudMaximaMotivoCancelacion)
+        {
+            throw new ValidationException(
+                $"El motivo de cancelación no puede superar los {LongitudMaximaMotivoCancelacion} caracteres.");
+        }
+
         var turno = await _turnoRepository.ObtenerPorIdAsync(id, cancellationToken)
             ?? throw new NotFoundException("No se encontró el turno indicado.");
 
         await ValidarAccesoAlTurnoAsync(turno, solicitante, cancellationToken);
+
+        if (turno.Estado == EstadoTurno.Cancelado)
+        {
+            throw new ValidationException("El turno ya está cancelado.");
+        }
 
         if (turno.Estado.EsTerminal())
         {
@@ -298,7 +353,7 @@ public class TurnoService : ITurnoService
         }
 
         turno.Estado = EstadoTurno.Cancelado;
-        turno.MotivoCancelacion = string.IsNullOrWhiteSpace(request.Motivo) ? null : request.Motivo.Trim();
+        turno.MotivoCancelacion = motivoCancelacion;
         turno.FechaActualizacion = _reloj.AhoraUtc();
 
         await _turnoRepository.ActualizarAsync(turno, cancellationToken);
@@ -370,6 +425,13 @@ public class TurnoService : ITurnoService
         if (!Enum.IsDefined(request.Estado))
         {
             throw new ValidationException("El estado indicado no es válido.");
+        }
+
+        if (request.Observaciones is not null
+            && request.Observaciones.Trim().Length > LongitudMaximaObservaciones)
+        {
+            throw new ValidationException(
+                $"Las observaciones no pueden superar los {LongitudMaximaObservaciones} caracteres.");
         }
 
         if (solicitante.EsPaciente)

@@ -68,7 +68,7 @@
 
 - [ ] **30.** [FRONT / UX-HOME] P2: Pulir jerarquía visual, botones de acción, estados vacíos/cargando, contraste sobre fondos con imagen y comportamiento responsivo (360px, 768px, escritorio) y por teclado en toda la nueva portada (fix/32-front-pulido-ui-home).
 
-[ ] 30. [API / TURNOS] P1: Verificar/completar los endpoints de consulta de horarios o disponibilidades libres, creación de turno (POST) y cancelación de turno (PATCH/POST) respetando reglas de negocio, estados y permisos (feat/30-api-crear-cancelar-turnos).
+- [x] **30.** [API / TURNOS] P1: Verificar/completar los endpoints de consulta de horarios o disponibilidades libres, creación de turno (POST) y cancelación de turno (PATCH/POST) respetando reglas de negocio, estados y permisos (`feat/30-api-crear-cancelar-turnos`). *(Auditados los endpoints existentes de #17 sin cambiar contratos ni frontend: `TurnoService` ahora valida longitudes máximas de motivos/observaciones e IDs positivos, rechaza médico inactivo en `/api/turnos/disponibles` con `400` y distingue el mensaje de turno ya cancelado; se mantienen `201/400/403/404/409` y el rechazo explícito de cancelación en estados terminales/iniciados. Tests unitarios nuevos en `TurnoServiceTests`: `154/154 PASS`; build `0 errores / 0 advertencias`; smoke `196/196 PASS` con limpieza `qa30.`. Sin cambios de migración ni pendientes manuales de UI; integración de formulario/modal y ampliación de smoke quedan para `#31/#32/#34`.)*
 
 
 ### Fase 11: Turnos y Reservas de turnos
