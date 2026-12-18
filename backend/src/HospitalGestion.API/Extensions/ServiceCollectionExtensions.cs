@@ -56,6 +56,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUsuarioService, UsuarioService>();
         services.AddScoped<IEspecialidadService, EspecialidadService>();
+        services.AddScoped<IMedicoService, MedicoService>();
         services.AddScoped<IDisponibilidadHorariaService, DisponibilidadHorariaService>();
         services.AddScoped<ITurnoService, TurnoService>();
         services.AddScoped<IAtencionMedicaService, AtencionMedicaService>();

@@ -183,10 +183,16 @@ Todos requieren JWT. Las fechas y horas de turnos se envían y reciben en UTC (`
 | GET | `/api/turnos/paciente/{pacienteId}` | Administrador o paciente dueño |
 | GET | `/api/turnos/medico/{medicoId}` | Administrador o médico dueño |
 | GET | `/api/turnos/disponibles` | Cualquier autenticado |
+| GET | `/api/medicos?especialidadId=` | Cualquier autenticado |
 | POST | `/api/turnos` | Paciente o Administrador |
 | PATCH | `/api/turnos/{id}/cancelar` | Administrador, médico o paciente dueño |
 | PATCH | `/api/turnos/{id}/reprogramar` | Administrador, médico o paciente dueño |
 | PATCH | `/api/turnos/{id}/estado` | Administrador o médico dueño |
+
+Para el formulario de reserva, `GET /api/medicos?especialidadId=` devuelve solo médicos
+activos con al menos una franja de disponibilidad activa para la especialidad indicada
+(`id`, `nombreCompleto` y `matricula`); no expone datos sensibles ni requiere rol
+Administrador.
 
 Transiciones de turno: `Reservado -> Confirmado -> Atendido`. La cancelación se hace por
 `/cancelar` (no por `/estado`); reprogramar solo aplica a turnos `Reservado` o
@@ -276,7 +282,7 @@ dotnet test backend/HospitalGestion.sln --filter "FullyQualifiedName~Disponibili
 dotnet test backend/HospitalGestion.sln --filter "FullyQualifiedName~AtencionMedicaServiceTests|FullyQualifiedName~RecetaMedicaServiceTests"
 ```
 
-Resultado esperado: **147/147 PASS**. Los tests unitarios no tocan la base de datos; la integración real se sigue validando con el smoke HTTP de la sección 9.
+Resultado esperado: **160/160 PASS**. Los tests unitarios no tocan la base de datos; la integración real se sigue validando con el smoke HTTP de la sección 9.
 
 Frontend:
 
