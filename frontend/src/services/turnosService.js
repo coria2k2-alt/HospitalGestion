@@ -54,26 +54,41 @@ export const ESTADOS_TURNO_INFO = [
     id: ESTADO_TURNO.RESERVADO,
     nombre: 'Reservado',
     claseCss: 'clinica-badge--turno-reservado',
+    descripcion: 'Turno solicitado, pendiente de confirmación.',
+    esActivo: true,
+    esFinal: false,
   },
   {
     id: ESTADO_TURNO.CONFIRMADO,
     nombre: 'Confirmado',
     claseCss: 'clinica-badge--turno-confirmado',
+    descripcion: 'Turno confirmado por el médico.',
+    esActivo: true,
+    esFinal: false,
   },
   {
     id: ESTADO_TURNO.ATENDIDO,
     nombre: 'Atendido',
     claseCss: 'clinica-badge--turno-atendido',
+    descripcion: 'El paciente fue atendido.',
+    esActivo: false,
+    esFinal: true,
   },
   {
     id: ESTADO_TURNO.CANCELADO,
     nombre: 'Cancelado',
     claseCss: 'clinica-badge--turno-cancelado',
+    descripcion: 'El turno fue cancelado.',
+    esActivo: false,
+    esFinal: true,
   },
   {
     id: ESTADO_TURNO.AUSENTE,
     nombre: 'Ausente',
     claseCss: 'clinica-badge--turno-ausente',
+    descripcion: 'El paciente no asistió al turno.',
+    esActivo: false,
+    esFinal: true,
   },
 ]
 
@@ -112,8 +127,15 @@ export function getEstadoTurnoInfo(estado) {
       id: estado,
       nombre: nombre || 'Sin estado',
       claseCss: 'clinica-badge--neutral',
+      descripcion: '',
+      esActivo: false,
+      esFinal: true,
     }
   )
+}
+
+export function esTurnoActivo(estado) {
+  return Boolean(getEstadoTurnoInfo(estado).esActivo)
 }
 
 export function formatFechaHoraLocal(fechaHoraIso) {

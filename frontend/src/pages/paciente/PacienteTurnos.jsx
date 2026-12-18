@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import Alert from '../../components/ui/Alert.jsx'
+import EmptyState from '../../components/ui/EmptyState.jsx'
 import LoadingState from '../../components/ui/LoadingState.jsx'
 import EstadoTurnoBadge from '../../components/turnos/EstadoTurnoBadge.jsx'
 import CancelarTurnoModal from '../../components/turnos/CancelarTurnoModal.jsx'
@@ -8,12 +9,13 @@ import ReprogramarTurnoModal from '../../components/turnos/ReprogramarTurnoModal
 import { puedeCancelarTurno } from '../../components/turnos/cancelacionTurno.js'
 import { useCancelarTurno } from '../../hooks/useCancelarTurno.js'
 import { usePerfil } from '../../hooks/usePerfil.js'
+import { useRefrescoManual } from '../../hooks/useRefrescoManual.js'
 import {
   obtenerTurnosPorPaciente,
   reprogramarTurno,
   formatFechaHoraLocal,
-  ESTADO_TURNO,
-  normalizarEstadoTurno,
+  formatHoraLocal,
+  getEstadoTurnoInfo,
 } from '../../services/turnosService.js'
 
 export function PacienteTurnos() {
@@ -31,8 +33,17 @@ export function PacienteTurnos() {
   const [turnos, setTurnos] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState(null)
-  const [recarga, setRecarga] = useState(0)
+  const [errorRefresco, setErrorRefresco] = useState(null)
   const [mensajeExito, setMensajeExito] = useState(null)
+  const haCargadoRef = useRef(false)
+
+  const {
+    recarga,
+    actualizando,
+    ultimaActualizacion,
+    solicitar: solicitarRefresco,
+    finalizar: finalizarRefresco,
+  } = useRefrescoManual()
 
   const [turnoAReprogramar, setTurnoAReprogramar] = useState(null)
   const [accionCargando, setAccionCargando] = useState(false)
@@ -53,24 +64,39 @@ export function PacienteTurnos() {
     const pacienteId = perfil.pacienteId
 
     async function cargarTurnos() {
+      if (!haCargadoRef.current) {
+        setCargando(true)
+      }
+
       try {
         const data = await obtenerTurnosPorPaciente(pacienteId, {
           signal: controller.signal,
         })
 
-        if (!controller.signal.aborted) {
-          setTurnos(Array.isArray(data) ? data : [])
-          setError(null)
-        }
-      } catch (err) {
-        if (err?.name === 'AbortError') {
+        if (controller.signal.aborted) {
           return
         }
 
-        if (!controller.signal.aborted) {
+        setTurnos(Array.isArray(data) ? data : [])
+        setError(null)
+        setErrorRefresco(null)
+        haCargadoRef.current = true
+        finalizarRefresco(true)
+      } catch (err) {
+        if (err?.name === 'AbortError' || controller.signal.aborted) {
+          return
+        }
+
+        if (!haCargadoRef.current) {
           setTurnos([])
           setError(err?.message || 'Error al cargar los turnos.')
+        } else {
+          setErrorRefresco(
+            err?.message || 'No se pudieron actualizar los turnos.',
+          )
         }
+
+        finalizarRefresco(false)
       } finally {
         if (!controller.signal.aborted) {
           setCargando(false)
@@ -83,12 +109,17 @@ export function PacienteTurnos() {
     return () => {
       controller.abort()
     }
-  }, [perfil?.pacienteId, recarga])
+  }, [perfil?.pacienteId, recarga, finalizarRefresco])
 
-  const handleReintentar = () => {
-    setCargando(true)
+  const handleActualizar = () => {
     setError(null)
-    setRecarga((actual) => actual + 1)
+    setErrorRefresco(null)
+
+    if (!haCargadoRef.current) {
+      setCargando(true)
+    }
+
+    solicitarRefresco()
   }
 
   const actualizarTurno = (actualizado) => {
@@ -101,8 +132,7 @@ export function PacienteTurnos() {
       return
     }
 
-    setCargando(true)
-    setRecarga((actual) => actual + 1)
+    solicitarRefresco()
   }
 
   const {
@@ -117,7 +147,7 @@ export function PacienteTurnos() {
       actualizarTurno(actualizado)
       setMensajeExito('El turno ha sido cancelado con éxito.')
     },
-    onRecargar: () => setRecarga((actual) => actual + 1),
+    onRecargar: () => solicitarRefresco(),
   })
 
   const handleAbrirCancelar = (turno) => {
@@ -202,17 +232,39 @@ export function PacienteTurnos() {
             Consulta, reprogramá o cancelá tus citas agendadas.
           </p>
         </div>
-        <Link
-          to="/paciente/turnos/nuevo"
-          className="perfil-button perfil-button--primary"
-        >
-          + Solicitar nuevo turno
-        </Link>
+        <div className="turnos-page-actions">
+          <button
+            type="button"
+            className="perfil-button"
+            onClick={handleActualizar}
+            disabled={actualizando}
+          >
+            {actualizando ? 'Actualizando...' : 'Actualizar'}
+          </button>
+          <Link
+            to="/paciente/turnos/nuevo"
+            className="perfil-button perfil-button--primary"
+          >
+            + Solicitar nuevo turno
+          </Link>
+        </div>
       </header>
 
       <Link className="perfil-link" to="/paciente">
         Volver al inicio
       </Link>
+
+      <p
+        className="turnos-refresh-status"
+        role="status"
+        aria-live="polite"
+      >
+        {actualizando
+          ? 'Actualizando turnos...'
+          : ultimaActualizacion
+            ? `Última actualización: ${formatHoraLocal(ultimaActualizacion.toISOString())}`
+            : ''}
+      </p>
 
       {avisoTurnoCreado && (
         <Alert variant="success" title="Turno reservado con éxito">
@@ -224,6 +276,19 @@ export function PacienteTurnos() {
 
       {mensajeExito && <Alert variant="success">{mensajeExito}</Alert>}
 
+      {errorRefresco && !cargando && !error && (
+        <Alert variant="warning" title="No se pudieron actualizar los turnos">
+          {errorRefresco}{' '}
+          <button
+            type="button"
+            className="perfil-link-button"
+            onClick={handleActualizar}
+          >
+            Reintentar
+          </button>
+        </Alert>
+      )}
+
       {cargando ? (
         <LoadingState mensaje="Cargando mis turnos..." />
       ) : error ? (
@@ -232,44 +297,54 @@ export function PacienteTurnos() {
           <button
             type="button"
             className="perfil-link-button"
-            onClick={handleReintentar}
+            onClick={handleActualizar}
           >
             Reintentar
           </button>
         </Alert>
       ) : turnos.length === 0 ? (
-        <div className="clinica-empty">
-          <p>No tenés turnos agendados en este momento.</p>
-          <Link
-            to="/paciente/turnos/nuevo"
-            className="perfil-button perfil-button--primary clinica-button--small"
-          >
-            Reservar mi primer turno
-          </Link>
-        </div>
+        <EmptyState
+          titulo="Todavía no tenés turnos agendados"
+          descripcion="Cuando reserves un turno, va a aparecer acá con su estado y las acciones disponibles."
+          accion={
+            <Link
+              to="/paciente/turnos/nuevo"
+              className="perfil-button perfil-button--primary clinica-button--small"
+            >
+              Reservar mi primer turno
+            </Link>
+          }
+        />
       ) : (
-        <div className="clinica-table-wrapper">
+        <div
+          className="clinica-table-wrapper"
+          aria-busy={actualizando}
+        >
           <table className="clinica-table">
+            <caption className="clinica-sr-only">
+              Mis turnos médicos
+            </caption>
             <thead>
               <tr>
-                <th>Fecha y hora</th>
-                <th>Especialidad</th>
-                <th>Médico</th>
-                <th>Motivo</th>
-                <th>Estado</th>
-                <th>Acciones</th>
+                <th scope="col">Fecha y hora</th>
+                <th scope="col">Especialidad</th>
+                <th scope="col">Médico</th>
+                <th scope="col">Motivo</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {turnos.map((turno) => {
-                const estado = normalizarEstadoTurno(turno.estado)
-                const esActivo =
-                  estado === ESTADO_TURNO.RESERVADO ||
-                  estado === ESTADO_TURNO.CONFIRMADO
+                const info = getEstadoTurnoInfo(turno.estado)
                 const puedeCancelar = puedeCancelarTurno(turno)
 
                 return (
-                  <tr key={turno.id}>
+                  <tr
+                    key={turno.id}
+                    className={`turno-row ${info.esActivo ? 'turno-row--activo' : 'turno-row--finalizado'}`}
+                    data-estado={info.nombre}
+                  >
                     <td>
                       <strong>
                         {formatFechaHoraLocal(turno.fechaHoraInicio)}
@@ -282,7 +357,7 @@ export function PacienteTurnos() {
                       <EstadoTurnoBadge estado={turno.estado} />
                     </td>
                     <td>
-                      {esActivo ? (
+                      {info.esActivo ? (
                         <div className="clinica-actions">
                           <button
                             type="button"
@@ -303,7 +378,9 @@ export function PacienteTurnos() {
                         </div>
                       ) : (
                         <span className="clinica-muted clinica-small">
-                          Sin acciones
+                          {info.esFinal
+                            ? 'Turno finalizado'
+                            : 'Sin acciones'}
                         </span>
                       )}
                     </td>

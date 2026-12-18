@@ -1,12 +1,5 @@
-import { getEstadoTurnoNombre } from '../../services/atencionesService.js'
+import EstadoTurnoBadge from '../turnos/EstadoTurnoBadge.jsx'
 
-export default function TurnoEstadoBadge({ estado }) {
-  const nombre = getEstadoTurnoNombre(estado)
-  const clase = nombre ? nombre.toLowerCase() : 'neutral'
-
-  return (
-    <span className={`clinica-badge clinica-badge--turno-${clase}`}>
-      {nombre || 'Sin estado'}
-    </span>
-  )
+export default function TurnoEstadoBadge(props) {
+  return <EstadoTurnoBadge {...props} />
 }

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import Alert from '../ui/Alert.jsx'
+import EmptyState from '../ui/EmptyState.jsx'
 import LoadingState from '../ui/LoadingState.jsx'
 import { useEspecialidadesCatalogo } from '../../hooks/useEspecialidadesCatalogo.js'
 import { useMedicosPorEspecialidad } from '../../hooks/useMedicosPorEspecialidad.js'
@@ -60,6 +61,10 @@ export function CrearTurnoFormulario({ perfil, onTurnoCreado }) {
   const [fieldErrors, setFieldErrors] = useState({})
   const [mensajeError, setMensajeError] = useState('')
   const [esConflicto, setEsConflicto] = useState(false)
+  const especialidadRef = useRef(null)
+  const medicoRef = useRef(null)
+  const fechaRef = useRef(null)
+  const slotsRef = useRef(null)
 
   const {
     medicos,
@@ -135,6 +140,19 @@ export function CrearTurnoFormulario({ perfil, onTurnoCreado }) {
     limpiarFeedback('motivoConsulta')
   }
 
+  const enfocarEspecialidad = () => {
+    setEspecialidadId('')
+    setMedicoId('')
+    setSlotSeleccionado(null)
+    setFieldErrors({})
+    limpiarFeedback()
+    especialidadRef.current?.focus()
+  }
+
+  const enfocarFecha = () => {
+    fechaRef.current?.focus()
+  }
+
   const validarAntesDeEnviar = () => {
     const errores = {}
 
@@ -207,6 +225,7 @@ export function CrearTurnoFormulario({ perfil, onTurnoCreado }) {
       if (error?.status === 409) {
         setSlotSeleccionado(null)
         recargarDisponibles()
+        requestAnimationFrame(() => slotsRef.current?.focus())
       }
     }
   }
@@ -234,10 +253,24 @@ export function CrearTurnoFormulario({ perfil, onTurnoCreado }) {
 
   if (especialidades.length === 0) {
     return (
-      <Alert variant="warning" title="Sin especialidades disponibles">
-        No hay especialidades activas habilitadas para reservar turnos en este
-        momento.
-      </Alert>
+      <EmptyState
+        titulo="Sin especialidades disponibles"
+        descripcion="No hay especialidades activas habilitadas para reservar turnos en este momento."
+        accion={
+          <button
+            type="button"
+            className="perfil-button perfil-button--primary"
+            onClick={recargarEspecialidades}
+          >
+            Reintentar
+          </button>
+        }
+        accionSecundaria={
+          <Link className="perfil-button" to="/paciente/turnos">
+            Volver a mis turnos
+          </Link>
+        }
+      />
     )
   }
 
@@ -245,6 +278,7 @@ export function CrearTurnoFormulario({ perfil, onTurnoCreado }) {
     <form
       className="turnos-form perfil-card"
       onSubmit={handleSubmit}
+      aria-busy={enviando}
       noValidate
     >
       {nombrePaciente && (
@@ -271,6 +305,7 @@ export function CrearTurnoFormulario({ perfil, onTurnoCreado }) {
           <label htmlFor="turno-especialidad">Especialidad</label>
           <select
             id="turno-especialidad"
+            ref={especialidadRef}
             value={especialidadId}
             onChange={handleEspecialidadChange}
             disabled={enviando}
@@ -307,6 +342,7 @@ export function CrearTurnoFormulario({ perfil, onTurnoCreado }) {
           <label htmlFor="turno-medico">Médico</label>
           <select
             id="turno-medico"
+            ref={medicoRef}
             value={medicoId}
             onChange={handleMedicoChange}
             disabled={
@@ -366,16 +402,36 @@ export function CrearTurnoFormulario({ perfil, onTurnoCreado }) {
         !cargandoMedicos &&
         !errorMedicos &&
         medicos.length === 0 && (
-          <Alert variant="info" title="Sin médicos disponibles">
-            No hay médicos activos con disponibilidad activa para esta
-            especialidad. Probá con otra especialidad.
-          </Alert>
+          <EmptyState
+            className="turnos-empty--inline"
+            titulo="Sin médicos disponibles"
+            descripcion="No hay médicos activos con disponibilidad activa para esta especialidad. Probá con otra especialidad."
+            accion={
+              <button
+                type="button"
+                className="perfil-button"
+                onClick={enfocarEspecialidad}
+              >
+                Cambiar especialidad
+              </button>
+            }
+            accionSecundaria={
+              <button
+                type="button"
+                className="perfil-button perfil-button--ghost"
+                onClick={recargarMedicos}
+              >
+                Reintentar
+              </button>
+            }
+          />
         )}
 
       <div className="clinica-field">
         <label htmlFor="turno-fecha">Fecha</label>
         <input
           id="turno-fecha"
+          ref={fechaRef}
           type="date"
           min={hoy}
           value={fecha}
@@ -403,7 +459,12 @@ export function CrearTurnoFormulario({ perfil, onTurnoCreado }) {
         )}
       </div>
 
-      <fieldset className="turnos-slots-fieldset">
+      <fieldset
+        ref={slotsRef}
+        className="turnos-slots-fieldset"
+        aria-busy={cargandoDisponibles}
+        tabIndex={-1}
+      >
         <legend>Horarios disponibles</legend>
 
         {!especialidadId || !medicoId || !fecha ? (
@@ -424,12 +485,29 @@ export function CrearTurnoFormulario({ perfil, onTurnoCreado }) {
             </button>
           </Alert>
         ) : disponibles.length === 0 ? (
-          <div className="turnos-empty">
-            <p>No hay horarios disponibles para la fecha seleccionada.</p>
-            <p className="turnos-hint">
-              Probá con otra fecha, especialidad o médico.
-            </p>
-          </div>
+          <EmptyState
+            className="turnos-empty--inline"
+            titulo="No hay horarios disponibles para esta fecha"
+            descripcion="Probá con otra fecha, especialidad o médico, o actualizá los horarios."
+            accion={
+              <button
+                type="button"
+                className="perfil-button"
+                onClick={recargarDisponibles}
+              >
+                Actualizar horarios
+              </button>
+            }
+            accionSecundaria={
+              <button
+                type="button"
+                className="perfil-button perfil-button--ghost"
+                onClick={enfocarFecha}
+              >
+                Probar otra fecha
+              </button>
+            }
+          />
         ) : (
           <div className="turnos-slots-grid">
             {disponibles.map((slot) => {

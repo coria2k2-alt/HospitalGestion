@@ -2,6 +2,29 @@
   gap: var(--space-4);
 }
 
+.turnos-page-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.turnos-page-actions a.perfil-button,
+.empty-state-actions a.perfil-button {
+  text-decoration: none;
+}
+
+.turnos-refresh-status {
+  min-height: 1.2em;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+}
+
+.turnos-empty--inline {
+  padding: var(--space-3);
+}
+
 .turnos-patient-note {
   color: var(--color-text-muted);
   font-size: 0.9rem;
@@ -55,6 +78,11 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.turnos-slots-fieldset:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .turnos-slots-grid {
@@ -141,6 +169,15 @@
 @media (max-width: 520px) {
   .turnos-form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .turnos-page-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .turnos-page-actions .perfil-button {
+    width: 100%;
   }
 
   .turnos-slots-fieldset {
