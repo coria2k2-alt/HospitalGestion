@@ -1,4 +1,39 @@
 import { api } from './api.js'
+import { normalizarTexto } from './navigationSearch.js'
+
+export function normalizarEspecialidad(especialidad) {
+  const duracion = Number(especialidad?.duracionTurnoMinutos)
+
+  return {
+    id: especialidad?.id ?? null,
+    nombre: String(especialidad?.nombre ?? '').trim(),
+    descripcion: String(especialidad?.descripcion ?? '').trim(),
+    duracionTurnoMinutos:
+      Number.isFinite(duracion) && duracion > 0 ? duracion : null,
+    activa: especialidad?.activa !== false,
+  }
+}
+
+export function filtrarEspecialidades(especialidades, consulta) {
+  const lista = Array.isArray(especialidades) ? especialidades : []
+  const terminos = normalizarTexto(consulta).split(/\s+/).filter(Boolean)
+
+  return lista.filter((especialidad) => {
+    if (!especialidad?.activa) {
+      return false
+    }
+
+    if (terminos.length === 0) {
+      return true
+    }
+
+    const texto = normalizarTexto(
+      `${especialidad.nombre} ${especialidad.descripcion}`,
+    )
+
+    return terminos.every((termino) => texto.includes(termino))
+  })
+}
 
 export async function obtenerEspecialidades({ soloActivas, signal } = {}) {
   const query = new URLSearchParams()

@@ -8,6 +8,7 @@ import AdminHome from './pages/admin/AdminHome.jsx'
 import AdminUsuarioEditar from './pages/admin/AdminUsuarioEditar.jsx'
 import AdminUsuarioNuevo from './pages/admin/AdminUsuarioNuevo.jsx'
 import AdminUsuarios from './pages/admin/AdminUsuarios.jsx'
+import EspecialidadesCatalogo from './pages/especialidades/EspecialidadesCatalogo.jsx'
 import HomeRedirect from './pages/HomeRedirect.jsx'
 import Login from './pages/Login.jsx'
 import MedicoAtencionDetalle from './pages/medico/MedicoAtencionDetalle.jsx'
@@ -34,6 +35,10 @@ function App() {
         <Route element={<AppLayout />}>
           <Route index element={<HomeRedirect />} />
           <Route path="perfil" element={<Perfil />} />
+          <Route
+            path="especialidades"
+            element={<EspecialidadesCatalogo />}
+          />
 
           <Route
             element={<RequireRole allowedRoles={[ROLES.ADMINISTRADOR]} />}

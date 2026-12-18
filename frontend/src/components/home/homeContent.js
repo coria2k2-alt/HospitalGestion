@@ -107,10 +107,11 @@ export const ACCIONES_POR_ROL = {
     },
     {
       id: 'especialidades',
-      title: 'Especialidades y consultorios',
+      title: 'Equipos y especialidades',
       description:
-        'Catálogos necesarios para organizar la oferta médica del hospital.',
-      upcoming: true,
+        'Catálogo de especialidades, duración de los turnos y consulta de información.',
+      to: '/especialidades',
+      linkLabel: 'Ver catálogo',
     },
     {
       id: 'agendas',
@@ -158,6 +159,14 @@ export const ACCIONES_POR_ROL = {
         'Emisión y consulta de recetas desde el detalle de cada atención.',
       upcoming: true,
     },
+    {
+      id: 'especialidades',
+      title: 'Equipos y especialidades',
+      description:
+        'Catálogo de especialidades del hospital y duración estimada de los turnos.',
+      to: '/especialidades',
+      linkLabel: 'Ver especialidades',
+    },
   ],
   [ROLES.PACIENTE]: [
     {
@@ -190,6 +199,14 @@ export const ACCIONES_POR_ROL = {
         'Consultá y actualizá tus datos personales, obra social y teléfono.',
       to: '/perfil',
       linkLabel: 'Editar mi perfil',
+    },
+    {
+      id: 'especialidades',
+      title: 'Equipos y especialidades',
+      description:
+        'Conocé las especialidades disponibles y consultá información antes de solicitar tu turno.',
+      to: '/especialidades',
+      linkLabel: 'Ver especialidades',
     },
   ],
 }

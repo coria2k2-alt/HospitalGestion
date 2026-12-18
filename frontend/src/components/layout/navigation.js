@@ -51,8 +51,14 @@ const SECCIONES_POR_ROL = {
         },
         {
           label: 'Especialidades',
-          disabled: true,
-          keywords: ['especialidades'],
+          to: '/especialidades',
+          keywords: [
+            'especialidades',
+            'equipos',
+            'catalogo',
+            'profesionales',
+            'informacion',
+          ],
         },
         {
           label: 'Consultorios',
@@ -115,6 +121,17 @@ const SECCIONES_POR_ROL = {
           disabled: true,
           keywords: ['recetas', 'medicamentos'],
         },
+        {
+          label: 'Equipos y especialidades',
+          to: '/especialidades',
+          keywords: [
+            'equipos',
+            'especialidades',
+            'catalogo',
+            'profesionales',
+            'informacion',
+          ],
+        },
       ],
     },
     {
@@ -170,6 +187,17 @@ const SECCIONES_POR_ROL = {
           label: 'Recetas',
           to: '/paciente/recetas',
           keywords: ['recetas', 'medicamentos'],
+        },
+        {
+          label: 'Equipos y especialidades',
+          to: '/especialidades',
+          keywords: [
+            'equipos',
+            'especialidades',
+            'catalogo',
+            'profesionales',
+            'informacion',
+          ],
         },
       ],
     },
