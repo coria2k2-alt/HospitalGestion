@@ -25,9 +25,9 @@ public sealed class ExceptionHandlingMiddleware
         {
             await _next(context);
         }
-        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        catch (OperationCanceledException exception) when (EsCancelacionDelCliente(context, exception))
         {
-            _logger.LogInformation(
+            _logger.LogDebug(
                 "La petición fue cancelada por el cliente. TraceId: {TraceId}",
                 context.TraceIdentifier);
         }
@@ -48,6 +48,14 @@ public sealed class ExceptionHandlingMiddleware
 
     private async Task EscribirRespuestaAsync(HttpContext context, Exception exception)
     {
+        if (context.RequestAborted.IsCancellationRequested)
+        {
+            _logger.LogDebug(
+                "Se omitió la respuesta de error porque el cliente canceló la petición. TraceId: {TraceId}",
+                context.TraceIdentifier);
+            return;
+        }
+
         var (status, title, detail) = Mapear(exception);
 
         if (status >= StatusCodes.Status500InternalServerError)
@@ -80,11 +88,34 @@ public sealed class ExceptionHandlingMiddleware
         context.Response.StatusCode = status;
         context.Response.ContentLength = null;
 
-        await context.Response.WriteAsJsonAsync(
-            problemDetails,
-            options: null,
-            contentType: "application/problem+json",
-            cancellationToken: context.RequestAborted);
+        try
+        {
+            await context.Response.WriteAsJsonAsync(
+                problemDetails,
+                options: null,
+                contentType: "application/problem+json",
+                cancellationToken: context.RequestAborted);
+        }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            _logger.LogDebug(
+                "La respuesta de error no pudo escribirse porque el cliente canceló la petición. TraceId: {TraceId}",
+                context.TraceIdentifier);
+        }
+    }
+
+    private static bool EsCancelacionDelCliente(
+        HttpContext context,
+        OperationCanceledException exception)
+    {
+        if (context.RequestAborted.IsCancellationRequested)
+        {
+            return true;
+        }
+
+        return exception.CancellationToken == context.RequestAborted
+            || (exception.InnerException is OperationCanceledException inner
+                && inner.CancellationToken == context.RequestAborted);
     }
 
     private static (int Status, string Title, string Detail) Mapear(Exception exception) => exception switch

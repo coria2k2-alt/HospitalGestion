@@ -4,7 +4,11 @@ import GuestOnly from './components/routing/GuestOnly.jsx'
 import RequireAuth from './components/routing/RequireAuth.jsx'
 import RequireRole from './components/routing/RequireRole.jsx'
 import { ROLES } from './context/AuthContext.js'
+import AdminAgendas from './pages/admin/AdminAgendas.jsx'
+import AdminConsultorios from './pages/admin/AdminConsultorios.jsx'
+import AdminEspecialidades from './pages/admin/AdminEspecialidades.jsx'
 import AdminHome from './pages/admin/AdminHome.jsx'
+import AdminMedicos from './pages/admin/AdminMedicos.jsx'
 import AdminUsuarioEditar from './pages/admin/AdminUsuarioEditar.jsx'
 import AdminUsuarioNuevo from './pages/admin/AdminUsuarioNuevo.jsx'
 import AdminUsuarios from './pages/admin/AdminUsuarios.jsx'
@@ -44,6 +48,16 @@ function App() {
             element={<RequireRole allowedRoles={[ROLES.ADMINISTRADOR]} />}
           >
             <Route path="admin" element={<AdminHome />} />
+            <Route path="admin/medicos" element={<AdminMedicos />} />
+            <Route
+              path="admin/especialidades"
+              element={<AdminEspecialidades />}
+            />
+            <Route
+              path="admin/consultorios"
+              element={<AdminConsultorios />}
+            />
+            <Route path="admin/agendas" element={<AdminAgendas />} />
             <Route path="admin/usuarios" element={<AdminUsuarios />} />
             <Route path="admin/usuarios/nuevo" element={<AdminUsuarioNuevo />} />
             <Route

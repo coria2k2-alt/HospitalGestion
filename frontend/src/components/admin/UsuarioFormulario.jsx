@@ -7,9 +7,27 @@ import {
   getRoleLabel,
 } from '../../services/usuariosService.js'
 
-function buildInitialForm(modo, usuario) {
+function resolveRolInicial(rolInicial) {
+  if (rolInicial === null || rolInicial === undefined || rolInicial === '') {
+    return ROLES_CREABLES[0].id
+  }
+
+  const porNombre = ROLES_CREABLES.find(
+    (rol) =>
+      rol.nombre.toLowerCase() === String(rolInicial).trim().toLowerCase(),
+  )
+
+  if (porNombre) {
+    return porNombre.id
+  }
+
+  const porId = ROLES_CREABLES.find((rol) => rol.id === Number(rolInicial))
+  return porId?.id ?? ROLES_CREABLES[0].id
+}
+
+function buildInitialForm(modo, usuario, rolInicial) {
   return {
-    rolId: usuario?.rolId ?? ROLES_CREABLES[0].id,
+    rolId: usuario?.rolId ?? resolveRolInicial(rolInicial),
     estado: usuario?.estado ?? ESTADOS_USUARIO.Activo,
     nombre: usuario?.nombre ?? '',
     apellido: usuario?.apellido ?? '',
@@ -113,10 +131,13 @@ function buildPayload(form, modo) {
 export default function UsuarioFormulario({
   modo = 'crear',
   usuario = null,
+  rolInicial = null,
   onGuardar,
   onCancelar,
 }) {
-  const [form, setForm] = useState(() => buildInitialForm(modo, usuario))
+  const [form, setForm] = useState(() =>
+    buildInitialForm(modo, usuario, rolInicial),
+  )
   const [errors, setErrors] = useState({})
   const [generalError, setGeneralError] = useState('')
   const [enviando, setEnviando] = useState(false)

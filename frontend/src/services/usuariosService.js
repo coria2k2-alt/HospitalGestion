@@ -1,4 +1,8 @@
-import { api } from './api.js'
+import {
+  api,
+  dedupeApiGet,
+  invalidarGetEnVuelo,
+} from './api.js'
 
 export const ROLE_IDS = {
   Administrador: 1,
@@ -70,22 +74,32 @@ function buildQuery(filtros = {}) {
   return query ? `/usuarios?${query}` : '/usuarios'
 }
 
-export function listarUsuarios(filtros = {}, options = {}) {
-  return api.get(buildQuery(filtros), options)
+export function listarUsuarios(filtros = {}, { signal } = {}) {
+  return dedupeApiGet(buildQuery(filtros), { signal })
 }
 
-export function obtenerUsuario(id, options = {}) {
-  return api.get(`/usuarios/${id}`, options)
+export function obtenerUsuario(id, { signal } = {}) {
+  return dedupeApiGet(`/usuarios/${id}`, { signal })
+}
+
+async function mutarUsuarios(ejecutar) {
+  invalidarGetEnVuelo('/usuarios')
+
+  try {
+    return await ejecutar()
+  } finally {
+    invalidarGetEnVuelo('/usuarios')
+  }
 }
 
 export function crearUsuario(payload) {
-  return api.post('/usuarios', payload)
+  return mutarUsuarios(() => api.post('/usuarios', payload))
 }
 
 export function actualizarUsuario(id, payload) {
-  return api.put(`/usuarios/${id}`, payload)
+  return mutarUsuarios(() => api.put(`/usuarios/${id}`, payload))
 }
 
 export function cambiarEstadoUsuario(id, estado) {
-  return api.patch(`/usuarios/${id}/estado`, { estado })
+  return mutarUsuarios(() => api.patch(`/usuarios/${id}/estado`, { estado }))
 }

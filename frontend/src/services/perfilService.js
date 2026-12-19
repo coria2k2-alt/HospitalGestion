@@ -1,11 +1,21 @@
-import { api } from './api.js'
+import {
+  api,
+  dedupeApiGet,
+  invalidarGetEnVuelo,
+} from './api.js'
 
-export function obtenerPerfil(options = {}) {
-  return api.get('/usuarios/me', options)
+export function obtenerPerfil({ signal } = {}) {
+  return dedupeApiGet('/usuarios/me', { signal })
 }
 
-export function actualizarPerfil(payload) {
-  return api.put('/usuarios/me', payload)
+export async function actualizarPerfil(payload) {
+  invalidarGetEnVuelo('/usuarios')
+
+  try {
+    return await api.put('/usuarios/me', payload)
+  } finally {
+    invalidarGetEnVuelo('/usuarios')
+  }
 }
 
 export function getNombreCompleto(perfil) {

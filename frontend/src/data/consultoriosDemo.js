@@ -1,0 +1,62 @@
+export const CONSULTORIOS_DEMO = [
+  {
+    id: 1,
+    codigo: 'C-101',
+    nombre: 'Consultorio 101',
+    ubicacion: 'Planta baja · Ala A',
+    especialidades: ['Clínica Médica'],
+    equipamiento: 'Camilla, tensiómetro, negatoscopio',
+    estado: 'Disponible',
+  },
+  {
+    id: 2,
+    codigo: 'C-102',
+    nombre: 'Consultorio 102',
+    ubicacion: 'Planta baja · Ala A',
+    especialidades: ['Pediatría'],
+    equipamiento: 'Camilla pediátrica, balanza, taller de juego',
+    estado: 'En uso',
+  },
+  {
+    id: 3,
+    codigo: 'C-201',
+    nombre: 'Consultorio 201',
+    ubicacion: 'Primer piso · Ala B',
+    especialidades: ['Cardiología'],
+    equipamiento: 'Electrocardiógrafo, camilla, tensiómetro',
+    estado: 'Disponible',
+  },
+  {
+    id: 4,
+    codigo: 'C-202',
+    nombre: 'Consultorio 202',
+    ubicacion: 'Primer piso · Ala B',
+    especialidades: ['Dermatología'],
+    equipamiento: 'Lámpara de examen, camilla, dermatoscopio',
+    estado: 'Disponible',
+  },
+  {
+    id: 5,
+    codigo: 'C-301',
+    nombre: 'Consultorio 301',
+    ubicacion: 'Segundo piso · Ala C',
+    especialidades: ['Clínica Médica', 'Cardiología'],
+    equipamiento: 'Camilla, electrocardiógrafo, escritorio doble',
+    estado: 'Mantenimiento',
+  },
+  {
+    id: 6,
+    codigo: 'C-302',
+    nombre: 'Consultorio 302',
+    ubicacion: 'Segundo piso · Ala C',
+    especialidades: ['Pediatría', 'Dermatología'],
+    equipamiento: 'Camilla, lámpara de examen, escritorio',
+    estado: 'En uso',
+  },
+]
+
+export const ESTADOS_CONSULTORIO_INFO = {
+  Disponible: 'status-badge--activo',
+  'En uso': 'status-badge--pendiente',
+  Mantenimiento: 'status-badge--inactivo',
+}

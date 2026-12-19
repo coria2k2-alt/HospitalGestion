@@ -1,4 +1,8 @@
-import { api } from './api.js'
+import {
+  api,
+  dedupeApiGet,
+  invalidarGetEnVuelo,
+} from './api.js'
 
 export const MOTIVO_CONSULTA_MAX = 500
 export const MOTIVO_CANCELACION_MAX = 500
@@ -163,15 +167,18 @@ export function formatHoraLocal(fechaHoraIso) {
   })
 }
 
-export async function obtenerTurnoPorId(id, { signal } = {}) {
-  return api.get(`/turnos/${id}`, { signal })
+export function obtenerTurnoPorId(id, { signal } = {}) {
+  return dedupeApiGet(`/turnos/${id}`, { signal })
 }
 
-export async function obtenerTurnosPorPaciente(pacienteId, { signal } = {}) {
-  return api.get(`/turnos/paciente/${pacienteId}`, { signal })
+export function obtenerTurnosPorPaciente(pacienteId, { signal } = {}) {
+  return dedupeApiGet(`/turnos/paciente/${pacienteId}`, { signal })
 }
 
-export async function obtenerTurnosPorMedico(medicoId, { desde, hasta, signal } = {}) {
+export function obtenerTurnosPorMedico(
+  medicoId,
+  { desde, hasta, signal } = {},
+) {
   const query = new URLSearchParams()
   if (desde) query.append('desde', desde)
   if (hasta) query.append('hasta', hasta)
@@ -181,30 +188,60 @@ export async function obtenerTurnosPorMedico(medicoId, { desde, hasta, signal } 
     ? `/turnos/medico/${medicoId}?${queryString}`
     : `/turnos/medico/${medicoId}`
 
-  return api.get(path, { signal })
+  return dedupeApiGet(path, { signal })
 }
 
-export async function obtenerTurnosDisponibles({ medicoId, especialidadId, fecha, signal } = {}) {
+export function obtenerTurnosDisponibles({
+  medicoId,
+  especialidadId,
+  fecha,
+  signal,
+} = {}) {
   const query = new URLSearchParams()
   query.append('medicoId', String(medicoId))
   query.append('especialidadId', String(especialidadId))
   query.append('fecha', String(fecha))
 
-  return api.get(`/turnos/disponibles?${query.toString()}`, { signal })
+  return dedupeApiGet(`/turnos/disponibles?${query.toString()}`, { signal })
 }
 
-export async function crearTurno(datos, { signal } = {}) {
-  return api.post('/turnos', datos, { signal })
+async function mutarTurnos(ejecutar) {
+  const prefijos = ['/turnos', '/disponibilidades']
+  invalidarGetEnVuelo(...prefijos)
+
+  try {
+    return await ejecutar()
+  } finally {
+    invalidarGetEnVuelo(...prefijos)
+  }
 }
 
-export async function cancelarTurno(id, { motivo }, { signal } = {}) {
-  return api.patch(`/turnos/${id}/cancelar`, { motivo }, { signal })
+export function crearTurno(datos, { signal } = {}) {
+  return mutarTurnos(() => api.post('/turnos', datos, { signal }))
 }
 
-export async function reprogramarTurno(id, { nuevaFechaHoraInicio }, { signal } = {}) {
-  return api.patch(`/turnos/${id}/reprogramar`, { nuevaFechaHoraInicio }, { signal })
+export function cancelarTurno(id, { motivo }, { signal } = {}) {
+  return mutarTurnos(() =>
+    api.patch(`/turnos/${id}/cancelar`, { motivo }, { signal }),
+  )
 }
 
-export async function cambiarEstadoTurno(id, { estado, observaciones }, { signal } = {}) {
-  return api.patch(`/turnos/${id}/estado`, { estado, observaciones }, { signal })
+export function reprogramarTurno(id, { nuevaFechaHoraInicio }, { signal } = {}) {
+  return mutarTurnos(() =>
+    api.patch(
+      `/turnos/${id}/reprogramar`,
+      { nuevaFechaHoraInicio },
+      { signal },
+    ),
+  )
+}
+
+export function cambiarEstadoTurno(
+  id,
+  { estado, observaciones },
+  { signal } = {},
+) {
+  return mutarTurnos(() =>
+    api.patch(`/turnos/${id}/estado`, { estado, observaciones }, { signal }),
+  )
 }

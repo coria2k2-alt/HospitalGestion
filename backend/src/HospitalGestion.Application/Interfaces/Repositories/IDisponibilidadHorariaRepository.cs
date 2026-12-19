@@ -17,6 +17,9 @@ public interface IDisponibilidadHorariaRepository
         DiaSemana dia,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<DisponibilidadHoraria>> ObtenerTodasActivasAsync(
+        CancellationToken cancellationToken = default);
+
     Task<bool> ExisteSuperposicionAsync(
         int medicoId,
         DiaSemana dia,

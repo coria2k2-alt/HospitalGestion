@@ -41,6 +41,14 @@ public class InMemoryMedicoRepository : IMedicoRepository
             .OrderBy(m => m.Id)
             .ToList());
 
-    public Task<bool> ExisteAsync(int id, CancellationToken cancellationToken = default)
-        => Task.FromResult(_medicos.Any(m => m.Id == id));
+    public Task<IReadOnlyList<Medico>> ObtenerTodosParaGestionAsync(
+        CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<Medico>>(_medicos
+            .OrderBy(m => m.Usuario.Apellido)
+            .ThenBy(m => m.Usuario.Nombre)
+            .ThenBy(m => m.Id)
+            .ToList());
+
+    public Task<bool> ExisteAsync(int id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_medicos.Any(m => m.Id == id));
 }

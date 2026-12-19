@@ -1,3 +1,4 @@
+import { dedupeGet, invalidarEnVuelo } from './inflight.js'
 import { getToken } from './tokenStorage.js'
 
 export const SESSION_EXPIRED_EVENT = 'hg:session-expired'
@@ -28,6 +29,10 @@ export class ApiError extends Error {
     this.traceId = traceId
     this.payload = payload
   }
+}
+
+export function isAbortError(error) {
+  return error?.name === 'AbortError'
 }
 
 function buildUrl(path) {
@@ -161,7 +166,7 @@ export async function request(path, options = {}) {
       ...fetchOptions,
     })
   } catch (error) {
-    if (error.name === 'AbortError') {
+    if (isAbortError(error)) {
       throw error
     }
 
@@ -209,4 +214,18 @@ export const api = {
   put: (path, body, options) => request(path, { ...options, body, method: 'PUT' }),
   patch: (path, body, options) => request(path, { ...options, body, method: 'PATCH' }),
   delete: (path, options) => request(path, { ...options, method: 'DELETE' }),
+}
+
+export function dedupeApiGet(path, { signal } = {}) {
+  const token = getToken() ?? 'anonimo'
+
+  return dedupeGet(
+    `GET ${path}:${token}`,
+    () => request(path, { method: 'GET' }),
+    { signal },
+  )
+}
+
+export function invalidarGetEnVuelo(...prefijos) {
+  invalidarEnVuelo(prefijos.map((prefijo) => `GET ${prefijo}`))
 }

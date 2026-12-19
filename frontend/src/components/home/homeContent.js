@@ -91,34 +91,44 @@ export const ACCIONES_POR_ROL = {
       linkLabel: 'Crear usuario',
     },
     {
+      id: 'medicos',
+      title: 'Médicos',
+      description:
+        'Listado de profesionales, matrícula, estado y especialidades con agenda activa.',
+      to: '/admin/medicos',
+      linkLabel: 'Ver médicos',
+    },
+    {
+      id: 'especialidades',
+      title: 'Especialidades',
+      description:
+        'Alta, edición, duración de turnos y activación de las especialidades del hospital.',
+      to: '/admin/especialidades',
+      linkLabel: 'Gestionar especialidades',
+    },
+    {
+      id: 'consultorios',
+      title: 'Consultorios',
+      description:
+        'Catálogo de demostración de espacios y ubicaciones; todavía no se persiste en el backend.',
+      to: '/admin/consultorios',
+      linkLabel: 'Ver catálogo demo',
+    },
+    {
+      id: 'agendas',
+      title: 'Agendas',
+      description:
+        'Disponibilidad horaria semanal de cada médico por especialidad, con alta, edición y activación.',
+      to: '/admin/agendas',
+      linkLabel: 'Gestionar agendas',
+    },
+    {
       id: 'perfil',
       title: 'Mi perfil',
       description:
         'Consultá y actualizá tus datos personales y la información de tu cuenta.',
       to: '/perfil',
       linkLabel: 'Editar mi perfil',
-    },
-    {
-      id: 'medicos',
-      title: 'Médicos',
-      description:
-        'Datos de los profesionales, matrícula y contacto, vinculados a su cuenta.',
-      upcoming: true,
-    },
-    {
-      id: 'especialidades',
-      title: 'Equipos y especialidades',
-      description:
-        'Catálogo de especialidades, duración de los turnos y consulta de información.',
-      to: '/especialidades',
-      linkLabel: 'Ver catálogo',
-    },
-    {
-      id: 'agendas',
-      title: 'Agendas',
-      description:
-        'Disponibilidad horaria de cada médico para la reserva de turnos.',
-      upcoming: true,
     },
   ],
   [ROLES.MEDICO]: [

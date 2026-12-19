@@ -11,4 +11,19 @@ public static class MedicoMapper
         NombreCompleto = $"{medico.Usuario.Nombre} {medico.Usuario.Apellido}".Trim(),
         Matricula = medico.Matricula
     };
+
+    public static MedicoGestionDto ToGestionDto(
+        Medico medico,
+        IReadOnlyList<string> especialidades) => new()
+    {
+        Id = medico.Id,
+        UsuarioId = medico.UsuarioId,
+        NombreCompleto = $"{medico.Usuario.Nombre} {medico.Usuario.Apellido}".Trim(),
+        Email = medico.Usuario.Email,
+        Dni = medico.Usuario.Dni,
+        Matricula = medico.Matricula,
+        TelefonoContacto = medico.TelefonoContacto,
+        Estado = medico.Usuario.Estado,
+        Especialidades = especialidades
+    };
 }

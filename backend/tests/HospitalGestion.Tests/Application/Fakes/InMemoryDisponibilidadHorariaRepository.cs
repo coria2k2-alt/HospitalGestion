@@ -41,6 +41,12 @@ public class InMemoryDisponibilidadHorariaRepository : IDisponibilidadHorariaRep
             .Where(d => d.MedicoId == medicoId && d.Dia == dia)
             .ToList());
 
+    public Task<IReadOnlyList<DisponibilidadHoraria>> ObtenerTodasActivasAsync(
+        CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<DisponibilidadHoraria>>(_disponibilidades
+            .Where(d => d.Activa)
+            .ToList());
+
     public Task<bool> ExisteSuperposicionAsync(
         int medicoId,
         DiaSemana dia,
