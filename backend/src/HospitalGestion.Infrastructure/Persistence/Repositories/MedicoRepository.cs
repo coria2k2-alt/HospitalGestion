@@ -44,6 +44,18 @@ public class MedicoRepository : IMedicoRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Medico>> ObtenerTodosParaGestionAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Medicos
+            .AsNoTracking()
+            .Include(medico => medico.Usuario)
+            .OrderBy(medico => medico.Usuario.Apellido)
+            .ThenBy(medico => medico.Usuario.Nombre)
+            .ThenBy(medico => medico.Id)
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<bool> ExisteAsync(int id, CancellationToken cancellationToken = default) =>
         _context.Medicos.AnyAsync(medico => medico.Id == id, cancellationToken);
 }

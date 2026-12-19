@@ -48,6 +48,15 @@
   gap: var(--space-4);
 }
 
+.admin-filters--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.admin-filters--one {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 520px;
+}
+
 .admin-search-field {
   min-width: 220px;
 }
@@ -63,10 +72,30 @@
   outline: none;
 }
 
+.admin-form .form-field textarea {
+  width: 100%;
+  min-height: 88px;
+  padding: var(--space-3);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  outline: none;
+  resize: vertical;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
 .admin-form .form-field select:focus,
+.admin-form .form-field textarea:focus,
 .admin-filters select:focus {
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.18);
+}
+
+.admin-form .form-field textarea[aria-invalid='true'] {
+  border-color: var(--color-danger);
 }
 
 .admin-form {
@@ -80,6 +109,76 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
+}
+
+.admin-card {
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-agenda-summary {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.admin-agenda-summary-body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.admin-agenda-summary h2 {
+  font-size: clamp(1.15rem, 2.5vw, 1.45rem);
+  line-height: 1.25;
+}
+
+.admin-section-eyebrow {
+  color: var(--color-primary-dark);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.admin-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.admin-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  color: var(--color-primary-dark);
+  background: rgba(15, 118, 110, 0.09);
+  border: 1px solid rgba(15, 118, 110, 0.18);
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.admin-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-checkbox input {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: 0 0 auto;
+  accent-color: var(--color-primary);
 }
 
 .admin-form-actions {
@@ -291,8 +390,17 @@
     grid-template-columns: 1fr;
   }
 
+  .admin-filters--one {
+    max-width: none;
+  }
+
   .admin-form-card {
     padding: var(--space-5);
+  }
+
+  .admin-agenda-summary {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 

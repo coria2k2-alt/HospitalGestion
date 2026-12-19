@@ -1,4 +1,8 @@
-import { api } from './api.js'
+import {
+  api,
+  dedupeApiGet,
+  invalidarGetEnVuelo,
+} from './api.js'
 
 export const DIAS_SEMANA = [
   { id: 1, nombre: 'Lunes' },
@@ -10,51 +14,140 @@ export const DIAS_SEMANA = [
   { id: 7, nombre: 'Domingo' },
 ]
 
-export function getNombreDia(diaId) {
-  const dia = DIAS_SEMANA.find((d) => d.id === Number(diaId))
-  return dia ? dia.nombre : `Día ${diaId}`
+const DIAS_POR_NOMBRE = {
+  lunes: 1,
+  martes: 2,
+  miercoles: 3,
+  jueves: 4,
+  viernes: 5,
+  sabado: 6,
+  domingo: 7,
+}
+
+export function normalizarDiaId(dia) {
+  if (typeof dia === 'number') {
+    return Number.isInteger(dia) && dia >= 1 && dia <= 7 ? dia : null
+  }
+
+  const texto = String(dia ?? '').trim()
+
+  if (!texto) {
+    return null
+  }
+
+  if (/^\d+$/.test(texto)) {
+    return normalizarDiaId(Number(texto))
+  }
+
+  const normalizado = texto
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+
+  return DIAS_POR_NOMBRE[normalizado] ?? null
+}
+
+export function getNombreDia(dia) {
+  const diaId = normalizarDiaId(dia)
+  const encontrado = DIAS_SEMANA.find((item) => item.id === diaId)
+  return encontrado ? encontrado.nombre : `Día ${dia ?? ''}`.trim()
+}
+
+export function normalizarHoraParaInput(hora) {
+  const coincidencia = String(hora ?? '').match(/^(\d{1,2}):(\d{2})/)
+
+  if (!coincidencia) {
+    return ''
+  }
+
+  return `${coincidencia[1].padStart(2, '0')}:${coincidencia[2]}`
 }
 
 function normalizarHora(horaStr) {
-  if (!horaStr) return '00:00:00'
-  if (horaStr.length === 5) {
-    return `${horaStr}:00`
+  const hora = normalizarHoraParaInput(horaStr)
+
+  if (!hora) {
+    return '00:00:00'
   }
-  return horaStr
+
+  return `${hora}:00`
 }
 
-export async function obtenerDisponibilidadesPorMedico(medicoId, { soloActivas, signal } = {}) {
+export function normalizarDisponibilidad(disponibilidad) {
+  const id = Number(disponibilidad?.id)
+  const medicoId = Number(disponibilidad?.medicoId)
+  const especialidadId = Number(disponibilidad?.especialidadId)
+
+  if (!Number.isInteger(id) || id <= 0) {
+    return null
+  }
+
+  return {
+    id,
+    medicoId: Number.isInteger(medicoId) ? medicoId : null,
+    especialidadId: Number.isInteger(especialidadId) ? especialidadId : null,
+    especialidadNombre: String(disponibilidad?.especialidadNombre ?? '').trim(),
+    dia: normalizarDiaId(disponibilidad?.dia),
+    horaInicio: normalizarHoraParaInput(disponibilidad?.horaInicio),
+    horaFin: normalizarHoraParaInput(disponibilidad?.horaFin),
+    activa: disponibilidad?.activa !== false,
+  }
+}
+
+export function obtenerDisponibilidadesPorMedico(
+  medicoId,
+  { soloActivas, signal } = {},
+) {
   const query = new URLSearchParams()
   query.append('medicoId', String(medicoId))
   if (soloActivas !== undefined && soloActivas !== null) {
     query.append('soloActivas', String(soloActivas))
   }
 
-  return api.get(`/disponibilidades?${query.toString()}`, { signal })
+  return dedupeApiGet(`/disponibilidades?${query.toString()}`, { signal })
 }
 
-export async function obtenerDisponibilidadPorId(id, { signal } = {}) {
-  return api.get(`/disponibilidades/${id}`, { signal })
+export function obtenerDisponibilidadPorId(id, { signal } = {}) {
+  return dedupeApiGet(`/disponibilidades/${id}`, { signal })
 }
 
-export async function crearDisponibilidad(datos, { signal } = {}) {
+async function mutarDisponibilidades(ejecutar) {
+  const prefijos = ['/disponibilidades', '/turnos', '/medicos']
+  invalidarGetEnVuelo(...prefijos)
+
+  try {
+    return await ejecutar()
+  } finally {
+    invalidarGetEnVuelo(...prefijos)
+  }
+}
+
+export function crearDisponibilidad(datos, { signal } = {}) {
   const payload = {
     ...datos,
     horaInicio: normalizarHora(datos.horaInicio),
     horaFin: normalizarHora(datos.horaFin),
   }
-  return api.post('/disponibilidades', payload, { signal })
+
+  return mutarDisponibilidades(() =>
+    api.post('/disponibilidades', payload, { signal }),
+  )
 }
 
-export async function actualizarDisponibilidad(id, datos, { signal } = {}) {
+export function actualizarDisponibilidad(id, datos, { signal } = {}) {
   const payload = {
     ...datos,
     horaInicio: normalizarHora(datos.horaInicio),
     horaFin: normalizarHora(datos.horaFin),
   }
-  return api.put(`/disponibilidades/${id}`, payload, { signal })
+
+  return mutarDisponibilidades(() =>
+    api.put(`/disponibilidades/${id}`, payload, { signal }),
+  )
 }
 
-export async function cambiarEstadoDisponibilidad(id, activa, { signal } = {}) {
-  return api.patch(`/disponibilidades/${id}/estado`, { activa }, { signal })
+export function cambiarEstadoDisponibilidad(id, activa, { signal } = {}) {
+  return mutarDisponibilidades(() =>
+    api.patch(`/disponibilidades/${id}/estado`, { activa }, { signal }),
+  )
 }

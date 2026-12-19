@@ -10,6 +10,16 @@ function crearErrorAborto() {
   return error
 }
 
+export function invalidarEnVuelo(prefijo) {
+  const prefijos = Array.isArray(prefijo) ? prefijo : [prefijo]
+
+  for (const clave of Array.from(solicitudesEnVuelo.keys())) {
+    if (prefijos.some((valor) => clave.startsWith(valor))) {
+      solicitudesEnVuelo.delete(clave)
+    }
+  }
+}
+
 export function dedupeGet(clave, ejecutar, { signal } = {}) {
   if (signal?.aborted) {
     return Promise.reject(crearErrorAborto())

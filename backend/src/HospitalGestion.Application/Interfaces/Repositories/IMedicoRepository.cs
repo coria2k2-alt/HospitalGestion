@@ -9,5 +9,7 @@ public interface IMedicoRepository
     Task<IReadOnlyList<Medico>> ObtenerActivosPorEspecialidadAsync(
         int especialidadId,
         CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Medico>> ObtenerTodosParaGestionAsync(
+        CancellationToken cancellationToken = default);
     Task<bool> ExisteAsync(int id, CancellationToken cancellationToken = default);
 }

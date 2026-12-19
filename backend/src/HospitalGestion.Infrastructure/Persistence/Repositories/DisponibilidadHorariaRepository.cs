@@ -55,6 +55,13 @@ public class DisponibilidadHorariaRepository : IDisponibilidadHorariaRepository
             .OrderBy(disponibilidad => disponibilidad.HoraInicio)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<DisponibilidadHoraria>> ObtenerTodasActivasAsync(
+        CancellationToken cancellationToken = default) =>
+        await _context.DisponibilidadesHorarias
+            .AsNoTracking()
+            .Where(disponibilidad => disponibilidad.Activa)
+            .ToListAsync(cancellationToken);
+
     public Task<bool> ExisteSuperposicionAsync(
         int medicoId,
         DiaSemana dia,

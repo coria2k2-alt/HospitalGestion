@@ -1,19 +1,21 @@
-import { api } from './api.js'
-import { dedupeGet } from './inflight.js'
-import { getToken } from './tokenStorage.js'
+import {
+  api,
+  dedupeApiGet,
+  invalidarGetEnVuelo,
+} from './api.js'
 
 export function obtenerPerfil({ signal } = {}) {
-  const token = getToken() ?? 'anonimo'
-
-  return dedupeGet(
-    `GET /usuarios/me:${token}`,
-    () => api.get('/usuarios/me'),
-    { signal },
-  )
+  return dedupeApiGet('/usuarios/me', { signal })
 }
 
-export function actualizarPerfil(payload) {
-  return api.put('/usuarios/me', payload)
+export async function actualizarPerfil(payload) {
+  invalidarGetEnVuelo('/usuarios')
+
+  try {
+    return await api.put('/usuarios/me', payload)
+  } finally {
+    invalidarGetEnVuelo('/usuarios')
+  }
 }
 
 export function getNombreCompleto(perfil) {

@@ -1,36 +1,47 @@
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import UsuarioFormulario from '../../components/admin/UsuarioFormulario.jsx'
-import { crearUsuario } from '../../services/usuariosService.js'
+import { ROLE_IDS, crearUsuario } from '../../services/usuariosService.js'
 
 export default function AdminUsuarioNuevo() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const esAltaMedico = searchParams.get('rol') === 'Medico'
+  const destino = esAltaMedico ? '/admin/medicos' : '/admin/usuarios'
 
   async function handleGuardar(payload) {
     await crearUsuario(payload)
-    navigate('/admin/usuarios', {
-      state: { exito: 'Usuario creado correctamente.' },
+    const esMedicoCreado = Number(payload.rolId) === ROLE_IDS.Medico
+
+    navigate(esMedicoCreado ? '/admin/medicos' : '/admin/usuarios', {
+      state: {
+        exito: esMedicoCreado
+          ? 'Médico creado correctamente. Ya podés configurar su agenda.'
+          : 'Usuario creado correctamente.',
+      },
     })
   }
 
   return (
     <section className="page">
       <header className="page-header">
-        <Link className="admin-back-link" to="/admin/usuarios">
+        <Link className="admin-back-link" to={destino}>
           ← Volver al listado
         </Link>
         <p className="page-eyebrow">Administración</p>
-        <h1>Nuevo usuario</h1>
+        <h1>{esAltaMedico ? 'Nuevo médico' : 'Nuevo usuario'}</h1>
         <p className="page-subtitle">
-          Creá una cuenta de Administrador o Médico. Los pacientes se registran
-          desde la pantalla pública.
+          {esAltaMedico
+            ? 'Creá la cuenta del profesional con su matrícula y teléfono de contacto. Después podrás cargar su agenda.'
+            : 'Creá una cuenta de Administrador o Médico. Los pacientes se registran desde la pantalla pública.'}
         </p>
       </header>
 
       <div className="admin-form-card">
         <UsuarioFormulario
           modo="crear"
+          rolInicial={esAltaMedico ? 'Medico' : null}
           onGuardar={handleGuardar}
-          onCancelar={() => navigate('/admin/usuarios')}
+          onCancelar={() => navigate(destino)}
         />
       </div>
     </section>

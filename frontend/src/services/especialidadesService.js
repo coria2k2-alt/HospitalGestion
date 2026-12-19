@@ -1,4 +1,8 @@
-import { api } from './api.js'
+import {
+  api,
+  dedupeApiGet,
+  invalidarGetEnVuelo,
+} from './api.js'
 import { normalizarTexto } from './navigationSearch.js'
 
 export function normalizarEspecialidad(especialidad) {
@@ -35,7 +39,7 @@ export function filtrarEspecialidades(especialidades, consulta) {
   })
 }
 
-export async function obtenerEspecialidades({ soloActivas, signal } = {}) {
+export function obtenerEspecialidades({ soloActivas, signal } = {}) {
   const query = new URLSearchParams()
   if (soloActivas !== undefined && soloActivas !== null) {
     query.append('soloActivas', String(soloActivas))
@@ -44,21 +48,36 @@ export async function obtenerEspecialidades({ soloActivas, signal } = {}) {
   const queryString = query.toString()
   const path = queryString ? `/especialidades?${queryString}` : '/especialidades'
 
-  return api.get(path, { signal })
+  return dedupeApiGet(path, { signal })
 }
 
-export async function obtenerEspecialidadPorId(id, { signal } = {}) {
-  return api.get(`/especialidades/${id}`, { signal })
+export function obtenerEspecialidadPorId(id, { signal } = {}) {
+  return dedupeApiGet(`/especialidades/${id}`, { signal })
 }
 
-export async function crearEspecialidad(datos, { signal } = {}) {
-  return api.post('/especialidades', datos, { signal })
+async function mutarEspecialidades(ejecutar) {
+  const prefijos = ['/especialidades', '/medicos', '/disponibilidades']
+  invalidarGetEnVuelo(...prefijos)
+
+  try {
+    return await ejecutar()
+  } finally {
+    invalidarGetEnVuelo(...prefijos)
+  }
 }
 
-export async function actualizarEspecialidad(id, datos, { signal } = {}) {
-  return api.put(`/especialidades/${id}`, datos, { signal })
+export function crearEspecialidad(datos, { signal } = {}) {
+  return mutarEspecialidades(() => api.post('/especialidades', datos, { signal }))
 }
 
-export async function cambiarEstadoEspecialidad(id, activa, { signal } = {}) {
-  return api.patch(`/especialidades/${id}/estado`, { activa }, { signal })
+export function actualizarEspecialidad(id, datos, { signal } = {}) {
+  return mutarEspecialidades(() =>
+    api.put(`/especialidades/${id}`, datos, { signal }),
+  )
+}
+
+export function cambiarEstadoEspecialidad(id, activa, { signal } = {}) {
+  return mutarEspecialidades(() =>
+    api.patch(`/especialidades/${id}/estado`, { activa }, { signal }),
+  )
 }

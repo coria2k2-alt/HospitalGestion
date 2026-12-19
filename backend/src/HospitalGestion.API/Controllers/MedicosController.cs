@@ -1,3 +1,4 @@
+using HospitalGestion.API.Authorization;
 using HospitalGestion.Application.DTOs.Medicos;
 using HospitalGestion.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -25,6 +26,16 @@ public sealed class MedicosController : ControllerBase
         var medicos = await _medicoService.ObtenerActivosPorEspecialidadAsync(
             especialidadId,
             cancellationToken);
+
+        return Ok(medicos);
+    }
+
+    [HttpGet("gestion")]
+    [Authorize(Policy = PoliticasAutorizacion.Administrador)]
+    public async Task<ActionResult<IReadOnlyList<MedicoGestionDto>>> ObtenerParaGestion(
+        CancellationToken cancellationToken)
+    {
+        var medicos = await _medicoService.ObtenerParaGestionAsync(cancellationToken);
 
         return Ok(medicos);
     }
