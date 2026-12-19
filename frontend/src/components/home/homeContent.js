@@ -99,26 +99,12 @@ export const ACCIONES_POR_ROL = {
       linkLabel: 'Editar mi perfil',
     },
     {
-      id: 'medicos',
-      title: 'Médicos',
-      description:
-        'Datos de los profesionales, matrícula y contacto, vinculados a su cuenta.',
-      upcoming: true,
-    },
-    {
       id: 'especialidades',
       title: 'Equipos y especialidades',
       description:
         'Catálogo de especialidades, duración de los turnos y consulta de información.',
       to: '/especialidades',
       linkLabel: 'Ver catálogo',
-    },
-    {
-      id: 'agendas',
-      title: 'Agendas',
-      description:
-        'Disponibilidad horaria de cada médico para la reserva de turnos.',
-      upcoming: true,
     },
   ],
   [ROLES.MEDICO]: [

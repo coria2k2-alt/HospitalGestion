@@ -45,11 +45,6 @@ const SECCIONES_POR_ROL = {
           ],
         },
         {
-          label: 'Médicos',
-          disabled: true,
-          keywords: ['medicos', 'profesionales'],
-        },
-        {
           label: 'Especialidades',
           to: '/especialidades',
           keywords: [
@@ -59,16 +54,6 @@ const SECCIONES_POR_ROL = {
             'profesionales',
             'informacion',
           ],
-        },
-        {
-          label: 'Consultorios',
-          disabled: true,
-          keywords: ['consultorios'],
-        },
-        {
-          label: 'Agendas',
-          disabled: true,
-          keywords: ['agendas', 'disponibilidad', 'horarios'],
         },
       ],
     },

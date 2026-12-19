@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import App from './App.jsx'
 import { AuthProvider } from './context/AuthProvider.jsx'
+import { PerfilProvider } from './context/PerfilProvider.jsx'
 import './styles/variables.css'
 import './styles/global.css'
 import './styles/auth.css'
@@ -19,7 +20,9 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
+        <PerfilProvider>
+          <App />
+        </PerfilProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

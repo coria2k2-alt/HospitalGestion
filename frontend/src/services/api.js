@@ -30,6 +30,10 @@ export class ApiError extends Error {
   }
 }
 
+export function isAbortError(error) {
+  return error?.name === 'AbortError'
+}
+
 function buildUrl(path) {
   if (/^https?:\/\//i.test(path)) {
     return path
@@ -161,7 +165,7 @@ export async function request(path, options = {}) {
       ...fetchOptions,
     })
   } catch (error) {
-    if (error.name === 'AbortError') {
+    if (isAbortError(error)) {
       throw error
     }
 

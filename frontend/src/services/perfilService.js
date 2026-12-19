@@ -1,7 +1,15 @@
 import { api } from './api.js'
+import { dedupeGet } from './inflight.js'
+import { getToken } from './tokenStorage.js'
 
-export function obtenerPerfil(options = {}) {
-  return api.get('/usuarios/me', options)
+export function obtenerPerfil({ signal } = {}) {
+  const token = getToken() ?? 'anonimo'
+
+  return dedupeGet(
+    `GET /usuarios/me:${token}`,
+    () => api.get('/usuarios/me'),
+    { signal },
+  )
 }
 
 export function actualizarPerfil(payload) {

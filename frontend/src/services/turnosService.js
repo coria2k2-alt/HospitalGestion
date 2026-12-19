@@ -1,4 +1,6 @@
 import { api } from './api.js'
+import { dedupeGet } from './inflight.js'
+import { getToken } from './tokenStorage.js'
 
 export const MOTIVO_CONSULTA_MAX = 500
 export const MOTIVO_CANCELACION_MAX = 500
@@ -167,8 +169,14 @@ export async function obtenerTurnoPorId(id, { signal } = {}) {
   return api.get(`/turnos/${id}`, { signal })
 }
 
-export async function obtenerTurnosPorPaciente(pacienteId, { signal } = {}) {
-  return api.get(`/turnos/paciente/${pacienteId}`, { signal })
+export function obtenerTurnosPorPaciente(pacienteId, { signal } = {}) {
+  const token = getToken() ?? 'anonimo'
+
+  return dedupeGet(
+    `GET /turnos/paciente/${pacienteId}:${token}`,
+    () => api.get(`/turnos/paciente/${pacienteId}`),
+    { signal },
+  )
 }
 
 export async function obtenerTurnosPorMedico(medicoId, { desde, hasta, signal } = {}) {

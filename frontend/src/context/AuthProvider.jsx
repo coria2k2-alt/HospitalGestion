@@ -7,7 +7,6 @@ import {
   register as registerRequest,
 } from '../services/authService.js'
 import { getTokenClaims } from '../services/jwt.js'
-import { obtenerPerfil } from '../services/perfilService.js'
 import { clearToken } from '../services/tokenStorage.js'
 
 export function AuthProvider({ children }) {
@@ -70,41 +69,6 @@ export function AuthProvider({ children }) {
       window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired)
     }
   }, [expireSession])
-
-  useEffect(() => {
-    if (!session?.token || session.usuario?.nombreCompleto) {
-      return undefined
-    }
-
-    const controller = new AbortController()
-
-    async function hidratarUsuario() {
-      try {
-        const perfil = await obtenerPerfil({ signal: controller.signal })
-
-        if (controller.signal.aborted) {
-          return
-        }
-
-        actualizarUsuarioSesion({
-          email: perfil.email,
-          nombreCompleto: `${perfil.nombre} ${perfil.apellido}`.trim(),
-        })
-      } catch {
-        return
-      }
-    }
-
-    hidratarUsuario()
-
-    return () => {
-      controller.abort()
-    }
-  }, [
-    session?.token,
-    session?.usuario?.nombreCompleto,
-    actualizarUsuarioSesion,
-  ])
 
   useEffect(() => {
     if (!session?.token || typeof window === 'undefined') {
