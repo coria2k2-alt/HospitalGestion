@@ -257,6 +257,32 @@ npm run preview
 
 Si se usa una URL absoluta (`VITE_API_BASE_URL=http://localhost:5207/api`), el navegador llama directo a la API y el origen `http://localhost:4173` debe estar permitido por CORS; la configuración actual no lo incluye. Esta prueba es solo local y no se modifica `appsettings.Development.json` en esta tarea.
 
+### 7.3 Build de producción, `artifacts/` y Docker Compose
+
+Para generar las carpetas de entrega sin Docker:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release/build-release.ps1
+```
+
+Salida esperada: `artifacts/backend/` (publish Release de la API) y `artifacts/frontend/` (`dist` de Vite). El script ejecuta `npm ci`; si un servidor Vite local sigue en ejecución puede bloquear `node_modules` en Windows. En ese caso detenerlo, o usar `-SkipNpmCi` para reutilizar las dependencias ya instaladas. `artifacts/` y `frontend/dist/` están ignorados por git.
+
+La demo con contenedores requiere Docker Desktop activo y los puertos `1433`, `5207` y `8080` libres. Detener antes la API local si está usando `5207`. Resumen:
+
+```powershell
+Copy-Item .env.example .env
+# Editar .env: MSSQL_SA_PASSWORD, JWT_KEY (32+ bytes) y demás variables.
+docker compose up -d db
+# Esperar healthy y aplicar migraciones desde el host (ver docs/notas-despliegue.md, sección 8.2)
+docker compose up -d --build api frontend
+```
+
+- Frontend: `http://localhost:8080`
+- API: `http://localhost:5207` (Production, sin Swagger)
+- Cleanup completo de la demo: `docker compose down -v`
+
+Las migraciones no se aplican automáticamente al iniciar la API. El detalle de variables, migración desde el host, verificación y limitaciones conocidas (`UseForwardedHeaders`, `/health`) está en `docs/notas-despliegue.md`.
+
 ## 8. Comandos de calidad
 
 Backend:
