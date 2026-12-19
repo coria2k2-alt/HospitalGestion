@@ -1,4 +1,4 @@
-# Smoke tests HTTP — Cierre (Tareas #14, #17, #20, #22 y #23)
+# Smoke tests HTTP — Cierre (Tareas #14, #17, #20, #22, #23 y #34)
 
 Script reproducible para validar contra la API real y LocalDB los flujos de:
 
@@ -84,6 +84,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke/api-smoke.ps1 
   concurrente del mismo slot (`1×201 + 1×409`), transiciones de estado
   (`Reservado -> Confirmado -> Atendido`, retrocesos/cancelación por `/estado` `400`,
   enum inválido `400`, terminal `400`, inexistente `404`).
+- **Cobertura QA #34:** cancelación por paciente dueño, médico asignado y administrador;
+  rechazos por médico ajeno (`403`), turno ya `Atendido` (`400`) y motivo de 501
+  caracteres (`400`); choque de horario (`409`); límites de `motivoConsulta` (500) y
+  `observaciones` (1001); validación de médico/especialidad inactivos o inexistentes e
+  IDs inválidos (`400`/`404`/`409`); y fechas de turnos/atenciones serializadas en UTC
+  con sufijo `Z`.
 - **Atenciones e Historia 003:** alta por médico dueño, `403` a paciente/médico ajeno,
   duplicada `409`, sin diagnóstico `400`, turno inexistente `404`, consultas por
   dueño/ajeno/admin, listados por paciente/médico, historia por médico dueño,
@@ -116,4 +122,4 @@ seed (`admin@hospital.local`) sigue existiendo y que las 4 especialidades seed s
 intactas.
 
 El código de salida es `0` si todas las comprobaciones pasan y `1` si falla alguna.
-Resultado esperado en la corrida de cierre: **196/196 PASS**.
+Resultado esperado en la corrida de cierre: **231/231 PASS**.
