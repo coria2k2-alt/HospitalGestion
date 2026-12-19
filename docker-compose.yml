@@ -1,0 +1,60 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "${MSSQL_PID:-Developer}"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Definí MSSQL_SA_PASSWORD en .env}"
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          if [ -x /opt/mssql-tools18/bin/sqlcmd ]; then
+            /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -C -Q "SELECT 1";
+          else
+            /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1";
+          fi
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      AllowedHosts: "${ALLOWED_HOSTS:-localhost;127.0.0.1;api}"
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=HospitalGestionDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True"
+      Jwt__Key: "${JWT_KEY:?Definí JWT_KEY en .env (mínimo 32 bytes)}"
+      Jwt__Issuer: "${JWT_ISSUER:-HospitalGestion.API}"
+      Jwt__Audience: "${JWT_AUDIENCE:-HospitalGestion.Client}"
+      Jwt__ExpiraMinutos: "${JWT_EXPIRA_MINUTOS:-60}"
+      Agenda__ZonaHoraria: "${AGENDA_ZONA_HORARIA:-America/Buenos_Aires}"
+      Cors__AllowedOrigins__0: "${CORS_ALLOWED_ORIGIN_0-http://localhost:8080}"
+      Cors__AllowedOrigins__1: "${CORS_ALLOWED_ORIGIN_1-}"
+    ports:
+      - "5207:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: "${VITE_API_BASE_URL:-/api}"
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+volumes:
+  mssql-data:

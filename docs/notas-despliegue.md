@@ -17,7 +17,7 @@ Opciones habituales:
 1. **Mismo origen:** el frontend y la API se publican bajo el mismo dominio, por ejemplo `https://hospital.example.com/` y `https://hospital.example.com/api`. Es la opción más simple y evita CORS en producción.
 2. **Orígenes separados:** frontend en `https://app.example.com` y API en `https://api.example.com`. Requiere CORS explícito y una URL de API absoluta en el build.
 
-LocalDB es solo para desarrollo. En producción se debe usar SQL Server con una cadena de conexión segura.
+LocalDB es solo para desarrollo local en Windows. En producción y en Docker Compose se debe usar SQL Server; LocalDB no está disponible en contenedores Linux.
 
 ## 2. Variables del frontend
 
@@ -42,6 +42,33 @@ npm run build
 El resultado queda en `frontend/dist/`. No se debe editar el `dist/` a mano; se regenera con el build.
 
 > Si se cambia la URL de la API, hay que volver a compilar. Cambiar `.env` después del build no modifica los archivos ya generados.
+
+En el repositorio solo se versionan los ejemplos `.env.example` y `.env.production.example`. Los archivos `.env`, `.env.production`, `.env.local` y variantes locales están ignorados por git. Copiar el ejemplo a un archivo no versionado, por ejemplo `Copy-Item .env.production.example .env.production`.
+
+## 2.1 Perfiles de ejecución y variables de entorno
+
+| Perfil | Uso | Configuración esperada |
+| --- | --- | --- |
+| `Development` | `dotnet run --launch-profile http` y Vite local | LocalDB en `appsettings.Development.json`, Swagger en `/swagger`, CORS para `http://localhost:5173` y `http://127.0.0.1:5173`, sin redirección HTTPS |
+| `Production` | Contenedor `api` o despliegue real | Variables de entorno, sin Swagger/OpenAPI, `UseHttpsRedirection` activo, CORS explícito, hosts permitidos explícitos |
+
+ASP.NET Core combina configuración en este orden: `appsettings.json` -> `appsettings.{Environment}.json` -> variables de entorno -> User Secrets (solo desarrollo local). Las variables de entorno reemplazan `:` por `__`; por ejemplo `ConnectionStrings:DefaultConnection` se define como `ConnectionStrings__DefaultConnection` y los arreglos CORS se indexan como `Cors__AllowedOrigins__0`, `Cors__AllowedOrigins__1`, etc.
+
+| Variable | Entorno | Obligatoria | Notas |
+| --- | --- | --- | --- |
+| `ASPNETCORE_ENVIRONMENT` | API | Sí en despliegue | `Production` en contenedor/producción; `Development` solo local |
+| `ConnectionStrings__DefaultConnection` | API | Sí en Production | No se versiona; en Compose apunta a `Server=db,1433`, desde el host a `Server=localhost,1433` |
+| `Jwt__Key` | API | Sí | Mínimo 32 bytes; User Secrets en Development, variable o gestor de secretos en Production |
+| `Jwt__Issuer` | API | Recomendada | Valor por defecto `HospitalGestion.API` en `appsettings.json` |
+| `Jwt__Audience` | API | Recomendada | Valor por defecto `HospitalGestion.Client` |
+| `Jwt__ExpiraMinutos` | API | Opcional | Entre 1 y 1440; valor por defecto 60 |
+| `Agenda__ZonaHoraria` | API | Recomendada | Zona IANA válida; por defecto `America/Buenos_Aires` |
+| `Cors__AllowedOrigins__0..N` | API | Condicional | Orígenes explícitos con esquema y puerto, sin rutas ni comodines. Puede quedar vacío solo si frontend y API comparten origen mediante proxy `/api` |
+| `AllowedHosts` | API | Recomendada en Production | Hosts separados por `;`; `appsettings.json` trae `*` como valor base y debe restringirse por entorno |
+| `ASPNETCORE_URLS` | API | Sí en contenedor | `http://+:8080` |
+| `VITE_API_BASE_URL` | Frontend | Sí en build | Se resuelve en tiempo de build; `/api` con proxy inverso o URL absoluta de la API |
+
+La API falla al iniciar si falta la cadena de conexión, si `Jwt:Key` no alcanza los 32 bytes o si `Agenda:ZonaHoraria` es inválida. Ese comportamiento es intencional: evita levantar un proceso de producción con configuración incompleta.
 
 ## 3. Proxy inverso y mismo origen
 
@@ -173,7 +200,7 @@ Reglas:
 - No incluir rutas: CORS compara origen, no URL completa.
 - Configurar los orígenes por entorno, no hardcodear producción en Development.
 
-La API actual permite en Development `http://localhost:5173` y `http://127.0.0.1:5173`. Para producción, agregar una política equivalente con los dominios reales.
+La API actual permite en Development `http://localhost:5173` y `http://127.0.0.1:5173`. En Docker Compose, el frontend en `http://localhost:8080` llama a `/api` por el proxy de Nginx (mismo origen) y además se configura `CORS_ALLOWED_ORIGIN_0=http://localhost:8080` como ejemplo explícito. Dejar `Cors:AllowedOrigins` vacío solo es válido si el frontend siempre accede por el proxy `/api` del mismo origen; si hay orígenes separados, configurar cada uno en `Cors__AllowedOrigins__N`.
 
 ## 6. Secretos y configuración de API
 
@@ -183,7 +210,10 @@ En producción, no usar User Secrets. Inyectar configuración por variables de e
 Jwt__Key=<clave-de-produccion>
 ConnectionStrings__DefaultConnection=<cadena-de-produccion>
 ASPNETCORE_ENVIRONMENT=Production
+AllowedHosts=hospital.example.com;www.hospital.example.com
 ```
+
+`AllowedHosts` es una lista separada por `;`. Dejarlo en `*` simplifica una demo local, pero en producción conviene limitarlo a los hosts reales para reducir riesgos de host header spoofing. La configuración base está en `appsettings.json`; se sobrescribe con la variable de entorno o con `AllowedHosts__0`, `AllowedHosts__1`, etc. (el formato separado por `;` es el más simple).
 
 Recomendaciones:
 
@@ -225,10 +255,116 @@ npm run preview
 
 En ese caso el navegador llama directo a la API y el origen `http://localhost:4173` debe estar permitido por CORS. La configuración Development actual no lo incluye; no se debe editar `appsettings.Development.json` solo para esta prueba. Si se define `preview.proxy`, se sobreescribe el proxy heredado y hay que mantener ambos destinos coherentes.
 
+## 8.1 Build de carpetas para entrega (`artifacts/`)
+
+El script `scripts/release/build-release.ps1` genera dos carpetas listas para publicar sin Docker:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release/build-release.ps1
+```
+
+Resultado esperado:
+
+```text
+artifacts/backend/   -> publish Release de HospitalGestion.API (incluye dll y appsettings)
+artifacts/frontend/  -> dist estático de Vite (index.html + assets)
+```
+
+El script ejecuta `npm ci`, por lo que no debe haber un servidor Vite en ejecución bloqueando `node_modules`. Si solo se desea recompilar con las dependencias ya instaladas, existe `-SkipNpmCi`. Se puede cambiar la URL compilada en el frontend con `-ViteApiBaseUrl`, por ejemplo:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release/build-release.ps1 -ViteApiBaseUrl '/api'
+```
+
+Equivalente manual:
+
+```powershell
+dotnet publish backend/src/HospitalGestion.API/HospitalGestion.API.csproj -c Release -o artifacts/backend
+cd frontend
+npm ci
+$env:VITE_API_BASE_URL = '/api'
+npm run build
+cd ..
+Copy-Item -LiteralPath frontend/dist -Destination artifacts/frontend -Recurse
+```
+
+`artifacts/` está ignorado por git y se regenera en cada build; no editar sus archivos a mano. El backend publicado sigue necesitando `ASPNETCORE_ENVIRONMENT=Production`, cadena de conexión y `Jwt__Key` por variables de entorno; no se deben copiar secretos dentro de la carpeta.
+
+## 8.2 Docker Compose (demo limpia)
+
+El archivo `docker-compose.yml` define tres servicios: `db` (SQL Server 2022 Linux), `api` (.NET 9 en `Production`, puerto host `5207`) y `frontend` (Nginx con SPA y proxy `/api`, puerto host `8080`). Requiere Docker Desktop/daemon activo y los puertos `1433`, `5207` y `8080` libres.
+
+1. Crear el archivo de entorno local a partir del ejemplo y reemplazar los placeholders:
+
+```powershell
+Copy-Item .env.example .env
+# Editar .env: MSSQL_SA_PASSWORD, JWT_KEY, ALLOWED_HOSTS, CORS_ALLOWED_ORIGIN_0, etc.
+```
+
+`MSSQL_SA_PASSWORD` y `JWT_KEY` son obligatorias para `docker compose`. `JWT_KEY` debe tener al menos 32 bytes. El archivo `.env` está ignorado por git; no versionarlo.
+
+2. Levantar solo la base para aplicar migraciones desde el host:
+
+```powershell
+docker compose up -d db
+docker compose ps
+```
+
+3. Con `db` en estado `healthy`, aplicar migraciones desde el host (sin auto-migración en la API):
+
+```powershell
+dotnet tool restore
+$env:ConnectionStrings__DefaultConnection = "Server=localhost,1433;Database=HospitalGestionDb;User Id=sa;Password=<MSSQL_SA_PASSWORD>;TrustServerCertificate=True;MultipleActiveResultSets=True"
+dotnet ef database update --project backend/src/HospitalGestion.Infrastructure --startup-project backend/src/HospitalGestion.Infrastructure
+Remove-Item Env:ConnectionStrings__DefaultConnection
+```
+
+La cadena debe coincidir con la contraseña de `.env` (o copiar `HOST_CONNECTION_STRING` desde `.env`). La API no aplica migraciones al arrancar, ni en local ni en Docker.
+
+4. Levantar API y frontend:
+
+```powershell
+docker compose up -d --build api frontend
+docker compose ps
+```
+
+- Frontend: `http://localhost:8080` (deep links como `/login` o `/admin/usuarios/3/editar` deben devolver `index.html`).
+- API directa: `http://localhost:5207` (sin Swagger en `Production`; `/swagger` y `/openapi/v1.json` deben responder `404`).
+- Proxy del frontend: `http://localhost:8080/api/...` reenvía a `api:8080` dentro de la red de Compose.
+- `VITE_API_BASE_URL` se pasa como build arg; si se cambia, hay que reconstruir la imagen del frontend.
+
+5. Verificación mínima de la demo:
+
+```powershell
+curl.exe -i http://localhost:5207/api/usuarios/me
+curl.exe -o NUL -w "%{http_code}`n" http://localhost:5207/swagger/index.html
+curl.exe -o NUL -w "%{http_code}`n" http://localhost:8080/login
+curl.exe -i http://localhost:8080/api/usuarios/me
+```
+
+Esperado: `401` con `application/problem+json` en `/api/usuarios/me` (directo y por proxy), `404` en Swagger dentro de `Production`, `200 text/html` en `/login`, y `Access-Control-Allow-Origin: http://localhost:8080` en el preflight solo para el origen configurado. El admin seed `admin@hospital.local` sigue requiriendo su contraseña fuera de banda; no se crea ningún admin desde Compose.
+
+6. Limpieza de la demo:
+
+```powershell
+docker compose down -v
+```
+
+`-v` elimina el volumen `hospitalgestion_mssql-data` y deja la demo limpia para repetirla. No ejecutar `cleanup-localdb.ps1` contra este SQL Server en contenedor: está pensado para LocalDB y usa autenticación de Windows. Para producción real, usar un usuario SQL de mínimo privilegio en lugar de `sa`.
+
+### 8.2.1 Limitaciones conocidas de la configuración actual
+
+- `Program.cs` no tiene `UseForwardedHeaders()`. Si Nginx o un proxy inverso termina TLS y `UseHttpsRedirection` está activo, hay que agregar forwarded headers confiables o documentar/ajustar el esquema interno para evitar redirecciones incorrectas. Queda como mejora pendiente.
+- No existe endpoint `/health`. El healthcheck de Compose solo cubre `db`; `api` y `frontend` se verifican con HTTP (`/api/usuarios/me` y `/login`). Agregar `/health` requiere modificar la API y quedó fuera de esta tarea.
+- Docker Compose usa SQL Server con `sa` y `TrustServerCertificate=True` solo para demo local; no es una configuración de producción.
+- La API escribe advertencias de Data Protection porque las claves efímeras del contenedor no se persisten; el flujo actual usa JWT y no depende de cookies, pero en producción conviene persistir esas claves si se agregan escenarios que las usen.
+- Las migraciones se aplican desde el host; un despliegue productivo debe ejecutarlas como paso controlado con backup previo y no automáticamente al iniciar la API.
+
 ## 9. Checklist de despliegue
 
 - [ ] `dotnet build backend/HospitalGestion.sln -c Release` sin errores.
-- [ ] `dotnet test` (si existen tests) sin fallos.
+- [ ] `dotnet test backend/HospitalGestion.sln -c Release` sin fallos.
+- [ ] `scripts/release/build-release.ps1` genera `artifacts/backend` y `artifacts/frontend`.
 - [ ] `npm ci` reproducible.
 - [ ] `npm run lint` sin errores.
 - [ ] `npm run build` sin errores.
@@ -236,11 +372,14 @@ En ese caso el navegador llama directo a la API y el origen `http://localhost:41
 - [ ] `dist/` generado y publicado.
 - [ ] Fallback SPA configurado y probado en una ruta profunda.
 - [ ] `/api/*` llega a la API y no al fallback.
-- [ ] CORS limitado a los orígenes reales.
-- [ ] Secretos inyectados por entorno.
-- [ ] Swagger deshabilitado en Production.
-- [ ] Migraciones aplicadas con backup previo.
+- [ ] CORS limitado a los orígenes reales (o vacío solo con proxy `/api` en mismo origen).
+- [ ] `AllowedHosts` restringido a los hosts reales en Production.
+- [ ] Secretos inyectados por entorno (`ConnectionStrings__DefaultConnection`, `Jwt__Key`, etc.).
+- [ ] `ASPNETCORE_ENVIRONMENT=Production` y `ASPNETCORE_URLS` correctos.
+- [ ] Swagger deshabilitado en Production (`/swagger` y `/openapi/v1.json` devuelven 404).
+- [ ] Migraciones aplicadas desde el host o paso controlado, con backup previo.
 - [ ] HTTPS y cabeceras de seguridad configuradas en el proxy.
+- [ ] Si se usa Docker Compose: `docker compose up -d db`, migración desde el host, `docker compose up -d --build api frontend`, preflight CORS y `docker compose down -v` verificados.
 - [ ] Smoke test contra el entorno desplegado.
 - [ ] Limpieza de datos QA si el entorno es compartido.
 

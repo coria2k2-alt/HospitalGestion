@@ -49,6 +49,25 @@ npm run dev
 
 La contraseña del admin seed (`admin@hospital.local`) no está en el repositorio. Se recibe fuera de banda y, para scripts, se pasa por `HG_ADMIN_PASSWORD` o por parámetro.
 
+## Build de producción y demo con Docker
+
+```powershell
+# Carpetas listas para publicar en artifacts/backend y artifacts/frontend
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release/build-release.ps1
+
+# Demo limpia con SQL Server, API y Nginx (requiere Docker Desktop y .env)
+Copy-Item .env.example .env
+# Editar .env y seguir docs/notas-despliegue.md (sección 8.2)
+docker compose up -d db
+# Con db healthy, aplicar migraciones desde el host:
+# $env:ConnectionStrings__DefaultConnection = "<HOST_CONNECTION_STRING de .env>"
+# dotnet tool restore; dotnet ef database update --project backend/src/HospitalGestion.Infrastructure --startup-project backend/src/HospitalGestion.Infrastructure
+docker compose up -d --build api frontend
+docker compose down -v
+```
+
+La API no aplica migraciones al arrancar: se ejecutan desde el host con `dotnet ef database update`. Las variables obligatorias, el detalle de Docker, `AllowedHosts`, CORS y las limitaciones conocidas (`UseForwardedHeaders`, `/health`) están en [Notas de despliegue y deep links](docs/notas-despliegue.md).
+
 ## Documentación
 
 - [Guía de ejecución local](docs/guia-ejecucion-local.md)

@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/.idea/
+**/*.user
+**/*.suo
+**/TestResults/
+**/*.log
+tests/
+**/.env
+**/.env.*
+!**/.env.example
+Dockerfile
+.dockerignore
