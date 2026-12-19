@@ -686,6 +686,17 @@ VALUES (@usuarioId, N'Administrador temporal QA22');
     }
     Check-Status 'PATCH /api/especialidades/{id}/estado (Inactiva)' $desactivarEspecialidad 204
 
+    $disponiblesEspecialidadInactiva = Invoke-Api -Method GET -Path "/api/turnos/disponibles?medicoId=$medicoId1&especialidadId=$especialidadId&fecha=2099-01-07" -Token $paciente1Token
+    Check-Status 'GET /api/turnos/disponibles con especialidad inactiva (400)' $disponiblesEspecialidadInactiva 400
+
+    $reservarEspecialidadInactiva = Invoke-Api -Method POST -Path '/api/turnos' -Token $paciente1Token -Body @{
+        medicoId = $medicoId1
+        especialidadId = $especialidadId
+        fechaHoraInicio = '2099-01-07T12:00:00Z'
+        motivoConsulta = 'Especialidad inactiva'
+    }
+    Check-Status 'POST /api/turnos con especialidad inactiva (400)' $reservarEspecialidadInactiva 400
+
     $reactivarEspecialidad = Invoke-Api -Method PATCH -Path "/api/especialidades/$especialidadId/estado" -Token $adminToken -Body @{
         activa = $true
     }
@@ -715,18 +726,24 @@ VALUES (@usuarioId, N'Administrador temporal QA22');
     $slotLocal09 = [DateTime]::SpecifyKind($fechaLocal.AddHours(9), [DateTimeKind]::Unspecified)
     $slotLocal0930 = [DateTime]::SpecifyKind($fechaLocal.AddHours(9).AddMinutes(30), [DateTimeKind]::Unspecified)
     $slotLocal10 = [DateTime]::SpecifyKind($fechaLocal.AddHours(10), [DateTimeKind]::Unspecified)
+    $slotLocal1030 = [DateTime]::SpecifyKind($fechaLocal.AddHours(10).AddMinutes(30), [DateTimeKind]::Unspecified)
     $slotLocal11 = [DateTime]::SpecifyKind($fechaLocal.AddHours(11), [DateTimeKind]::Unspecified)
+    $slotLocal1130 = [DateTime]::SpecifyKind($fechaLocal.AddHours(11).AddMinutes(30), [DateTimeKind]::Unspecified)
     $slotLocal13 = [DateTime]::SpecifyKind($fechaLocal.AddHours(13), [DateTimeKind]::Unspecified)
 
     $slotUtc09 = [TimeZoneInfo]::ConvertTimeToUtc($slotLocal09, $tz)
     $slotUtc0930 = [TimeZoneInfo]::ConvertTimeToUtc($slotLocal0930, $tz)
     $slotUtc10 = [TimeZoneInfo]::ConvertTimeToUtc($slotLocal10, $tz)
+    $slotUtc1030 = [TimeZoneInfo]::ConvertTimeToUtc($slotLocal1030, $tz)
     $slotUtc11 = [TimeZoneInfo]::ConvertTimeToUtc($slotLocal11, $tz)
+    $slotUtc1130 = [TimeZoneInfo]::ConvertTimeToUtc($slotLocal1130, $tz)
     $slotUtc13 = [TimeZoneInfo]::ConvertTimeToUtc($slotLocal13, $tz)
     $slotIso09 = $slotUtc09.ToString('yyyy-MM-ddTHH:mm:ssZ')
     $slotIso0930 = $slotUtc0930.ToString('yyyy-MM-ddTHH:mm:ssZ')
     $slotIso10 = $slotUtc10.ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $slotIso1030 = $slotUtc1030.ToString('yyyy-MM-ddTHH:mm:ssZ')
     $slotIso11 = $slotUtc11.ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $slotIso1130 = $slotUtc1130.ToString('yyyy-MM-ddTHH:mm:ssZ')
     $slotIso13 = $slotUtc13.ToString('yyyy-MM-ddTHH:mm:ssZ')
 
     $crearDisponibilidadPaciente = Invoke-Api -Method POST -Path '/api/disponibilidades' -Token $paciente1Token -Body @{
@@ -812,6 +829,18 @@ VALUES (@usuarioId, N'Administrador temporal QA22');
     }
     Check 'Franjas disponibles incluyen el slot esperado' $slotEncontrado
 
+    $disponiblesMedicoIdInvalido = Invoke-Api -Method GET -Path "/api/turnos/disponibles?medicoId=0&especialidadId=$especialidadId&fecha=$fechaLocalTexto" -Token $paciente1Token
+    Check-Status 'GET /api/turnos/disponibles con medicoId invalido (400)' $disponiblesMedicoIdInvalido 400
+
+    $disponiblesMedicoInexistente = Invoke-Api -Method GET -Path "/api/turnos/disponibles?medicoId=999999&especialidadId=$especialidadId&fecha=$fechaLocalTexto" -Token $paciente1Token
+    Check-Status 'GET /api/turnos/disponibles con medico inexistente (404)' $disponiblesMedicoInexistente 404
+
+    $disponiblesEspecialidadIdInvalida = Invoke-Api -Method GET -Path "/api/turnos/disponibles?medicoId=$medicoId1&especialidadId=0&fecha=$fechaLocalTexto" -Token $paciente1Token
+    Check-Status 'GET /api/turnos/disponibles con especialidadId invalido (400)' $disponiblesEspecialidadIdInvalida 400
+
+    $disponiblesEspecialidadInexistente = Invoke-Api -Method GET -Path "/api/turnos/disponibles?medicoId=$medicoId1&especialidadId=999999&fecha=$fechaLocalTexto" -Token $paciente1Token
+    Check-Status 'GET /api/turnos/disponibles con especialidad inexistente (404)' $disponiblesEspecialidadInexistente 404
+
     $reservarComoMedico = Invoke-Api -Method POST -Path '/api/turnos' -Token $medico1Token -Body @{
         medicoId = $medicoId1
         especialidadId = $especialidadId
@@ -819,6 +848,55 @@ VALUES (@usuarioId, N'Administrador temporal QA22');
         motivoConsulta = 'No permitido para médico'
     }
     Check-Status 'POST /api/turnos con médico (403)' $reservarComoMedico 403
+
+    $reservarMedicoIdInvalido = Invoke-Api -Method POST -Path '/api/turnos' -Token $paciente1Token -Body @{
+        medicoId = 0
+        especialidadId = $especialidadId
+        fechaHoraInicio = $slotIso09
+        motivoConsulta = 'Medico invalido'
+    }
+    Check-Status 'POST /api/turnos con medicoId invalido (400)' $reservarMedicoIdInvalido 400
+
+    $reservarMedicoInexistente = Invoke-Api -Method POST -Path '/api/turnos' -Token $paciente1Token -Body @{
+        medicoId = 999999
+        especialidadId = $especialidadId
+        fechaHoraInicio = $slotIso09
+        motivoConsulta = 'Medico inexistente'
+    }
+    Check-Status 'POST /api/turnos con medico inexistente (404)' $reservarMedicoInexistente 404
+
+    $reservarEspecialidadIdInvalida = Invoke-Api -Method POST -Path '/api/turnos' -Token $paciente1Token -Body @{
+        medicoId = $medicoId1
+        especialidadId = 0
+        fechaHoraInicio = $slotIso09
+        motivoConsulta = 'Especialidad invalida'
+    }
+    Check-Status 'POST /api/turnos con especialidadId invalido (400)' $reservarEspecialidadIdInvalida 400
+
+    $reservarEspecialidadInexistente = Invoke-Api -Method POST -Path '/api/turnos' -Token $paciente1Token -Body @{
+        medicoId = $medicoId1
+        especialidadId = 999999
+        fechaHoraInicio = $slotIso09
+        motivoConsulta = 'Especialidad inexistente'
+    }
+    Check-Status 'POST /api/turnos con especialidad inexistente (404)' $reservarEspecialidadInexistente 404
+
+    $reservarMotivoExcesivo = Invoke-Api -Method POST -Path '/api/turnos' -Token $paciente1Token -Body @{
+        medicoId = $medicoId1
+        especialidadId = $especialidadId
+        fechaHoraInicio = $slotIso1130
+        motivoConsulta = ('x' * 501)
+    }
+    Check-Status 'POST /api/turnos con motivoConsulta de 501 caracteres (400)' $reservarMotivoExcesivo 400
+
+    $reservarParaOtroPaciente = Invoke-Api -Method POST -Path '/api/turnos' -Token $paciente1Token -Body @{
+        medicoId = $medicoId1
+        especialidadId = $especialidadId
+        pacienteId = $paciente2Id
+        fechaHoraInicio = $slotIso1130
+        motivoConsulta = 'Reserva para otro paciente'
+    }
+    Check-Status 'POST /api/turnos de paciente para otro paciente (403)' $reservarParaOtroPaciente 403
 
     $reservarPasado = Invoke-Api -Method POST -Path '/api/turnos' -Token $paciente1Token -Body @{
         medicoId = $medicoId1
@@ -859,6 +937,12 @@ VALUES (@usuarioId, N'Administrador temporal QA22');
     $turno2Id = Get-JsonField $crearTurno2 'id'
 
     $obtenerTurnoPaciente1 = Invoke-Api -Method GET -Path "/api/turnos/$turno1Id" -Token $paciente1Token
+    Check 'GET /api/turnos/{id} serializa fechaHoraInicio en UTC (Z)' (
+        $obtenerTurnoPaciente1.Content -match '"fechaHoraInicio":"[^"]+Z"')
+    Check 'GET /api/turnos/{id} serializa fechaCreacion en UTC (Z)' (
+        $obtenerTurnoPaciente1.Content -match '"fechaCreacion":"[^"]+Z"')
+    Check 'GET /api/turnos/{id} serializa fechaActualizacion en UTC (Z)' (
+        $obtenerTurnoPaciente1.Content -match '"fechaActualizacion":"[^"]+Z"')
     Check-Status 'GET /api/turnos/{id} con paciente dueño' $obtenerTurnoPaciente1 200
 
     $obtenerTurnoPaciente2 = Invoke-Api -Method GET -Path "/api/turnos/$turno1Id" -Token $paciente2Token
@@ -877,6 +961,9 @@ VALUES (@usuarioId, N'Administrador temporal QA22');
     Check-Status 'GET /api/turnos/{id} inexistente' $turnoInexistente 404
 
     $turnosPaciente1 = Invoke-Api -Method GET -Path "/api/turnos/paciente/$paciente1Id" -Token $paciente1Token
+    Check 'GET /api/turnos/paciente/{id} serializa fechas en UTC (Z)' (
+        $turnosPaciente1.Content -match '"fechaHoraInicio":"[^"]+Z"' -and
+        $turnosPaciente1.Content -match '"fechaHoraFin":"[^"]+Z"')
     Check-Status 'GET /api/turnos/paciente/{id} con paciente dueño' $turnosPaciente1 200
 
     $turnosPacienteAjeno = Invoke-Api -Method GET -Path "/api/turnos/paciente/$paciente1Id" -Token $paciente2Token
@@ -949,6 +1036,54 @@ VALUES (@usuarioId, N'Administrador temporal QA22');
     }
     Check-Status 'PATCH /api/turnos/{id}/reprogramar cancelado (400)' $reprogramarCancelado 400
 
+    $crearTurno3 = Invoke-Api -Method POST -Path '/api/turnos' -Token $paciente1Token -Body @{
+        medicoId = $medicoId1
+        especialidadId = $especialidadId
+        fechaHoraInicio = $slotIso1130
+        motivoConsulta = ('x' * 500)
+    }
+    Check-Status 'POST /api/turnos con motivoConsulta de 500 caracteres' $crearTurno3 201
+    $turno3Id = Get-JsonField $crearTurno3 'id'
+    Check 'Alta con motivoConsulta de 500 caracteres devuelve Id' ($turno3Id -gt 0)
+    Check 'MotivoConsulta de 500 caracteres se persiste completo' (
+        (Get-JsonField $crearTurno3 'motivoConsulta').Length -eq 500)
+
+    $cancelarTurno3MedicoAjeno = Invoke-Api -Method PATCH -Path "/api/turnos/$turno3Id/cancelar" -Token $medico2Token -Body @{
+        motivo = 'No es su turno'
+    }
+    Check-Status 'PATCH /api/turnos/{id}/cancelar con otro medico (403)' $cancelarTurno3MedicoAjeno 403
+
+    $cancelarTurno3Admin = Invoke-Api -Method PATCH -Path "/api/turnos/$turno3Id/cancelar" -Token $adminToken -Body @{
+        motivo = 'Cancelado por administrador'
+    }
+    Check-Status 'PATCH /api/turnos/{id}/cancelar con administrador' $cancelarTurno3Admin 200
+    Check 'Turno cancelado por administrador queda Cancelado' ((Get-JsonField $cancelarTurno3Admin 'estado') -eq 'Cancelado')
+
+    $crearTurno4 = Invoke-Api -Method POST -Path '/api/turnos' -Token $paciente2Token -Body @{
+        medicoId = $medicoId1
+        especialidadId = $especialidadId
+        fechaHoraInicio = $slotIso1030
+        motivoConsulta = 'Turno QA extra para cancelacion'
+    }
+    Check-Status 'POST /api/turnos (turno QA extra)' $crearTurno4 201
+    $turno4Id = Get-JsonField $crearTurno4 'id'
+
+    $cancelarTurno4MotivoExcesivo = Invoke-Api -Method PATCH -Path "/api/turnos/$turno4Id/cancelar" -Token $paciente2Token -Body @{
+        motivo = ('y' * 501)
+    }
+    Check-Status 'PATCH /api/turnos/{id}/cancelar con motivo de 501 caracteres (400)' $cancelarTurno4MotivoExcesivo 400
+
+    $cancelarTurno4MedicoAjeno = Invoke-Api -Method PATCH -Path "/api/turnos/$turno4Id/cancelar" -Token $medico2Token -Body @{
+        motivo = 'No es su turno'
+    }
+    Check-Status 'PATCH /api/turnos/{id}/cancelar con medico ajeno (403)' $cancelarTurno4MedicoAjeno 403
+
+    $cancelarTurno4MedicoAsignado = Invoke-Api -Method PATCH -Path "/api/turnos/$turno4Id/cancelar" -Token $medico1Token -Body @{
+        motivo = 'Cancelado por medico asignado'
+    }
+    Check-Status 'PATCH /api/turnos/{id}/cancelar con medico asignado' $cancelarTurno4MedicoAsignado 200
+    Check 'Turno cancelado por medico queda Cancelado' ((Get-JsonField $cancelarTurno4MedicoAsignado 'estado') -eq 'Cancelado')
+
     $concurrentes = Invoke-ApiParallel `
         -First @{
             Method = 'POST'; Path = '/api/turnos'; Token = $paciente1Token
@@ -1001,12 +1136,23 @@ VALUES (@usuarioId, N'Administrador temporal QA22');
     }
     Check-Status 'PATCH /api/turnos/{id}/estado con enum inválido (400)' $estadoTurnoInvalido 400
 
+    $observacionesExcesivas = Invoke-Api -Method PATCH -Path "/api/turnos/$turno1Id/estado" -Token $medico1Token -Body @{
+        estado = 'Atendido'
+        observaciones = ('z' * 1001)
+    }
+    Check-Status 'PATCH /api/turnos/{id}/estado con observaciones de 1001 caracteres (400)' $observacionesExcesivas 400
+
     $atenderTurno = Invoke-Api -Method PATCH -Path "/api/turnos/$turno1Id/estado" -Token $medico1Token -Body @{
         estado = 'Atendido'
         observaciones = 'Atendido en QA22'
     }
     Check-Status 'PATCH /api/turnos/{id}/estado Confirmado -> Atendido' $atenderTurno 200
     Check 'Turno queda Atendido' ((Get-JsonField $atenderTurno 'estado') -eq 'Atendido')
+
+    $cancelarTurnoAtendido = Invoke-Api -Method PATCH -Path "/api/turnos/$turno1Id/cancelar" -Token $medico1Token -Body @{
+        motivo = 'Turno ya atendido'
+    }
+    Check-Status 'PATCH /api/turnos/{id}/cancelar sobre turno Atendido (400)' $cancelarTurnoAtendido 400
 
     $transicionDesdeTerminal = Invoke-Api -Method PATCH -Path "/api/turnos/$turno1Id/estado" -Token $medico1Token -Body @{
         estado = 'Confirmado'
@@ -1017,6 +1163,27 @@ VALUES (@usuarioId, N'Administrador temporal QA22');
         estado = 'Confirmado'
     }
     Check-Status 'PATCH /api/turnos/{id}/estado inexistente (404)' $estadoTurnoInexistente 404
+
+    $desactivarMedico2 = Invoke-Api -Method PATCH -Path "/api/usuarios/$medico2UsuarioId/estado" -Token $adminToken -Body @{
+        estado = 'Inactivo'
+    }
+    Check-Status 'PATCH desactivar medico QA 2 para validar turnos (204)' $desactivarMedico2 204
+
+    $disponiblesMedicoInactivo = Invoke-Api -Method GET -Path "/api/turnos/disponibles?medicoId=$medicoId2&especialidadId=$especialidadId&fecha=$fechaLocalTexto" -Token $paciente1Token
+    Check-Status 'GET /api/turnos/disponibles con medico inactivo (400)' $disponiblesMedicoInactivo 400
+
+    $reservarMedicoInactivo = Invoke-Api -Method POST -Path '/api/turnos' -Token $paciente1Token -Body @{
+        medicoId = $medicoId2
+        especialidadId = $especialidadId
+        fechaHoraInicio = $slotIso1130
+        motivoConsulta = 'Medico inactivo'
+    }
+    Check-Status 'POST /api/turnos con medico inactivo (400)' $reservarMedicoInactivo 400
+
+    $reactivarMedico2 = Invoke-Api -Method PATCH -Path "/api/usuarios/$medico2UsuarioId/estado" -Token $adminToken -Body @{
+        estado = 'Activo'
+    }
+    Check-Status 'PATCH reactivar medico QA 2 tras validar turnos (204)' $reactivarMedico2 204
 
     Write-Section 'Atenciones e Historia Clínica (003)'
 
@@ -1061,6 +1228,8 @@ VALUES (@usuarioId, N'Administrador temporal QA22');
     Check-Status 'POST /api/atenciones con turno inexistente (404)' $crearAtencionTurnoInexistente 404
 
     $obtenerAtencionMedico1 = Invoke-Api -Method GET -Path "/api/atenciones/$atencionId" -Token $medico1Token
+    Check 'GET /api/atenciones/{id} serializa fechaCreacion en UTC (Z)' (
+        $obtenerAtencionMedico1.Content -match '"fechaCreacion":"[^"]+Z"')
     Check-Status 'GET /api/atenciones/{id} con médico dueño' $obtenerAtencionMedico1 200
 
     $obtenerAtencionPaciente1 = Invoke-Api -Method GET -Path "/api/atenciones/$atencionId" -Token $paciente1Token
@@ -1286,6 +1455,8 @@ VALUES (@usuarioId, N'Administrador temporal QA22');
     $cerrarAtencion = Invoke-Api -Method PATCH -Path "/api/atenciones/$atencionId/cerrar" -Token $medico1Token -Body @{
         observacionesCierre = 'Cierre QA22'
     }
+    Check 'PATCH /api/atenciones/{id}/cerrar serializa fechaCierre en UTC (Z)' (
+        $cerrarAtencion.Content -match '"fechaCierre":"[^"]+Z"')
     Check-Status 'PATCH /api/atenciones/{id}/cerrar (médico dueño)' $cerrarAtencion 200
     Check 'Atención queda Cerrada' ((Get-JsonField $cerrarAtencion 'estado') -eq 'Cerrada')
 

@@ -282,7 +282,7 @@ dotnet test backend/HospitalGestion.sln --filter "FullyQualifiedName~Disponibili
 dotnet test backend/HospitalGestion.sln --filter "FullyQualifiedName~AtencionMedicaServiceTests|FullyQualifiedName~RecetaMedicaServiceTests"
 ```
 
-Resultado esperado: **160/160 PASS**. Los tests unitarios no tocan la base de datos; la integración real se sigue validando con el smoke HTTP de la sección 9.
+Resultado esperado: **164/164 PASS**. Los tests unitarios no tocan la base de datos; la integración real se sigue validando con el smoke HTTP de la sección 9.
 
 Frontend:
 
@@ -310,7 +310,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke/api-smoke.ps1 
 $LASTEXITCODE
 ```
 
-También funciona sin `HG_ADMIN_PASSWORD` usando el admin temporal QA. Resultado esperado: `196/196 PASS` y código de salida `0`; ejecutarlo dos veces seguidas confirma idempotencia. El detalle de cobertura está en `scripts/smoke/README.md`.
+También funciona sin `HG_ADMIN_PASSWORD` usando el admin temporal QA. Resultado esperado: `231/231 PASS` y código de salida `0`; ejecutarlo dos veces seguidas confirma idempotencia. El detalle de cobertura está en `scripts/smoke/README.md`.
 
 ## 10. Limpieza de datos de prueba
 

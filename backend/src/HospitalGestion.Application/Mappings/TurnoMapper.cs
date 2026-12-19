@@ -14,16 +14,23 @@ public static class TurnoMapper
         PacienteNombreCompleto = NombreCompleto(turno.Paciente?.Usuario),
         EspecialidadId = turno.EspecialidadId,
         EspecialidadNombre = turno.Especialidad?.Nombre ?? string.Empty,
-        FechaHoraInicio = turno.FechaHoraInicio,
-        FechaHoraFin = turno.FechaHoraFin,
+        FechaHoraInicio = ComoUtc(turno.FechaHoraInicio),
+        FechaHoraFin = ComoUtc(turno.FechaHoraFin),
         Estado = turno.Estado,
         MotivoConsulta = turno.MotivoConsulta,
         Observaciones = turno.Observaciones,
         MotivoCancelacion = turno.MotivoCancelacion,
-        FechaCreacion = turno.FechaCreacion,
-        FechaActualizacion = turno.FechaActualizacion
+        FechaCreacion = ComoUtc(turno.FechaCreacion),
+        FechaActualizacion = ComoUtc(turno.FechaActualizacion)
     };
 
     private static string NombreCompleto(Usuario? usuario)
         => usuario is null ? string.Empty : $"{usuario.Nombre} {usuario.Apellido}".Trim();
+
+    private static DateTime ComoUtc(DateTime fecha) => fecha.Kind switch
+    {
+        DateTimeKind.Utc => fecha,
+        DateTimeKind.Local => fecha.ToUniversalTime(),
+        _ => DateTime.SpecifyKind(fecha, DateTimeKind.Utc)
+    };
 }

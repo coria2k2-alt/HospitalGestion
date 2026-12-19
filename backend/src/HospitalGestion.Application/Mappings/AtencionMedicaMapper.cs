@@ -16,11 +16,21 @@ public static class AtencionMedicaMapper
         Diagnostico = atencion.Diagnostico,
         Tratamiento = atencion.Tratamiento,
         Estado = atencion.Estado,
-        FechaCreacion = atencion.FechaCreacion,
-        FechaCierre = atencion.FechaCierre,
+        FechaCreacion = ComoUtc(atencion.FechaCreacion),
+        FechaCierre = ComoUtc(atencion.FechaCierre),
         ObservacionesCierre = atencion.ObservacionesCierre
     };
 
     private static string NombreCompleto(Usuario? usuario)
         => usuario is null ? string.Empty : $"{usuario.Nombre} {usuario.Apellido}".Trim();
+
+    private static DateTime ComoUtc(DateTime fecha) => fecha.Kind switch
+    {
+        DateTimeKind.Utc => fecha,
+        DateTimeKind.Local => fecha.ToUniversalTime(),
+        _ => DateTime.SpecifyKind(fecha, DateTimeKind.Utc)
+    };
+
+    private static DateTime? ComoUtc(DateTime? fecha)
+        => fecha.HasValue ? ComoUtc(fecha.Value) : null;
 }
