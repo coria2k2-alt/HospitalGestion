@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="hg-pared" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#18424c"/>
+      <stop offset="1" stop-color="#0a222b"/>
+    </linearGradient>
+    <linearGradient id="hg-piso" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b4650"/>
+      <stop offset="1" stop-color="#071820"/>
+    </linearGradient>
+    <linearGradient id="hg-luz" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dff6f1" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#dff6f1" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="hg-cama" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8f4f2"/>
+      <stop offset="1" stop-color="#9fc3c2"/>
+    </linearGradient>
+    <radialGradient id="hg-fondo" cx="50%" cy="42%" r="55%">
+      <stop offset="0" stop-color="#a9dbd4" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#a9dbd4" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="hg-suave" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="1000" fill="url(#hg-pared)"/>
+
+  <polygon points="0,0 620,300 620,470 0,1000" fill="#123842"/>
+  <polygon points="1600,0 980,300 980,470 1600,1000" fill="#0d2c36"/>
+  <polygon points="0,0 1600,0 980,300 620,300" fill="#0e303a"/>
+  <polygon points="0,1000 1600,1000 980,470 620,470" fill="url(#hg-piso)"/>
+
+  <g stroke="#77b7b1" stroke-opacity="0.2" stroke-width="3" fill="none">
+    <path d="M0 1000 L620 470"/>
+    <path d="M1600 1000 L980 470"/>
+    <path d="M300 1000 L700 470"/>
+    <path d="M1300 1000 L900 470"/>
+    <path d="M0 640 L1600 640" stroke-opacity="0.1"/>
+    <path d="M0 800 L1600 800" stroke-opacity="0.08"/>
+  </g>
+
+  <g opacity="0.5">
+    <polygon points="90,250 330,335 330,610 90,760" fill="#1b4d57" stroke="#6ea8a5" stroke-opacity="0.25"/>
+    <polygon points="1510,250 1270,335 1270,610 1510,760" fill="#164550" stroke="#6ea8a5" stroke-opacity="0.25"/>
+    <rect x="150" y="420" width="120" height="250" fill="#0a2731" opacity="0.6"/>
+    <rect x="1330" y="420" width="120" height="250" fill="#0a2731" opacity="0.6"/>
+  </g>
+
+  <g opacity="0.75">
+    <rect x="700" y="96" width="200" height="14" rx="7" fill="#d9f4ee"/>
+    <rect x="748" y="180" width="104" height="10" rx="5" fill="#d9f4ee" opacity="0.7"/>
+    <ellipse cx="800" cy="180" rx="230" ry="120" fill="url(#hg-luz)" filter="url(#hg-suave)"/>
+  </g>
+
+  <ellipse cx="800" cy="450" rx="380" ry="230" fill="url(#hg-fondo)"/>
+
+  <g transform="translate(800 372)">
+    <rect x="-46" y="-52" width="92" height="104" rx="12" fill="#e7f7f3" opacity="0.85"/>
+    <path d="M-12 -32 h24 v20 h20 v24 h-20 v20 h-24 v-20 h-20 v-24 h20 z" fill="#0f766e"/>
+  </g>
+
+  <g fill="#08222b" opacity="0.92">
+    <circle cx="1210" cy="430" r="42"/>
+    <path d="M1150 478 q60 -34 120 0 l34 250 h-188 z"/>
+    <path d="M1170 512 l-56 150 22 12 70 -132 z"/>
+    <path d="M1250 512 l70 120 -20 14 -84 -108 z"/>
+  </g>
+
+  <g>
+    <rect x="458" y="470" width="250" height="168" rx="14" fill="#0b2b34" stroke="#79b9b3" stroke-opacity="0.45" stroke-width="4"/>
+    <rect x="478" y="492" width="210" height="106" rx="6" fill="#0a1d24"/>
+    <path d="M492 556 l30 -22 26 34 30 -52 30 40 26 -28 28 28" fill="none" stroke="#6fe0bc" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="676" cy="620" r="7" fill="#6fe0bc"/>
+    <path d="M560 638 v120" stroke="#6c9a99" stroke-width="10"/>
+    <path d="M510 758 h100" stroke="#6c9a99" stroke-width="10"/>
+  </g>
+
+  <g>
+    <path d="M600 690 h470 l-30 110 h-410 z" fill="#315b63"/>
+    <path d="M612 662 h446 l12 30 h-470 z" fill="url(#hg-cama)"/>
+    <path d="M632 646 h406 q16 0 16 16 v10 h-438 v-10 q0 -16 16 -16 z" fill="#dcefed"/>
+    <path d="M700 646 q80 54 170 0 l-14 30 h-142 z" fill="#8fbfbc" opacity="0.75"/>
+    <path d="M640 800 v96 M1010 800 v96" stroke="#7aa7a7" stroke-width="14"/>
+    <circle cx="640" cy="908" r="22" fill="#163a44" stroke="#9ac4c1" stroke-width="6"/>
+    <circle cx="1010" cy="908" r="22" fill="#163a44" stroke="#9ac4c1" stroke-width="6"/>
+    <path d="M600 720 h-58 v-96" fill="none" stroke="#9ac4c1" stroke-width="10"/>
+  </g>
+
+  <g>
+    <path d="M1300 470 v420" stroke="#a9cfca" stroke-width="10"/>
+    <path d="M1230 470 h140" stroke="#a9cfca" stroke-width="10"/>
+    <rect x="1350" y="520" width="70" height="96" rx="8" fill="#cfe9e5" opacity="0.8"/>
+    <path d="M1385 616 v70" stroke="#bfe2dd" stroke-width="5"/>
+    <path d="M1320 890 h160" stroke="#7aa7a7" stroke-width="12"/>
+    <circle cx="1300" cy="908" r="18" fill="#163a44" stroke="#9ac4c1" stroke-width="5"/>
+    <circle cx="1460" cy="908" r="18" fill="#163a44" stroke="#9ac4c1" stroke-width="5"/>
+  </g>
+</svg>

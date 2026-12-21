@@ -72,7 +72,7 @@ export default function Login() {
   }
 
   return (
-    <main className="auth-shell">
+    <main className="auth-shell auth-shell--login">
       <section className="auth-card">
         <p className="auth-eyebrow">Sistema de Gestión Hospitalaria</p>
         <h1>Iniciar sesión</h1>
