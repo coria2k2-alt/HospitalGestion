@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Link } from 'react-router'
 import HospitalInfo from '../../components/home/HospitalInfo.jsx'
 import HomeHero from '../../components/home/HomeHero.jsx'
@@ -12,6 +13,7 @@ import LoadingState from '../../components/ui/LoadingState.jsx'
 import { ROLES, useAuth } from '../../context/AuthContext.js'
 import { useEstadisticasHome } from '../../hooks/useEstadisticasHome.js'
 import { usePerfil } from '../../hooks/usePerfil.js'
+import { useRevealOnScroll } from '../../hooks/useRevealOnScroll.js'
 import {
   formatFecha,
   getNombreCompleto,
@@ -32,6 +34,9 @@ export default function PacienteHome() {
     esperando: cargando,
   })
 
+  const pageRef = useRef(null)
+  useRevealOnScroll(pageRef)
+
   const hero = HERO_POR_ROL[rol] ?? HERO_POR_ROL[ROLES.PACIENTE]
   const acciones = ACCIONES_POR_ROL[rol] ?? ACCIONES_POR_ROL[ROLES.PACIENTE]
 
@@ -42,7 +47,7 @@ export default function PacienteHome() {
     'paciente'
 
   return (
-    <section className="page">
+    <section className="page paciente-motion" ref={pageRef}>
       <HomeHero
         eyebrow={hero.eyebrow}
         nombre={nombre}

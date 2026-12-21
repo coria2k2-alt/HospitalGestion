@@ -1,0 +1,154 @@
+.auth-shell--login {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  --login-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.auth-shell--login::before {
+  content: '';
+  position: absolute;
+  inset: -4%;
+  z-index: -2;
+  background: url('/hospital-login.svg') center / cover no-repeat;
+  animation: login-scena 22s var(--login-ease) infinite alternate;
+}
+
+.auth-shell--login::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(
+      circle at 50% 38%,
+      rgba(4, 26, 32, 0.32),
+      transparent 62%
+    ),
+    linear-gradient(
+      160deg,
+      rgba(3, 24, 30, 0.84),
+      rgba(6, 33, 39, 0.68) 52%,
+      rgba(2, 18, 24, 0.9)
+    );
+}
+
+@keyframes login-scena {
+  from {
+    transform: scale(1.02) translate3d(-1%, 0, 0);
+  }
+  to {
+    transform: scale(1.08) translate3d(1%, -1%, 0);
+  }
+}
+
+.auth-shell--login .auth-card {
+  animation: login-tarjeta 560ms var(--login-ease) both;
+  box-shadow: 0 24px 60px rgba(2, 18, 22, 0.42);
+}
+
+@keyframes login-tarjeta {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes login-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.auth-shell--login .auth-eyebrow {
+  animation: login-entrada 420ms var(--login-ease) backwards 80ms;
+}
+
+.auth-shell--login h1 {
+  animation: login-entrada 420ms var(--login-ease) backwards 140ms;
+}
+
+.auth-shell--login .auth-subtitle {
+  animation: login-entrada 420ms var(--login-ease) backwards 200ms;
+}
+
+.auth-shell--login .auth-form {
+  animation: login-entrada 460ms var(--login-ease) backwards 260ms;
+}
+
+.auth-shell--login .auth-switch {
+  animation: login-entrada 420ms var(--login-ease) backwards 340ms;
+}
+
+.auth-shell--login .form-field input {
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+
+.auth-shell--login .form-field input:hover:not(:disabled) {
+  background: #f8fbfa;
+}
+
+.auth-shell--login .auth-submit {
+  transition:
+    transform 180ms var(--login-ease),
+    box-shadow 180ms var(--login-ease),
+    background-color 180ms ease;
+}
+
+.auth-shell--login .auth-submit:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(15, 94, 89, 0.28);
+}
+
+.auth-shell--login .auth-submit:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.auth-shell--login .auth-link {
+  text-decoration-color: rgba(15, 118, 110, 0.4);
+  transition:
+    color 160ms ease,
+    text-decoration-color 160ms ease;
+}
+
+.auth-shell--login .auth-link:hover {
+  color: var(--color-primary-dark);
+  text-decoration-color: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-shell--login::before {
+    animation: none;
+    transform: none;
+  }
+
+  .auth-shell--login .auth-card,
+  .auth-shell--login .auth-eyebrow,
+  .auth-shell--login h1,
+  .auth-shell--login .auth-subtitle,
+  .auth-shell--login .auth-form,
+  .auth-shell--login .auth-switch {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .auth-shell--login .form-field input,
+  .auth-shell--login .auth-submit,
+  .auth-shell--login .auth-link {
+    transition: none;
+    transform: none;
+  }
+}

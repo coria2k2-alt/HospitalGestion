@@ -20,7 +20,7 @@
 }
 
 .navbar .navbar-actions {
-  margin-left: 0;
+  margin-left: auto;
   flex-shrink: 0;
 }
 
@@ -321,13 +321,13 @@
   }
 }
 
-@media (max-width: 820px) {
-  .header-nav,
-  .header-search-slot,
-  .header-quick {
-    display: none;
-  }
+.header-nav,
+.header-search-slot,
+.header-quick {
+  display: none;
+}
 
+@media (max-width: 820px) {
   .navbar .navbar-actions {
     margin-left: auto;
   }
