@@ -1,8 +1,8 @@
 # HospitalGestion
 
-Sistema de gestión hospitalaria para administrar usuarios, perfiles y acceso por roles (`Administrador`, `Medico` y `Paciente`).
+Sistema de gestión hospitalaria para administrar usuarios, perfiles, turnos, historia clínica y recetas con acceso estricto por roles (`Administrador`, `Medico` y `Paciente`).
 
-El módulo activo es `001-panel-usuarios`: autenticación JWT, gestión de usuarios por rol, perfiles propios, panel de administración y vistas base de Médico/Paciente.
+El sistema cuenta con la implementación completa de los módulos `001-panel-usuarios`, `002-turnos-y-agenda` y `003-historia-clinica-y-recetas`, incluyendo despliegue con Docker Compose, CI con GitHub Actions, unificación de sesión (`PerfilContext`), deduplicación de peticiones (`inflight.js`), endpoint administrativo de solo lectura `GET /api/medicos/gestion`, catálogo demo de `Consultorios` sin persistencia y preservación de cuentas de pacientes legacy (`5051–5054`).
 
 ## Stack
 
