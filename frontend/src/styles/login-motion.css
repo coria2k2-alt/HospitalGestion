@@ -2,6 +2,7 @@
   position: relative;
   overflow: hidden;
   isolation: isolate;
+  padding-top: 76px;
   --login-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
@@ -44,7 +45,7 @@
 
 .auth-shell--login .auth-card {
   animation: login-tarjeta 560ms var(--login-ease) both;
-  box-shadow: 0 24px 60px rgba(2, 18, 22, 0.42);
+  box-shadow: var(--shadow-card);
 }
 
 @keyframes login-tarjeta {
@@ -97,19 +98,18 @@
 }
 
 .auth-shell--login .form-field input:hover:not(:disabled) {
-  background: #f8fbfa;
+  background: var(--color-surface-alt);
 }
 
 .auth-shell--login .auth-submit {
   transition:
     transform 180ms var(--login-ease),
-    box-shadow 180ms var(--login-ease),
     background-color 180ms ease;
 }
 
 .auth-shell--login .auth-submit:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 10px 20px rgba(15, 94, 89, 0.28);
+  background: var(--color-primary-dark);
 }
 
 .auth-shell--login .auth-submit:active:not(:disabled) {
@@ -117,14 +117,14 @@
 }
 
 .auth-shell--login .auth-link {
-  text-decoration-color: rgba(15, 118, 110, 0.4);
+  text-decoration-color: rgba(var(--color-primary-rgb), 0.4);
   transition:
     color 160ms ease,
     text-decoration-color 160ms ease;
 }
 
 .auth-shell--login .auth-link:hover {
-  color: var(--color-primary-dark);
+  color: var(--color-accent);
   text-decoration-color: currentColor;
 }
 

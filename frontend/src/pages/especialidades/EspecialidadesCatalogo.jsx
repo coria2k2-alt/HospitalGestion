@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import EspecialidadCard from '../../components/especialidades/EspecialidadCard.jsx'
 import EspecialidadesFiltros from '../../components/especialidades/EspecialidadesFiltros.jsx'
+import EspecialidadesCarrusel from '../../components/home/EspecialidadesCarrusel.jsx'
 import Alert from '../../components/ui/Alert.jsx'
 import LoadingState from '../../components/ui/LoadingState.jsx'
 import { useAuth } from '../../context/AuthContext.js'
@@ -28,6 +29,8 @@ export default function EspecialidadesCatalogo() {
           de sus turnos y cómo consultar información antes de reservar.
         </p>
       </header>
+
+      <EspecialidadesCarrusel />
 
       {cargando && (
         <LoadingState mensaje="Cargando especialidades disponibles..." />

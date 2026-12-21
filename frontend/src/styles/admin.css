@@ -38,7 +38,7 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-card);
 }
 
 .admin-filters {
@@ -91,7 +91,7 @@
 .admin-form .form-field textarea:focus,
 .admin-filters select:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.18);
+  box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.18);
 }
 
 .admin-form .form-field textarea[aria-invalid='true'] {
@@ -108,7 +108,7 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-card);
 }
 
 .admin-card {
@@ -116,7 +116,7 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-card);
 }
 
 .admin-agenda-summary {
@@ -139,7 +139,7 @@
 }
 
 .admin-section-eyebrow {
-  color: var(--color-primary-dark);
+  color: var(--color-accent);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -156,9 +156,9 @@
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  color: var(--color-primary-dark);
-  background: rgba(15, 118, 110, 0.09);
-  border: 1px solid rgba(15, 118, 110, 0.18);
+  color: var(--color-accent);
+  background: rgba(var(--color-primary-rgb), 0.09);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.18);
   border-radius: 999px;
   font-size: 0.74rem;
   font-weight: 600;
@@ -216,34 +216,34 @@
 }
 
 .admin-button--primary {
-  color: #fff;
+  color: var(--color-on-primary);
   background: var(--color-primary);
   border-color: var(--color-primary);
 }
 
 .admin-button--primary:hover:not(:disabled) {
   background: var(--color-primary-dark);
-  border-color: var(--color-primary-dark);
+  border-color: var(--color-accent);
 }
 
 .admin-button--ghost {
-  color: var(--color-primary-dark);
-  background: rgba(15, 118, 110, 0.08);
-  border-color: rgba(15, 118, 110, 0.25);
+  color: var(--color-accent);
+  background: rgba(var(--color-primary-rgb), 0.08);
+  border-color: rgba(var(--color-primary-rgb), 0.25);
 }
 
 .admin-button--ghost:hover:not(:disabled) {
-  background: rgba(15, 118, 110, 0.16);
+  background: rgba(var(--color-primary-rgb), 0.16);
 }
 
 .admin-button--danger {
   color: var(--color-danger);
-  background: rgba(180, 35, 24, 0.08);
-  border-color: rgba(180, 35, 24, 0.3);
+  background: rgba(var(--color-danger-rgb), 0.08);
+  border-color: rgba(var(--color-danger-rgb), 0.3);
 }
 
 .admin-button--danger:hover:not(:disabled) {
-  background: rgba(180, 35, 24, 0.16);
+  background: rgba(var(--color-danger-rgb), 0.16);
 }
 
 .admin-button--small {
@@ -256,7 +256,7 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-card);
 }
 
 .admin-table {
@@ -287,7 +287,7 @@
 }
 
 .admin-table tbody tr:hover {
-  background: rgba(15, 118, 110, 0.04);
+  background: rgba(var(--color-primary-rgb), 0.04);
 }
 
 .admin-user-cell {
@@ -318,17 +318,17 @@
 
 .status-badge--activo {
   color: var(--color-success);
-  background: rgba(6, 118, 71, 0.1);
+  background: rgba(var(--color-success-rgb), 0.1);
 }
 
 .status-badge--inactivo {
   color: var(--color-danger);
-  background: rgba(180, 35, 24, 0.1);
+  background: rgba(var(--color-danger-rgb), 0.1);
 }
 
 .status-badge--pendiente {
-  color: #8a5a00;
-  background: rgba(180, 120, 24, 0.14);
+  color: var(--color-warning);
+  background: rgba(var(--color-warning-rgb), 0.14);
 }
 
 .admin-row-actions {
@@ -343,9 +343,9 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
-  color: #8a5a00;
-  background: rgba(180, 120, 24, 0.1);
-  border: 1px solid rgba(180, 120, 24, 0.3);
+  color: var(--color-warning);
+  background: rgba(var(--color-warning-rgb), 0.1);
+  border: 1px solid rgba(var(--color-warning-rgb), 0.3);
   border-radius: var(--radius-sm);
   font-size: 0.78rem;
 }

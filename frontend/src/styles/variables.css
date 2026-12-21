@@ -1,13 +1,28 @@
 :root {
   --color-bg: #f2f6fa;
   --color-surface: #ffffff;
+  --color-surface-alt: #eef7f5;
   --color-text: #1f2a37;
   --color-text-muted: #5b6778;
   --color-primary: #0f766e;
   --color-primary-dark: #115e59;
+  --color-accent: #0f766e;
+  --color-accent-strong: #115e59;
+  --color-on-primary: #ffffff;
+  --color-on-hero: #ffffff;
+  --color-primary-rgb: 15, 118, 110;
   --color-border: #d3dde8;
   --color-danger: #b42318;
+  --color-danger-rgb: 180, 35, 24;
   --color-success: #067647;
+  --color-success-rgb: 6, 118, 71;
+  --color-warning: #8a5a00;
+  --color-warning-rgb: 180, 120, 24;
+  --color-hero-from: #115e59;
+  --color-hero-to: #0f766e;
+  --color-stats-bg: #eef7f5;
+  --color-stats-border: 15, 118, 110;
+  --color-stats-value: #115e59;
 
   --font-sans: system-ui, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, Consolas, monospace;
@@ -22,6 +37,6 @@
   --radius-sm: 6px;
   --radius-md: 12px;
 
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.08);
-  --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.12);
+  --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.1);
+  --shadow-pop: 0 14px 32px rgba(15, 23, 42, 0.16);
 }

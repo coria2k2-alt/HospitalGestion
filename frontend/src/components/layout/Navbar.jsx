@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router'
 import { useAuth } from '../../context/AuthContext.js'
 import NavDropdown from './NavDropdown.jsx'
 import QuickSearch from './QuickSearch.jsx'
+import ThemeToggle from '../ui/ThemeToggle.jsx'
 import {
   getAccesosRapidos,
   getSeccionesNavegacion,
@@ -85,6 +86,7 @@ export default function Navbar({ menuAbierto, onToggleMenu }) {
       </button>
 
       <div className="navbar-actions">
+        <ThemeToggle className="theme-toggle--header" />
         <Link className="navbar-user" to="/perfil" title="Ver mi perfil">
           {identificacion}
         </Link>

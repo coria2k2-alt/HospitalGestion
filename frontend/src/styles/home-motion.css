@@ -1,0 +1,229 @@
+
+/* ==========================================
+   ANIMACIONES GENERALES DEL HOME
+========================================== */
+
+.home-motion {
+  --home-motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ==========================================
+   APARICIÓN DE SECCIONES AL HACER SCROLL
+========================================== */
+
+.home-motion > .home-hero,
+.home-motion > .page-card,
+.home-motion > .home-stats,
+.home-motion > .home-section {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 650ms var(--home-motion-ease),
+    transform 650ms var(--home-motion-ease);
+  will-change: opacity, transform;
+}
+
+.home-motion > .home-hero.is-revealed,
+.home-motion > .page-card.is-revealed,
+.home-motion > .home-stats.is-revealed,
+.home-motion > .home-section.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ==========================================
+   TARJETAS CON APARICIÓN ESCALONADA
+========================================== */
+
+.home-motion .home-quick-card,
+.home-motion .home-info-card,
+.home-motion .home-stats-card {
+  transition:
+    transform 300ms var(--home-motion-ease),
+    box-shadow 300ms var(--home-motion-ease),
+    border-color 300ms ease,
+    opacity 450ms var(--home-motion-ease);
+}
+
+/* Accesos rápidos */
+
+.home-motion .home-quick-card {
+  opacity: 0;
+  transform: translateY(22px) scale(0.98);
+}
+
+.home-motion .home-section.is-revealed .home-quick-card {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.home-motion .home-section.is-revealed .home-quick-card:nth-child(2) {
+  transition-delay: 80ms;
+}
+
+.home-motion .home-section.is-revealed .home-quick-card:nth-child(3) {
+  transition-delay: 160ms;
+}
+
+.home-motion .home-section.is-revealed .home-quick-card:nth-child(4) {
+  transition-delay: 240ms;
+}
+
+/* Información institucional */
+
+.home-motion .home-info-card {
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+.home-motion .home-section.is-revealed .home-info-card {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.home-motion .home-section.is-revealed .home-info-card:nth-child(2) {
+  transition-delay: 100ms;
+}
+
+.home-motion .home-section.is-revealed .home-info-card:nth-child(3) {
+  transition-delay: 200ms;
+}
+
+/* Estadísticas */
+
+.home-motion .home-stats-card {
+  opacity: 0;
+  transform: translateY(15px);
+}
+
+.home-motion .home-stats.is-revealed .home-stats-card {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.home-motion .home-stats.is-revealed .home-stats-card:nth-child(2) {
+  transition-delay: 80ms;
+}
+
+.home-motion .home-stats.is-revealed .home-stats-card:nth-child(3) {
+  transition-delay: 160ms;
+}
+
+.home-motion .home-stats.is-revealed .home-stats-card:nth-child(4) {
+  transition-delay: 240ms;
+}
+
+/* ==========================================
+   EFECTOS HOVER EN LAS TARJETAS
+========================================== */
+
+.home-motion .home-quick-card:not(.home-quick-card--disabled):hover,
+.home-motion .home-info-card:hover,
+.home-motion .home-stats-card:not(.home-stats-card--unavailable):hover {
+  transform: translateY(-7px) scale(1.015);
+  border-color: rgba(var(--color-primary-rgb), 0.5);
+  box-shadow: var(--shadow-pop);
+}
+
+/* ==========================================
+   HERO: ELEMENTOS FLOTANTES
+========================================== */
+
+.home-motion .home-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.home-motion .home-hero::before {
+  position: absolute;
+  top: -100px;
+  right: 10%;
+  width: 260px;
+  height: 260px;
+  background: rgba(var(--color-primary-rgb), 0.13);
+  border-radius: 50%;
+  filter: blur(35px);
+  content: '';
+  pointer-events: none;
+  z-index: -1;
+  animation: home-glow 7s ease-in-out infinite alternate;
+}
+
+.home-motion .home-hero-mark {
+  animation: home-float 5s ease-in-out infinite;
+}
+
+@keyframes home-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes home-glow {
+  from {
+    transform: translate(0, 0) scale(0.9);
+    opacity: 0.5;
+  }
+
+  to {
+    transform: translate(-25px, 20px) scale(1.15);
+    opacity: 1;
+  }
+}
+
+/* ==========================================
+   CARRUSEL DE ESPECIALIDADES
+========================================== */
+
+.home-motion .carrusel-imagen {
+  transition: transform 700ms var(--home-motion-ease);
+}
+
+.home-motion .carrusel-tarjeta[aria-hidden="false"] .carrusel-imagen {
+  animation: home-image-zoom 5s ease-in-out;
+}
+
+@keyframes home-image-zoom {
+  from {
+    transform: scale(1.07);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+/* ==========================================
+   MOVIMIENTO REDUCIDO
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .home-motion > .home-hero,
+  .home-motion > .page-card,
+  .home-motion > .home-stats,
+  .home-motion > .home-section {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .home-motion .home-quick-card,
+  .home-motion .home-info-card,
+  .home-motion .home-stats-card {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .home-motion .home-hero-mark,
+  .home-motion .home-hero::before,
+  .home-motion .carrusel-imagen {
+    animation: none;
+    transition: none;
+  }
+}

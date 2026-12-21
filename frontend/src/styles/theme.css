@@ -1,0 +1,140 @@
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg: #0b1519;
+  --color-surface: #14242b;
+  --color-surface-alt: #102a2e;
+  --color-text: #e6f1f0;
+  --color-text-muted: #adc5c6;
+  --color-primary: #0f766e;
+  --color-primary-dark: #0b5f59;
+  --color-accent: #5eead4;
+  --color-accent-strong: #0b4f49;
+  --color-on-primary: #ffffff;
+  --color-on-hero: #ffffff;
+  --color-primary-rgb: 94, 234, 212;
+  --color-border: #2b444c;
+  --color-danger: #ff9b90;
+  --color-danger-rgb: 255, 155, 144;
+  --color-success: #6ee7a8;
+  --color-success-rgb: 110, 231, 168;
+  --color-warning: #f5c26b;
+  --color-warning-rgb: 245, 194, 107;
+  --color-hero-from: #0a3838;
+  --color-hero-to: #0e5752;
+  --color-stats-bg: #0f2b2e;
+  --color-stats-border: 94, 234, 212;
+  --color-stats-value: #7feadb;
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.34);
+  --shadow-pop: 0 14px 32px rgba(0, 0, 0, 0.5);
+}
+
+.theme-changing,
+.theme-changing body,
+.theme-changing .navbar,
+.theme-changing .sidebar,
+.theme-changing .auth-shell,
+.theme-changing .auth-card,
+.theme-changing .page-card,
+.theme-changing .home-hero,
+.theme-changing .home-stats,
+.theme-changing .home-stats-card,
+.theme-changing .home-quick-card,
+.theme-changing .home-info-card,
+.theme-changing .especialidades-toolbar,
+.theme-changing .especialidades-card,
+.theme-changing .carrusel-tarjeta,
+.theme-changing .header-nav-panel,
+.theme-changing .quick-search-panel,
+.theme-changing :is(button, input, select, textarea) {
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: 6px 10px;
+  color: var(--color-accent);
+  background: rgba(var(--color-primary-rgb), 0.1);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.28);
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.theme-toggle:hover {
+  background: rgba(var(--color-primary-rgb), 0.18);
+  border-color: rgba(var(--color-primary-rgb), 0.5);
+}
+
+.theme-toggle-icon {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.theme-toggle-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.theme-toggle--login {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(255, 255, 255, 0.65);
+  color: var(--color-accent-strong);
+}
+
+.theme-toggle--login:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+}
+
+@media (max-width: 520px) {
+  .theme-toggle-label {
+    display: none;
+  }
+
+  .theme-toggle {
+    padding: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-changing,
+  .theme-changing body,
+  .theme-changing .navbar,
+  .theme-changing .sidebar,
+  .theme-changing .auth-shell,
+  .theme-changing .auth-card,
+  .theme-changing .page-card,
+  .theme-changing .home-hero,
+  .theme-changing .home-stats,
+  .theme-changing .home-stats-card,
+  .theme-changing .home-quick-card,
+  .theme-changing .home-info-card,
+  .theme-changing .especialidades-toolbar,
+  .theme-changing .especialidades-card,
+  .theme-changing .carrusel-tarjeta,
+  .theme-changing .header-nav-panel,
+  .theme-changing .quick-search-panel,
+  .theme-changing :is(button, input, select, textarea),
+  .theme-toggle {
+    transition: none;
+  }
+}

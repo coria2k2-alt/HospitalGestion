@@ -4,6 +4,24 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        var guardado = null
+        try {
+          guardado = localStorage.getItem('hg_theme')
+        } catch (error) {
+          guardado = null
+        }
+        var oscuro =
+          guardado === 'dark' ||
+          (guardado !== 'light' &&
+            guardado !== 'dark' &&
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = oscuro ? 'dark' : 'light'
+        document.documentElement.style.colorScheme = oscuro ? 'dark' : 'light'
+      })()
+    </script>
     <title>HospitalGestion</title>
   </head>
   <body>

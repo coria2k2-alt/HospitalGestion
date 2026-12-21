@@ -1,0 +1,94 @@
+.home-hero-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-on-hero);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.home-hero-estado-punto {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  background: #6fe0bc;
+  border-radius: 50%;
+}
+
+.home-hero-estado-punto::after {
+  position: absolute;
+  inset: -5px;
+  border: 1px solid rgba(111, 224, 188, 0.8);
+  border-radius: 50%;
+  content: '';
+  animation: motion-latido 2.4s ease-out infinite;
+}
+
+@keyframes motion-latido {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.7);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+.home-hero::after,
+.home-stats::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 60%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(var(--color-primary-rgb), 0.55),
+    transparent
+  );
+  content: '';
+  pointer-events: none;
+  animation: motion-onda 9s linear infinite;
+}
+
+@keyframes motion-onda {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+
+  to {
+    transform: translate3d(240%, 0, 0);
+  }
+}
+
+.home-quick-card:not(.home-quick-card--disabled):hover,
+.home-info-card:hover,
+.home-stats-card:not(.home-stats-card--unavailable):hover,
+.especialidades-card:hover,
+.theme-toggle:hover,
+.carrusel-eyebrow:hover {
+  background-image: linear-gradient(
+    0deg,
+    rgba(var(--color-primary-rgb), 0.06),
+    rgba(var(--color-primary-rgb), 0.06)
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero-estado-punto::after,
+  .home-hero::after,
+  .home-stats::after {
+    animation: none;
+  }
+
+  .home-hero-estado-punto::after,
+  .home-hero::after,
+  .home-stats::after {
+    opacity: 0;
+  }
+}

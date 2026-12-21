@@ -108,13 +108,13 @@
 
 .turnos-slot:hover {
   border-color: var(--color-primary);
-  background: rgba(15, 118, 110, 0.04);
+  background: rgba(var(--color-primary-rgb), 0.04);
 }
 
 .turnos-slot.is-selected {
   border-color: var(--color-primary);
-  background: rgba(15, 118, 110, 0.1);
-  box-shadow: var(--shadow-sm);
+  background: rgba(var(--color-primary-rgb), 0.1);
+  box-shadow: var(--shadow-card);
 }
 
 .turnos-slot input {
