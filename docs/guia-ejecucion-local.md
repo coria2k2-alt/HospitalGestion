@@ -194,6 +194,17 @@ activos con al menos una franja de disponibilidad activa para la especialidad in
 (`id`, `nombreCompleto` y `matricula`); no expone datos sensibles ni requiere rol
 Administrador.
 
+El panel de Administrador usa además `GET /api/medicos/gestion`, endpoint de **solo lectura**
+restringido al rol Administrador que devuelve médicos activos e inactivos junto con sus
+especialidades activas que tienen disponibilidad activa. No modifica datos. Las vistas
+`Especialidades` y `Agendas` usan los CRUD existentes; `Consultorios` es un catálogo demo de
+solo lectura implementado en `frontend/src/data/consultoriosDemo.js`, sin persistencia,
+tablas ni migraciones. La sesión del frontend usa `PerfilContext`/`PerfilProvider` como
+única fuente de `GET /api/usuarios/me` e `inflight.js` para deduplicar GETs concurrentes en
+vuelo; los abortos por navegación o desmontaje (`AbortError` en el cliente y
+`OperationCanceledException`/`TaskCanceledException` en la API) se tratan como cancelaciones
+normales de red, no como errores de la aplicación.
+
 Transiciones de turno: `Reservado -> Confirmado -> Atendido`. La cancelación se hace por
 `/cancelar` (no por `/estado`); reprogramar solo aplica a turnos `Reservado` o
 `Confirmado`.
@@ -308,7 +319,7 @@ dotnet test backend/HospitalGestion.sln --filter "FullyQualifiedName~Disponibili
 dotnet test backend/HospitalGestion.sln --filter "FullyQualifiedName~AtencionMedicaServiceTests|FullyQualifiedName~RecetaMedicaServiceTests"
 ```
 
-Resultado esperado: **164/164 PASS**. Los tests unitarios no tocan la base de datos; la integración real se sigue validando con el smoke HTTP de la sección 9.
+Resultado esperado: **166/166 PASS** (incluye los dos casos de `MedicoServiceTests` para `ObtenerParaGestionAsync`). Los tests unitarios no tocan la base de datos; la integración real se sigue validando con el smoke HTTP de la sección 9.
 
 Frontend:
 
@@ -368,6 +379,8 @@ El script:
 - Verifica que no queden usuarios, turnos, atenciones, historia, recetas ni registros huérfanos.
 - Comprueba que el admin seed y las especialidades seed sigan existiendo.
 - Devuelve código `1` si algo falla.
+
+Durante la limpieza de QA se preservan las cuentas de pacientes legacy `5051–5054` junto con el admin seed; no forman parte de los prefijos `front\d{2}.`/`qa\d{2}.` y no deben borrarse en la demostración.
 
 ## 11. Problemas comunes
 
