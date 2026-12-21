@@ -3,7 +3,7 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-card);
 }
 
 .perfil-form {
@@ -60,24 +60,24 @@
 }
 
 .perfil-button--primary {
-  color: #fff;
+  color: var(--color-on-primary);
   background: var(--color-primary);
   border-color: var(--color-primary);
 }
 
 .perfil-button--primary:hover:not(:disabled) {
   background: var(--color-primary-dark);
-  border-color: var(--color-primary-dark);
+  border-color: var(--color-accent);
 }
 
 .perfil-button--ghost {
-  color: var(--color-primary-dark);
-  background: rgba(15, 118, 110, 0.08);
-  border-color: rgba(15, 118, 110, 0.25);
+  color: var(--color-accent);
+  background: rgba(var(--color-primary-rgb), 0.08);
+  border-color: rgba(var(--color-primary-rgb), 0.25);
 }
 
 .perfil-button--ghost:hover:not(:disabled) {
-  background: rgba(15, 118, 110, 0.16);
+  background: rgba(var(--color-primary-rgb), 0.16);
 }
 
 .perfil-link-button {

@@ -4,7 +4,7 @@
   place-items: center;
   padding: var(--space-5);
   background:
-    radial-gradient(circle at top, rgba(15, 118, 110, 0.14), transparent 55%),
+    radial-gradient(circle at top, rgba(var(--color-primary-rgb), 0.14), transparent 55%),
     var(--color-bg);
 }
 
@@ -14,7 +14,7 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-card);
 }
 
 .auth-card--wide {
@@ -23,7 +23,7 @@
 
 .auth-eyebrow {
   margin-bottom: var(--space-2);
-  color: var(--color-primary-dark);
+  color: var(--color-accent);
   font-size: 0.85rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -77,7 +77,7 @@
 
 .form-field input:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.18);
+  box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.18);
 }
 
 .form-field input[aria-invalid='true'] {
@@ -97,8 +97,8 @@
 .form-alert {
   padding: var(--space-3);
   color: var(--color-danger);
-  background: rgba(180, 35, 24, 0.08);
-  border: 1px solid rgba(180, 35, 24, 0.25);
+  background: rgba(var(--color-danger-rgb), 0.08);
+  border: 1px solid rgba(var(--color-danger-rgb), 0.25);
   border-radius: var(--radius-sm);
   font-size: 0.9rem;
 }
@@ -121,7 +121,7 @@
 
 .auth-submit {
   padding: var(--space-3) var(--space-4);
-  color: #fff;
+  color: var(--color-on-primary);
   background: var(--color-primary);
   border: 1px solid var(--color-primary);
   border-radius: var(--radius-sm);

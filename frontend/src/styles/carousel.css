@@ -1,0 +1,133 @@
+
+.carrusel {
+  --carrusel-altura: 284px;
+  --carrusel-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.carrusel-viewport {
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.carrusel-track {
+  display: flex;
+  transition: transform 420ms var(--carrusel-ease);
+  will-change: transform;
+}
+
+.carrusel-tarjeta {
+  display: grid;
+  grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+  flex: 0 0 100%;
+  height: var(--carrusel-altura);
+  min-width: 0;
+  background: var(--color-surface);
+}
+
+.carrusel-imagen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.carrusel-contenido {
+  display: grid;
+  align-content: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-5);
+}
+
+.carrusel-eyebrow {
+  justify-self: start;
+  padding: 2px 8px;
+  color: var(--color-accent);
+  background: rgba(var(--color-primary-rgb), 0.1);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.carrusel-contenido h3 {
+  font-size: clamp(1.15rem, 2.6vw, 1.5rem);
+  line-height: 1.2;
+}
+
+.carrusel-contenido p:not(.carrusel-eyebrow) {
+  max-width: 46ch;
+  color: var(--color-text-muted);
+  font-size: 0.92rem;
+}
+
+.carrusel-contenido .home-quick-link {
+  justify-self: start;
+  color: var(--color-accent);
+}
+
+/* Contenedor de los indicadores */
+.carrusel-controles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: var(--space-3);
+}
+
+/* Indicadores de las diapositivas */
+.carrusel-puntos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* Punto individual */
+.carrusel-punto {
+  display: block;
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  background: var(--color-border);
+  border: 0;
+  border-radius: 50%;
+  transition:
+    background-color 160ms ease,
+    transform 160ms var(--carrusel-ease);
+}
+
+/* Indicador de la diapositiva activa */
+.carrusel-punto.is-activo {
+  background: var(--color-accent);
+  transform: scale(1.3);
+}
+
+/* Adaptación para dispositivos móviles */
+@media (max-width: 620px) {
+  .carrusel {
+    --carrusel-altura: 340px;
+  }
+
+  .carrusel-tarjeta {
+    grid-template-columns: 1fr;
+    grid-template-rows: 116px minmax(0, 1fr);
+  }
+
+  .carrusel-contenido {
+    padding: var(--space-4);
+  }
+}
+
+/* Respeto por la preferencia de movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+  .carrusel-track,
+  .carrusel-punto {
+    transition: none;
+  }
+
+  .carrusel-punto.is-activo {
+    transform: none;
+  }
+}

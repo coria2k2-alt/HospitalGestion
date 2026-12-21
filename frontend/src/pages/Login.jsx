@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import Alert from '../components/ui/Alert.jsx'
+import ThemeToggle from '../components/ui/ThemeToggle.jsx'
 import { useAuth } from '../context/AuthContext.js'
 import { getFieldErrors } from '../services/authService.js'
 
@@ -73,6 +74,7 @@ export default function Login() {
 
   return (
     <main className="auth-shell auth-shell--login">
+      <ThemeToggle className="theme-toggle--login" />
       <section className="auth-card">
         <p className="auth-eyebrow">Sistema de Gestión Hospitalaria</p>
         <h1>Iniciar sesión</h1>

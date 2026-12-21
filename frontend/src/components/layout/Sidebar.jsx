@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router'
 import { useAuth } from '../../context/AuthContext.js'
 import QuickSearch from './QuickSearch.jsx'
+import ThemeToggle from '../ui/ThemeToggle.jsx'
 import {
   FUTURE_ITEM_LABEL,
   getAccesosRapidos,
@@ -19,6 +20,7 @@ export default function Sidebar({ abierto, onClose, onNavigate }) {
     >
       <div className="sidebar-header">
         <span className="sidebar-title">Menú</span>
+        <ThemeToggle className="theme-toggle--sidebar" />
         <button
           type="button"
           className="sidebar-close"

@@ -13,6 +13,10 @@ export default function HomeHero({
       <div className="home-hero-content">
         <p className="home-hero-eyebrow">{eyebrow}</p>
         <p className="home-hero-institution">{HOSPITAL.nombre}</p>
+        <p className="home-hero-estado">
+          <span className="home-hero-estado-punto" aria-hidden="true" />
+          Atención activa
+        </p>
         <h1 id="home-hero-title">Hola, {nombre}</h1>
         <p className="home-hero-subtitle">{subtitle}</p>
 

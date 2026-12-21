@@ -1,6 +1,5 @@
 .paciente-motion {
   --paciente-motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --paciente-motion-shadow: 0 12px 26px rgba(15, 94, 89, 0.14);
 }
 
 .paciente-motion > .home-hero,
@@ -68,8 +67,8 @@
 .paciente-motion .home-info-card:hover,
 .paciente-motion .home-stats-card:not(.home-stats-card--unavailable):hover {
   transform: translateY(-3px);
-  border-color: rgba(15, 118, 110, 0.32);
-  box-shadow: var(--paciente-motion-shadow);
+  border-color: rgba(var(--color-primary-rgb), 0.42);
+  box-shadow: var(--shadow-card);
 }
 
 .paciente-motion .home-stats.is-revealed .home-stats-card {
