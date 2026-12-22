@@ -138,8 +138,8 @@ const SECCIONES_POR_ROL = {
         },
         {
           label: 'Historia clínica',
-          disabled: true,
-          keywords: ['historia', 'clinica', 'evolucion'],
+          to: '/medico/historia-clinica',
+          keywords: ['historia', 'clinica', 'evolucion', 'pacientes'],
         },
         {
           label: 'Recetas',

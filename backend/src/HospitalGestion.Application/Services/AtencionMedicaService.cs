@@ -1,5 +1,6 @@
 using HospitalGestion.Application.Common;
 using HospitalGestion.Application.DTOs.Atenciones;
+using HospitalGestion.Application.DTOs.HistoriaClinica;
 using HospitalGestion.Application.Exceptions;
 using HospitalGestion.Application.Interfaces.Repositories;
 using HospitalGestion.Application.Interfaces.Services;
@@ -239,6 +240,62 @@ public class AtencionMedicaService : IAtencionMedicaService
         return EntradaHistoriaClinicaMapper.ToDtoList(entradas);
     }
 
+    public async Task<BusquedaPacientesHistoriaClinicaDto> BuscarPacientesVinculadosAsync(
+        string? busqueda,
+        int pagina,
+        int tamanoPagina,
+        SolicitanteContexto solicitante,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var medico = await ObtenerMedicoSolicitanteAsync(solicitante, cancellationToken);
+        ValidarPaginacion(pagina, tamanoPagina);
+        var busquedaNormalizada = NormalizarBusqueda(busqueda);
+
+        var (pacientes, total) = await _pacienteRepository.ObtenerVinculadosPorMedicoAsync(
+            medico.Id,
+            busquedaNormalizada,
+            pagina,
+            tamanoPagina,
+            cancellationToken);
+
+        return HistoriaClinicaMapper.ToBusquedaDto(pacientes, total, pagina, tamanoPagina);
+    }
+
+    public async Task<HistoriaClinicaPacienteDto> ObtenerHistoriaClinicaPacienteAsync(
+        int pacienteId,
+        SolicitanteContexto solicitante,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (pacienteId <= 0)
+        {
+            throw new ValidationException("El paciente indicado no es v\u00e1lido.");
+        }
+
+        var medico = await ObtenerMedicoSolicitanteAsync(solicitante, cancellationToken);
+        var paciente = await _pacienteRepository.ObtenerPorIdAsync(pacienteId, cancellationToken)
+            ?? throw new NotFoundException("No se encontr\u00f3 el paciente indicado.");
+
+        var vinculado = await _pacienteRepository.EstaVinculadoConMedicoAsync(
+            pacienteId,
+            medico.Id,
+            cancellationToken);
+        if (!vinculado)
+        {
+            throw new ForbiddenException("No tiene permiso para consultar la historia cl\u00ednica de este paciente.");
+        }
+
+        var atenciones = await _atencionRepository.ObtenerPorPacienteAsync(pacienteId, cancellationToken);
+        var entradas = await _historiaRepository.ObtenerPorPacienteAsync(pacienteId, cancellationToken);
+
+        return HistoriaClinicaMapper.ToDto(paciente, atenciones, entradas);
+    }
+
     public async Task<IReadOnlyList<EntradaHistoriaClinicaDto>> ObtenerHistoriaPorAtencionAsync(
         int atencionId,
         SolicitanteContexto solicitante,
@@ -338,5 +395,52 @@ public class AtencionMedicaService : IAtencionMedicaService
         }
 
         throw new ForbiddenException("No tiene permiso para acceder a esta atenci\u00f3n.");
+    }
+
+    private async Task<Medico> ObtenerMedicoSolicitanteAsync(
+        SolicitanteContexto solicitante,
+        CancellationToken cancellationToken)
+    {
+        if (!solicitante.EsMedico)
+        {
+            throw new ForbiddenException("Solo un m\u00e9dico puede consultar la historia cl\u00ednica de sus pacientes.");
+        }
+
+        var medico = await _medicoRepository.ObtenerPorUsuarioIdAsync(solicitante.UsuarioId, cancellationToken);
+        if (medico is null)
+        {
+            throw new ForbiddenException("No se encontr\u00f3 un perfil de m\u00e9dico asociado a esta cuenta.");
+        }
+
+        return medico;
+    }
+
+    private static void ValidarPaginacion(int pagina, int tamanoPagina)
+    {
+        if (pagina < 1)
+        {
+            throw new ValidationException("La p\u00e1gina debe ser mayor o igual a 1.");
+        }
+
+        if (tamanoPagina < 1 || tamanoPagina > 50)
+        {
+            throw new ValidationException("El tama\u00f1o de p\u00e1gina debe estar entre 1 y 50.");
+        }
+    }
+
+    private static string? NormalizarBusqueda(string? busqueda)
+    {
+        if (string.IsNullOrWhiteSpace(busqueda))
+        {
+            return null;
+        }
+
+        var normalizada = busqueda.Trim();
+        if (normalizada.Length > 100)
+        {
+            throw new ValidationException("La b\u00fasqueda no puede superar los 100 caracteres.");
+        }
+
+        return normalizada;
     }
 }

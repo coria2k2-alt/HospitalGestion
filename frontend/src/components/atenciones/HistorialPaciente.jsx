@@ -2,7 +2,11 @@ import { useMemo } from 'react'
 import EstadoAtencionBadge from './EstadoAtencionBadge.jsx'
 import { formatFechaHoraLocal } from '../../services/turnosService.js'
 
-export default function HistorialPaciente({ atenciones, entradas }) {
+export default function HistorialPaciente({
+  atenciones = [],
+  entradas = [],
+  mensajeVacio = 'Todavía no tenés atenciones registradas en tu historia clínica.',
+}) {
   const entradasPorAtencion = useMemo(() => {
     return entradas.reduce((mapa, entrada) => {
       const lista = mapa.get(entrada.atencionMedicaId) ?? []
@@ -15,7 +19,7 @@ export default function HistorialPaciente({ atenciones, entradas }) {
   if (atenciones.length === 0) {
     return (
       <div className="clinica-empty">
-        <p>Todavía no tenés atenciones registradas en tu historia clínica.</p>
+        <p>{mensajeVacio}</p>
       </div>
     )
   }

@@ -1,5 +1,6 @@
 using HospitalGestion.Application.Common;
 using HospitalGestion.Application.DTOs.Atenciones;
+using HospitalGestion.Application.DTOs.HistoriaClinica;
 
 namespace HospitalGestion.Application.Interfaces.Services;
 
@@ -12,5 +13,15 @@ public interface IAtencionMedicaService
     Task<IReadOnlyList<AtencionMedicaDto>> ObtenerPorMedicoAsync(int medicoId, SolicitanteContexto solicitante, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<EntradaHistoriaClinicaDto>> ObtenerHistoriaPorPacienteAsync(int pacienteId, SolicitanteContexto solicitante, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<EntradaHistoriaClinicaDto>> ObtenerHistoriaPorAtencionAsync(int atencionId, SolicitanteContexto solicitante, CancellationToken cancellationToken = default);
+    Task<BusquedaPacientesHistoriaClinicaDto> BuscarPacientesVinculadosAsync(
+        string? busqueda,
+        int pagina,
+        int tamanoPagina,
+        SolicitanteContexto solicitante,
+        CancellationToken cancellationToken = default);
+    Task<HistoriaClinicaPacienteDto> ObtenerHistoriaClinicaPacienteAsync(
+        int pacienteId,
+        SolicitanteContexto solicitante,
+        CancellationToken cancellationToken = default);
     Task<EntradaHistoriaClinicaDto> AgregarEntradaHistoriaAsync(CrearEntradaHistoriaClinicaRequestDto request, SolicitanteContexto solicitante, CancellationToken cancellationToken = default);
 }
