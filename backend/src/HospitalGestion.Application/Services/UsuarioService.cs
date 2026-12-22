@@ -13,19 +13,24 @@ namespace HospitalGestion.Application.Services;
 public class UsuarioService : IUsuarioService
 {
     private const int LongitudMinimaPassword = 8;
+    private const int MatriculaMaxLength = 50;
+    private const int TelefonoContactoMaxLength = 30;
 
     private readonly IUsuarioRepository _usuarioRepository;
     private readonly IRolRepository _rolRepository;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly IEspecialidadRepository _especialidadRepository;
 
     public UsuarioService(
         IUsuarioRepository usuarioRepository,
         IRolRepository rolRepository,
-        IPasswordHasher passwordHasher)
+        IPasswordHasher passwordHasher,
+        IEspecialidadRepository especialidadRepository)
     {
         _usuarioRepository = usuarioRepository;
         _rolRepository = rolRepository;
         _passwordHasher = passwordHasher;
+        _especialidadRepository = especialidadRepository;
     }
 
     public async Task<IReadOnlyList<UsuarioDto>> ObtenerTodosAsync(
@@ -125,7 +130,7 @@ public class UsuarioService : IUsuarioService
             Rol = rol
         };
 
-        AsignarPerfilPorRol(usuario, rol.Nombre, request);
+        await AsignarPerfilPorRolAsync(usuario, rol.Nombre, request, cancellationToken);
 
         var creado = await _usuarioRepository.AgregarAsync(usuario, cancellationToken);
 
@@ -164,7 +169,7 @@ public class UsuarioService : IUsuarioService
 
         if (rol is not null)
         {
-            ActualizarPerfilPorRol(usuario, rol.Nombre, request);
+            await ActualizarPerfilPorRolAsync(usuario, rol.Nombre, request, cancellationToken);
         }
 
         await _usuarioRepository.ActualizarAsync(usuario, cancellationToken);
@@ -249,7 +254,11 @@ public class UsuarioService : IUsuarioService
         }
     }
 
-    private static void AsignarPerfilPorRol(Usuario usuario, string nombreRol, CrearUsuarioRequestDto request)
+    private async Task AsignarPerfilPorRolAsync(
+        Usuario usuario,
+        string nombreRol,
+        CrearUsuarioRequestDto request,
+        CancellationToken cancellationToken)
     {
         switch (nombreRol)
         {
@@ -268,10 +277,25 @@ public class UsuarioService : IUsuarioService
                     throw new ValidationException("La matrícula es obligatoria para un médico.");
                 }
 
+                ValidarLongitudMatricula(request.Matricula);
+                var telefonoContacto = request.TelefonoContacto?.Trim() ?? string.Empty;
+                ValidarLongitudTelefonoContacto(telefonoContacto);
+
+                if (!request.EspecialidadId.HasValue)
+                {
+                    throw new ValidationException("La especialidad es obligatoria para un médico.");
+                }
+
+                var especialidad = await ObtenerEspecialidadAsignableAsync(
+                    request.EspecialidadId.Value,
+                    cancellationToken);
+
                 usuario.Medico = new Medico
                 {
                     Matricula = request.Matricula.Trim(),
-                    TelefonoContacto = request.TelefonoContacto?.Trim() ?? string.Empty
+                    TelefonoContacto = telefonoContacto,
+                    EspecialidadId = especialidad.Id,
+                    Especialidad = especialidad
                 };
                 break;
 
@@ -301,7 +325,11 @@ public class UsuarioService : IUsuarioService
         }
     }
 
-    private static void ActualizarPerfilPorRol(Usuario usuario, string nombreRol, ActualizarUsuarioRequestDto request)
+    private async Task ActualizarPerfilPorRolAsync(
+        Usuario usuario,
+        string nombreRol,
+        ActualizarUsuarioRequestDto request,
+        CancellationToken cancellationToken)
     {
         switch (nombreRol)
         {
@@ -322,14 +350,34 @@ public class UsuarioService : IUsuarioService
                         throw new ValidationException("La matrícula no puede estar vacía.");
                     }
 
+                    ValidarLongitudMatricula(request.Matricula);
                     usuario.Medico ??= new Medico { UsuarioId = usuario.Id };
                     usuario.Medico.Matricula = request.Matricula.Trim();
                 }
 
                 if (request.TelefonoContacto is not null)
                 {
+                    var telefonoContacto = request.TelefonoContacto.Trim();
+                    ValidarLongitudTelefonoContacto(telefonoContacto);
                     usuario.Medico ??= new Medico { UsuarioId = usuario.Id };
-                    usuario.Medico.TelefonoContacto = request.TelefonoContacto.Trim();
+                    usuario.Medico.TelefonoContacto = telefonoContacto;
+                }
+
+                if (request.EspecialidadId.HasValue
+                    && usuario.Medico?.EspecialidadId != request.EspecialidadId.Value)
+                {
+                    if (usuario.Medico is null && string.IsNullOrWhiteSpace(request.Matricula))
+                    {
+                        throw new ValidationException("La matrícula es obligatoria para un médico.");
+                    }
+
+                    var especialidad = await ObtenerEspecialidadAsignableAsync(
+                        request.EspecialidadId.Value,
+                        cancellationToken);
+
+                    usuario.Medico ??= new Medico { UsuarioId = usuario.Id };
+                    usuario.Medico.EspecialidadId = especialidad.Id;
+                    usuario.Medico.Especialidad = especialidad;
                 }
 
                 break;
@@ -423,6 +471,43 @@ public class UsuarioService : IUsuarioService
 
             default:
                 throw new ValidationException($"Rol '{nombreRol}' no soportado.");
+        }
+    }
+
+    private async Task<Especialidad> ObtenerEspecialidadAsignableAsync(
+        int especialidadId,
+        CancellationToken cancellationToken)
+    {
+        if (especialidadId <= 0)
+        {
+            throw new ValidationException("La especialidad indicada no es válida.");
+        }
+
+        var especialidad = await _especialidadRepository.ObtenerPorIdAsync(especialidadId, cancellationToken)
+            ?? throw new NotFoundException("No se encontró la especialidad indicada.");
+
+        if (!especialidad.Activa)
+        {
+            throw new ValidationException("La especialidad indicada no está activa.");
+        }
+
+        return especialidad;
+    }
+
+    private static void ValidarLongitudMatricula(string matricula)
+    {
+        if (matricula.Trim().Length > MatriculaMaxLength)
+        {
+            throw new ValidationException($"La matrícula no puede superar los {MatriculaMaxLength} caracteres.");
+        }
+    }
+
+    private static void ValidarLongitudTelefonoContacto(string telefonoContacto)
+    {
+        if (telefonoContacto.Length > TelefonoContactoMaxLength)
+        {
+            throw new ValidationException(
+                $"El teléfono de contacto no puede superar los {TelefonoContactoMaxLength} caracteres.");
         }
     }
 

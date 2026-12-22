@@ -13,4 +13,8 @@ public class UsuarioDto
     public int RolId { get; set; }
     public string RolNombre { get; set; } = string.Empty;
     public DateTime FechaCreacion { get; set; }
+    public string? Matricula { get; set; }
+    public string? TelefonoContacto { get; set; }
+    public int? EspecialidadId { get; set; }
+    public string? EspecialidadNombre { get; set; }
 }

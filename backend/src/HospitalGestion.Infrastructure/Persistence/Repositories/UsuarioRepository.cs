@@ -19,6 +19,7 @@ public class UsuarioRepository : IUsuarioRepository
             .Include(usuario => usuario.Rol)
             .Include(usuario => usuario.Administrador)
             .Include(usuario => usuario.Medico)
+                .ThenInclude(medico => medico!.Especialidad)
             .Include(usuario => usuario.Paciente)
             .FirstOrDefaultAsync(usuario => usuario.Id == id, cancellationToken);
 
@@ -41,6 +42,8 @@ public class UsuarioRepository : IUsuarioRepository
     public async Task<IReadOnlyList<Usuario>> ObtenerTodosAsync(CancellationToken cancellationToken = default) =>
         await _context.Usuarios
             .AsNoTracking()
+            .Include(usuario => usuario.Medico)
+                .ThenInclude(medico => medico!.Especialidad)
             .ToListAsync(cancellationToken);
 
     public async Task<Usuario> AgregarAsync(Usuario usuario, CancellationToken cancellationToken = default)

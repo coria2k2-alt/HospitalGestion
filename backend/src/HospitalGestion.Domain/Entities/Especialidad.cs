@@ -10,4 +10,5 @@ public class Especialidad
 
     public ICollection<DisponibilidadHoraria> Disponibilidades { get; set; } = new List<DisponibilidadHoraria>();
     public ICollection<Turno> Turnos { get; set; } = new List<Turno>();
+    public ICollection<Medico> Medicos { get; set; } = new List<Medico>();
 }

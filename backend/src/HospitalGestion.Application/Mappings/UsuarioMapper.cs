@@ -15,7 +15,11 @@ public static class UsuarioMapper
         Estado = usuario.Estado,
         RolId = usuario.RolId,
         RolNombre = rolNombre,
-        FechaCreacion = usuario.FechaCreacion
+        FechaCreacion = usuario.FechaCreacion,
+        Matricula = usuario.Medico?.Matricula,
+        TelefonoContacto = usuario.Medico?.TelefonoContacto,
+        EspecialidadId = usuario.Medico?.EspecialidadId,
+        EspecialidadNombre = usuario.Medico?.Especialidad?.Nombre
     };
 
     public static PerfilUsuarioDto ToPerfilDto(Usuario usuario, string rolNombre) => new()

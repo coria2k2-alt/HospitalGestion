@@ -196,7 +196,10 @@ Administrador.
 
 El panel de Administrador usa además `GET /api/medicos/gestion`, endpoint de **solo lectura**
 restringido al rol Administrador que devuelve médicos activos e inactivos junto con sus
-especialidades activas que tienen disponibilidad activa. No modifica datos. Las vistas
+especialidades activas que tienen disponibilidad activa. También expone de forma aditiva
+`especialidadAsignadaId`/`especialidadAsignadaNombre` (la especialidad principal cargada en
+el alta/edición del Médico, migración `AsignarEspecialidadMedico`), sin cambiar el contrato
+de `especialidades`. No modifica datos. Las vistas
 `Especialidades` y `Agendas` usan los CRUD existentes; `Consultorios` es un catálogo demo de
 solo lectura implementado en `frontend/src/data/consultoriosDemo.js`, sin persistencia,
 tablas ni migraciones. La sesión del frontend usa `PerfilContext`/`PerfilProvider` como

@@ -12,5 +12,7 @@ public class MedicoGestionDto
     public string Matricula { get; set; } = string.Empty;
     public string TelefonoContacto { get; set; } = string.Empty;
     public EstadoUsuario Estado { get; set; }
+    public int? EspecialidadAsignadaId { get; set; }
+    public string? EspecialidadAsignadaNombre { get; set; }
     public IReadOnlyList<string> Especialidades { get; set; } = Array.Empty<string>();
 }

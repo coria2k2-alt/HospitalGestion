@@ -17,7 +17,15 @@ public class UsuarioServiceTests
             DatosPrueba.RolMedico(),
             DatosPrueba.RolPaciente());
         var usuariosRepo = new InMemoryUsuarioRepository(usuarios);
-        var servicio = new UsuarioService(usuariosRepo, roles, new FakePasswordHasher());
+        var especialidades = new InMemoryEspecialidadRepository(
+            DatosPrueba.Especialidad(1, "Clínica Médica"),
+            DatosPrueba.Especialidad(2, "Cardiología"),
+            DatosPrueba.Especialidad(3, "Pediatría", activa: false));
+        var servicio = new UsuarioService(
+            usuariosRepo,
+            roles,
+            new FakePasswordHasher(),
+            especialidades);
         return (servicio, usuariosRepo, roles);
     }
 
@@ -41,7 +49,8 @@ public class UsuarioServiceTests
         Password = "Password123",
         RolId = 2,
         Matricula = " MAT-999 ",
-        TelefonoContacto = " 1144445555 "
+        TelefonoContacto = " 1144445555 ",
+        EspecialidadId = 1
     };
 
     private static ActualizarUsuarioRequestDto ActualizarRequest(EstadoUsuario estado = EstadoUsuario.Activo) => new()
@@ -129,6 +138,40 @@ public class UsuarioServiceTests
         Assert.NotNull(usuario.Medico);
         Assert.Equal("MAT-999", usuario.Medico!.Matricula);
         Assert.Equal("1144445555", usuario.Medico.TelefonoContacto);
+        Assert.Equal(1, usuario.Medico.EspecialidadId);
+        Assert.Equal("Clínica Médica", usuario.Medico.Especialidad?.Nombre);
+        Assert.Equal(1, dto.EspecialidadId);
+        Assert.Equal("Clínica Médica", dto.EspecialidadNombre);
+    }
+
+    [Fact]
+    public async Task CrearAsync_MedicoSinEspecialidad_LanzaValidation()
+    {
+        var (servicio, _, _) = CrearServicio();
+        var request = CrearMedicoRequest();
+        request.EspecialidadId = null;
+
+        await Assert.ThrowsAsync<ValidationException>(() => servicio.CrearAsync(request));
+    }
+
+    [Fact]
+    public async Task CrearAsync_MedicoConEspecialidadInexistente_LanzaNotFound()
+    {
+        var (servicio, _, _) = CrearServicio();
+        var request = CrearMedicoRequest();
+        request.EspecialidadId = 99;
+
+        await Assert.ThrowsAsync<NotFoundException>(() => servicio.CrearAsync(request));
+    }
+
+    [Fact]
+    public async Task CrearAsync_MedicoConEspecialidadInactiva_LanzaValidation()
+    {
+        var (servicio, _, _) = CrearServicio();
+        var request = CrearMedicoRequest();
+        request.EspecialidadId = 3;
+
+        await Assert.ThrowsAsync<ValidationException>(() => servicio.CrearAsync(request));
     }
 
     [Fact]
@@ -207,6 +250,85 @@ public class UsuarioServiceTests
         Assert.Equal(EstadoUsuario.Inactivo, dto.Estado);
         Assert.Equal("Medico", dto.RolNombre);
         Assert.Equal("MAT-2", usuario.Medico!.Matricula);
+    }
+
+    [Fact]
+    public async Task ActualizarAsync_MedicoActualizaMatriculaYEspecialidad()
+    {
+        var rol = DatosPrueba.RolMedico();
+        var usuario = DatosPrueba.Usuario(4, rol, email: "medico@hospital.local", dni: "30123456");
+        usuario.Medico = new Medico { Id = 2, UsuarioId = 4, Matricula = "MAT-1", TelefonoContacto = "111" };
+        var (servicio, _, _) = CrearServicio(usuario);
+        var request = ActualizarRequest();
+        request.Matricula = " MAT-2 ";
+        request.TelefonoContacto = " 1144445555 ";
+        request.EspecialidadId = 2;
+
+        var dto = await servicio.ActualizarAsync(4, request);
+
+        Assert.Equal("MAT-2", usuario.Medico!.Matricula);
+        Assert.Equal("1144445555", usuario.Medico.TelefonoContacto);
+        Assert.Equal(2, usuario.Medico.EspecialidadId);
+        Assert.Equal("Cardiología", usuario.Medico.Especialidad?.Nombre);
+        Assert.Equal(2, dto.EspecialidadId);
+        Assert.Equal("Cardiología", dto.EspecialidadNombre);
+    }
+
+    [Fact]
+    public async Task ActualizarAsync_MedicoLegacySinEspecialidad_PermiteEditarOtrosCampos()
+    {
+        var rol = DatosPrueba.RolMedico();
+        var usuario = DatosPrueba.Usuario(4, rol, email: "medico@hospital.local", dni: "30123456");
+        usuario.Medico = new Medico { Id = 2, UsuarioId = 4, Matricula = "MAT-1", TelefonoContacto = "111" };
+        var (servicio, _, _) = CrearServicio(usuario);
+        var request = ActualizarRequest();
+        request.Matricula = " MAT-3 ";
+
+        var dto = await servicio.ActualizarAsync(4, request);
+
+        Assert.Equal("MAT-3", usuario.Medico!.Matricula);
+        Assert.Null(usuario.Medico.EspecialidadId);
+        Assert.Null(dto.EspecialidadId);
+    }
+
+    [Fact]
+    public async Task ActualizarAsync_MedicoConEspecialidadInactiva_MantieneEspecialidadSinValidarActividad()
+    {
+        var rol = DatosPrueba.RolMedico();
+        var usuario = DatosPrueba.Usuario(4, rol, email: "medico@hospital.local", dni: "30123456");
+        usuario.Medico = new Medico
+        {
+            Id = 2,
+            UsuarioId = 4,
+            Matricula = "MAT-1",
+            TelefonoContacto = "111",
+            EspecialidadId = 3,
+            Especialidad = DatosPrueba.Especialidad(3, "Pediatría", activa: false)
+        };
+        var (servicio, _, _) = CrearServicio(usuario);
+        var request = ActualizarRequest();
+        request.Matricula = "MAT-4";
+        request.EspecialidadId = 3;
+
+        var dto = await servicio.ActualizarAsync(4, request);
+
+        Assert.Equal("MAT-4", usuario.Medico!.Matricula);
+        Assert.Equal(3, usuario.Medico.EspecialidadId);
+        Assert.Equal("Pediatría", dto.EspecialidadNombre);
+    }
+
+    [Fact]
+    public async Task ActualizarAsync_MedicoCambiaAEspecialidadInactiva_LanzaValidation()
+    {
+        var rol = DatosPrueba.RolMedico();
+        var usuario = DatosPrueba.Usuario(4, rol, email: "medico@hospital.local", dni: "30123456");
+        usuario.Medico = new Medico { Id = 2, UsuarioId = 4, Matricula = "MAT-1", TelefonoContacto = "111" };
+        var (servicio, _, _) = CrearServicio(usuario);
+        var request = ActualizarRequest();
+        request.Matricula = "MAT-2";
+        request.EspecialidadId = 3;
+
+        await Assert.ThrowsAsync<ValidationException>(() => servicio.ActualizarAsync(4, request));
     }
 
     [Fact]

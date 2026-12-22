@@ -27,6 +27,12 @@ public class MedicoConfiguration : IEntityTypeConfiguration<Medico>
             .HasForeignKey<Medico>(medico => medico.UsuarioId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasOne(medico => medico.Especialidad)
+            .WithMany(especialidad => especialidad.Medicos)
+            .HasForeignKey(medico => medico.EspecialidadId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasIndex(medico => medico.UsuarioId).IsUnique();
+        builder.HasIndex(medico => medico.EspecialidadId);
     }
 }

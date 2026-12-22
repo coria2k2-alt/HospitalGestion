@@ -50,6 +50,7 @@ public class MedicoRepository : IMedicoRepository
         return await _context.Medicos
             .AsNoTracking()
             .Include(medico => medico.Usuario)
+            .Include(medico => medico.Especialidad)
             .OrderBy(medico => medico.Usuario.Apellido)
             .ThenBy(medico => medico.Usuario.Nombre)
             .ThenBy(medico => medico.Id)

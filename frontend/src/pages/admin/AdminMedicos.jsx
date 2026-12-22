@@ -95,6 +95,7 @@ export default function AdminMedicos() {
           medico.email,
           medico.dni,
           medico.matricula,
+          medico.especialidadAsignadaNombre,
           ...medico.especialidades,
         ].join(' '),
       )
@@ -110,8 +111,8 @@ export default function AdminMedicos() {
           <p className="page-eyebrow">Administración</p>
           <h1>Médicos</h1>
           <p className="page-subtitle">
-            Profesionales registrados, matrícula, estado y especialidades con
-            agenda activa.
+            Profesionales registrados, matrícula, especialidad asignada, estado
+            y especialidades con agenda activa.
           </p>
         </div>
 
@@ -210,6 +211,7 @@ export default function AdminMedicos() {
                   <tr>
                     <th scope="col">Médico</th>
                     <th scope="col">Matrícula</th>
+                    <th scope="col">Especialidad asignada</th>
                     <th scope="col">Contacto</th>
                     <th scope="col">Especialidades con agenda activa</th>
                     <th scope="col">Estado</th>
@@ -230,6 +232,17 @@ export default function AdminMedicos() {
                         </div>
                       </td>
                       <td>{medico.matricula || '—'}</td>
+                      <td>
+                        {medico.especialidadAsignadaNombre ? (
+                          <span className="admin-tag">
+                            {medico.especialidadAsignadaNombre}
+                          </span>
+                        ) : (
+                          <span className="admin-user-email">
+                            Sin especialidad asignada
+                          </span>
+                        )}
+                      </td>
                       <td>
                         <div className="admin-user-cell">
                           <span>{medico.telefonoContacto || 'Sin teléfono'}</span>
