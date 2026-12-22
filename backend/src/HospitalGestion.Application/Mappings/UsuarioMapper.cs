@@ -38,6 +38,8 @@ public static class UsuarioMapper
         Cargo = usuario.Administrador?.Cargo,
         Matricula = usuario.Medico?.Matricula,
         TelefonoContacto = usuario.Medico?.TelefonoContacto,
+        EspecialidadId = usuario.Medico?.EspecialidadId,
+        EspecialidadNombre = usuario.Medico?.Especialidad?.Nombre,
         FechaNacimiento = usuario.Paciente?.FechaNacimiento,
         Direccion = usuario.Paciente?.Direccion,
         Telefono = usuario.Paciente?.Telefono,

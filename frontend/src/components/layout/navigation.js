@@ -127,8 +127,14 @@ const SECCIONES_POR_ROL = {
         },
         {
           label: 'Agenda',
-          disabled: true,
-          keywords: ['agenda', 'turnos', 'horarios'],
+          to: '/medico/agenda',
+          keywords: [
+            'agenda',
+            'turnos',
+            'horarios',
+            'disponibilidad',
+            'franjas',
+          ],
         },
         {
           label: 'Historia clínica',
@@ -254,6 +260,11 @@ const ACCESOS_RAPIDOS = {
       to: '/medico/atenciones',
       end: false,
       keywords: ['atenciones'],
+    },
+    {
+      label: 'Agenda',
+      to: '/medico/agenda',
+      keywords: ['agenda'],
     },
     {
       label: 'Mi perfil',

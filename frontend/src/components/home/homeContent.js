@@ -152,8 +152,9 @@ export const ACCIONES_POR_ROL = {
       id: 'agenda',
       title: 'Agenda',
       description:
-        'Consulta de turnos asignados y disponibilidad horaria del consultorio.',
-      upcoming: true,
+        'Consulta de turnos asignados, gestión de franjas horarias y actualización de estados.',
+      to: '/medico/agenda',
+      linkLabel: 'Ver agenda',
     },
     {
       id: 'historia-clinica',

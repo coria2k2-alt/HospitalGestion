@@ -28,6 +28,7 @@ public sealed class DisponibilidadesController : ControllerBase
         var disponibilidades = await _disponibilidadService.ObtenerPorMedicoAsync(
             medicoId,
             soloActivas,
+            User.ObtenerSolicitante(),
             cancellationToken);
 
         return Ok(disponibilidades);
@@ -38,7 +39,10 @@ public sealed class DisponibilidadesController : ControllerBase
         int id,
         CancellationToken cancellationToken)
     {
-        var disponibilidad = await _disponibilidadService.ObtenerPorIdAsync(id, cancellationToken);
+        var disponibilidad = await _disponibilidadService.ObtenerPorIdAsync(
+            id,
+            User.ObtenerSolicitante(),
+            cancellationToken);
         return Ok(disponibilidad);
     }
 

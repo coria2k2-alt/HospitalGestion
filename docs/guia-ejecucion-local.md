@@ -177,7 +177,8 @@ Todos requieren JWT. Las fechas y horas de turnos se envían y reciben en UTC (`
 | --- | --- | --- |
 | GET | `/api/especialidades` | Cualquier autenticado |
 | POST/PUT/PATCH | `/api/especialidades` | Administrador |
-| GET | `/api/disponibilidades?medicoId=` | Cualquier autenticado |
+| GET | `/api/disponibilidades?medicoId=` | Administrador o médico dueño |
+| GET | `/api/disponibilidades/{id}` | Administrador o médico dueño |
 | POST/PUT/PATCH | `/api/disponibilidades` | Administrador o médico dueño |
 | GET | `/api/turnos/{id}` | Administrador, médico o paciente dueño |
 | GET | `/api/turnos/paciente/{pacienteId}` | Administrador o paciente dueño |
@@ -193,6 +194,14 @@ Para el formulario de reserva, `GET /api/medicos?especialidadId=` devuelve solo 
 activos con al menos una franja de disponibilidad activa para la especialidad indicada
 (`id`, `nombreCompleto` y `matricula`); no expone datos sensibles ni requiere rol
 Administrador.
+
+El Médico cuenta con la vista `/medico/agenda` para consultar y gestionar sus propias
+franjas horarias y los turnos asignados (confirmar, marcar atendido/ausente y cancelar);
+el registro clínico de la atención continúa en `/medico/atenciones`. La Agenda usa la
+especialidad principal del médico como valor por defecto al crear franjas y permite elegir
+cualquier especialidad activa; las cuentas legacy sin especialidad asignada ven un aviso
+pero conservan acceso. La migración `AsignarEspecialidadMedico` de #40 debe estar aplicada
+en LocalDB para ejecutar la API con el modelo actual.
 
 El panel de Administrador usa además `GET /api/medicos/gestion`, endpoint de **solo lectura**
 restringido al rol Administrador que devuelve médicos activos e inactivos junto con sus
