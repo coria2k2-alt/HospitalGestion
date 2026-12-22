@@ -15,6 +15,7 @@ import AdminUsuarios from './pages/admin/AdminUsuarios.jsx'
 import EspecialidadesCatalogo from './pages/especialidades/EspecialidadesCatalogo.jsx'
 import HomeRedirect from './pages/HomeRedirect.jsx'
 import Login from './pages/Login.jsx'
+import MedicoAgenda from './pages/medico/MedicoAgenda.jsx'
 import MedicoAtencionDetalle from './pages/medico/MedicoAtencionDetalle.jsx'
 import MedicoAtenciones from './pages/medico/MedicoAtenciones.jsx'
 import MedicoHome from './pages/medico/MedicoHome.jsx'
@@ -68,6 +69,7 @@ function App() {
 
           <Route element={<RequireRole allowedRoles={[ROLES.MEDICO]} />}>
             <Route path="medico" element={<MedicoHome />} />
+            <Route path="medico/agenda" element={<MedicoAgenda />} />
             <Route path="medico/atenciones" element={<MedicoAtenciones />} />
             <Route
               path="medico/atenciones/:id"

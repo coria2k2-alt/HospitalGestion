@@ -21,6 +21,7 @@ import './styles/motion-details.css'
 import './styles/paciente-motion.css'
 import './styles/especialidades.css'
 import './styles/turnos.css'
+import './styles/agenda.css'
 import './styles/home-motion.css'
 
 createRoot(document.getElementById('root')).render(

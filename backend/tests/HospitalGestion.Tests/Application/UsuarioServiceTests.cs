@@ -112,6 +112,34 @@ public class UsuarioServiceTests
     }
 
     [Fact]
+    public async Task ObtenerPerfilAsync_MedicoConEspecialidad_ExponeEspecialidadPrincipal()
+    {
+        var medico = DatosPrueba.Medico(2, 4, DatosPrueba.RolMedico());
+        medico.EspecialidadId = 2;
+        medico.Especialidad = DatosPrueba.Especialidad(2, "Cardiología");
+        var (servicio, _, _) = CrearServicio(medico.Usuario);
+
+        var perfil = await servicio.ObtenerPerfilAsync(4);
+
+        Assert.Equal(2, perfil.MedicoId);
+        Assert.Equal(2, perfil.EspecialidadId);
+        Assert.Equal("Cardiología", perfil.EspecialidadNombre);
+    }
+
+    [Fact]
+    public async Task ObtenerPerfilAsync_MedicoLegacySinEspecialidad_DevuelveCamposNulos()
+    {
+        var medico = DatosPrueba.Medico(2, 4, DatosPrueba.RolMedico());
+        var (servicio, _, _) = CrearServicio(medico.Usuario);
+
+        var perfil = await servicio.ObtenerPerfilAsync(4);
+
+        Assert.Equal(2, perfil.MedicoId);
+        Assert.Null(perfil.EspecialidadId);
+        Assert.Null(perfil.EspecialidadNombre);
+    }
+
+    [Fact]
     public async Task CrearAsync_AdministradorConCargo_CreaPerfilYHasheaPassword()
     {
         var (servicio, usuarios, _) = CrearServicio();

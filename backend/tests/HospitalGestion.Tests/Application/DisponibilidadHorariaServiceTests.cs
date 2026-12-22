@@ -243,10 +243,65 @@ public class DisponibilidadHorariaServiceTests
     }
 
     [Fact]
+    public async Task ObtenerPorMedicoAsync_AdministradorYMedicoDueno_PermitenLectura()
+    {
+        var (servicio, _) = CrearServicio(iniciales: Disponibilidad(1));
+
+        var comoAdmin = await servicio.ObtenerPorMedicoAsync(1, null, DatosPrueba.Administrador());
+        var comoDueno = await servicio.ObtenerPorMedicoAsync(1, true, DatosPrueba.MedicoSolicitante(10));
+
+        Assert.Single(comoAdmin);
+        Assert.Single(comoDueno);
+    }
+
+    [Fact]
+    public async Task ObtenerPorMedicoAsync_MedicoAjenoOPaciente_LanzaForbidden()
+    {
+        var (servicio, _) = CrearServicio(iniciales: Disponibilidad(1));
+
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            servicio.ObtenerPorMedicoAsync(1, null, DatosPrueba.MedicoSolicitante(99)));
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            servicio.ObtenerPorMedicoAsync(1, null, DatosPrueba.PacienteSolicitante(20)));
+    }
+
+    [Fact]
     public async Task ObtenerPorIdAsync_Inexistente_LanzaNotFound()
     {
         var (servicio, _) = CrearServicio();
 
-        await Assert.ThrowsAsync<NotFoundException>(() => servicio.ObtenerPorIdAsync(99));
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            servicio.ObtenerPorIdAsync(99, DatosPrueba.Administrador()));
+    }
+
+    [Fact]
+    public async Task ObtenerPorIdAsync_ValidaPertenenciaDelMedico()
+    {
+        var (servicio, _) = CrearServicio(iniciales: Disponibilidad(1));
+
+        var comoAdmin = await servicio.ObtenerPorIdAsync(1, DatosPrueba.Administrador());
+        var comoDueno = await servicio.ObtenerPorIdAsync(1, DatosPrueba.MedicoSolicitante(10));
+
+        Assert.Equal(1, comoAdmin.Id);
+        Assert.Equal(1, comoDueno.Id);
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            servicio.ObtenerPorIdAsync(1, DatosPrueba.MedicoSolicitante(99)));
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            servicio.ObtenerPorIdAsync(1, DatosPrueba.PacienteSolicitante(20)));
+    }
+
+    [Fact]
+    public async Task ObtenerPorMedicoAsync_PropagaCancellationToken()
+    {
+        var (servicio, disponibilidades) = CrearServicio(iniciales: Disponibilidad(1));
+        using var cts = new CancellationTokenSource();
+
+        await servicio.ObtenerPorMedicoAsync(1, null, DatosPrueba.Administrador(), cts.Token);
+        Assert.Equal(cts.Token, disponibilidades.UltimoToken);
+
+        using var cancelado = new CancellationTokenSource();
+        await cancelado.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            servicio.ObtenerPorMedicoAsync(1, null, DatosPrueba.Administrador(), cancelado.Token));
     }
 }

@@ -28,10 +28,14 @@ public class DisponibilidadHorariaService : IDisponibilidadHorariaService
 
     public async Task<IReadOnlyList<DisponibilidadHorariaDto>> ObtenerPorMedicoAsync(
         int medicoId,
-        bool? soloActivas = null,
+        bool? soloActivas,
+        SolicitanteContexto solicitante,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(solicitante);
         cancellationToken.ThrowIfCancellationRequested();
+
+        await ValidarPermisoParaMedicoAsync(medicoId, solicitante, cancellationToken);
 
         var disponibilidades = await _disponibilidadRepository.ObtenerPorMedicoAsync(
             medicoId,
@@ -43,12 +47,16 @@ public class DisponibilidadHorariaService : IDisponibilidadHorariaService
 
     public async Task<DisponibilidadHorariaDto> ObtenerPorIdAsync(
         int id,
+        SolicitanteContexto solicitante,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(solicitante);
         cancellationToken.ThrowIfCancellationRequested();
 
         var disponibilidad = await _disponibilidadRepository.ObtenerPorIdAsync(id, cancellationToken)
             ?? throw new NotFoundException("No se encontró la disponibilidad indicada.");
+
+        await ValidarPermisoParaMedicoAsync(disponibilidad.MedicoId, solicitante, cancellationToken);
 
         return DisponibilidadHorariaMapper.ToDto(disponibilidad);
     }

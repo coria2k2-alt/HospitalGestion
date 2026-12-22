@@ -55,6 +55,8 @@ function validar(form, especialidadSeleccionada) {
 export default function DisponibilidadModal({
   disponibilidad = null,
   especialidades = [],
+  especialidadPorDefectoId = null,
+  avisoTurnosReservados = false,
   onGuardar,
   onClose,
 }) {
@@ -63,12 +65,22 @@ export default function DisponibilidadModal({
     const especialidadExiste = especialidades.some(
       (especialidad) => especialidad.id === disponibilidad?.especialidadId,
     )
+    const especialidadPorDefectoExiste =
+      !esEdicion &&
+      especialidadPorDefectoId !== null &&
+      especialidadPorDefectoId !== undefined &&
+      especialidades.some(
+        (especialidad) =>
+          Number(especialidad.id) === Number(especialidadPorDefectoId),
+      )
 
     return {
       especialidadId:
         esEdicion && especialidadExiste
           ? String(disponibilidad.especialidadId)
-          : '',
+          : especialidadPorDefectoExiste
+            ? String(especialidadPorDefectoId)
+            : '',
       dia: disponibilidad?.dia ? String(disponibilidad.dia) : '1',
       horaInicio: disponibilidad?.horaInicio ?? '',
       horaFin: disponibilidad?.horaFin ?? '',
@@ -155,6 +167,12 @@ export default function DisponibilidadModal({
           <Alert variant="warning" title="Especialidad inactiva">
             La especialidad actual ({disponibilidad.especialidadNombre || 'sin nombre'}) no está activa.
             Elegí una especialidad activa para guardar los cambios.
+          </Alert>
+        )}
+
+        {avisoTurnosReservados && (
+          <Alert variant="info">
+            Los cambios en esta franja no cancelan los turnos ya reservados.
           </Alert>
         )}
 

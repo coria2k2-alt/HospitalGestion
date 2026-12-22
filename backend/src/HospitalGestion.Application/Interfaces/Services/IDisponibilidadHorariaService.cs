@@ -7,11 +7,13 @@ public interface IDisponibilidadHorariaService
 {
     Task<IReadOnlyList<DisponibilidadHorariaDto>> ObtenerPorMedicoAsync(
         int medicoId,
-        bool? soloActivas = null,
+        bool? soloActivas,
+        SolicitanteContexto solicitante,
         CancellationToken cancellationToken = default);
 
     Task<DisponibilidadHorariaDto> ObtenerPorIdAsync(
         int id,
+        SolicitanteContexto solicitante,
         CancellationToken cancellationToken = default);
 
     Task<DisponibilidadHorariaDto> CrearAsync(

@@ -68,6 +68,12 @@ export default function MedicoHome() {
           <h2>Mi ficha profesional</h2>
           <div className="perfil-summary">
             <div className="perfil-summary-item">
+              <span className="perfil-summary-label">Especialidad principal</span>
+              <span className="perfil-summary-value">
+                {perfil.especialidadNombre || 'Sin asignar'}
+              </span>
+            </div>
+            <div className="perfil-summary-item">
               <span className="perfil-summary-label">Matrícula</span>
               <span className="perfil-summary-value">
                 {perfil.matricula || 'Sin registrar'}
