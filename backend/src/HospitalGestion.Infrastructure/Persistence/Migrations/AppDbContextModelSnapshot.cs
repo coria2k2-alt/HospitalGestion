@@ -308,6 +308,9 @@ namespace HospitalGestion.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("EspecialidadId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Matricula")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -322,6 +325,8 @@ namespace HospitalGestion.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EspecialidadId");
 
                     b.HasIndex("Matricula")
                         .IsUnique();
@@ -690,11 +695,18 @@ namespace HospitalGestion.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("HospitalGestion.Domain.Entities.Medico", b =>
                 {
+                    b.HasOne("HospitalGestion.Domain.Entities.Especialidad", "Especialidad")
+                        .WithMany("Medicos")
+                        .HasForeignKey("EspecialidadId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("HospitalGestion.Domain.Entities.Usuario", "Usuario")
                         .WithOne("Medico")
                         .HasForeignKey("HospitalGestion.Domain.Entities.Medico", "UsuarioId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Especialidad");
 
                     b.Navigation("Usuario");
                 });
@@ -778,6 +790,8 @@ namespace HospitalGestion.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("HospitalGestion.Domain.Entities.Especialidad", b =>
                 {
                     b.Navigation("Disponibilidades");
+
+                    b.Navigation("Medicos");
 
                     b.Navigation("Turnos");
                 });

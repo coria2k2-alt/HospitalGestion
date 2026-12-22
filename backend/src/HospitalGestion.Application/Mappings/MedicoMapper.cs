@@ -24,6 +24,8 @@ public static class MedicoMapper
         Matricula = medico.Matricula,
         TelefonoContacto = medico.TelefonoContacto,
         Estado = medico.Usuario.Estado,
+        EspecialidadAsignadaId = medico.EspecialidadId,
+        EspecialidadAsignadaNombre = medico.Especialidad?.Nombre,
         Especialidades = especialidades
     };
 }

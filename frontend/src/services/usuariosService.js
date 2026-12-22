@@ -83,12 +83,13 @@ export function obtenerUsuario(id, { signal } = {}) {
 }
 
 async function mutarUsuarios(ejecutar) {
-  invalidarGetEnVuelo('/usuarios')
+  const prefijos = ['/usuarios', '/medicos']
+  invalidarGetEnVuelo(...prefijos)
 
   try {
     return await ejecutar()
   } finally {
-    invalidarGetEnVuelo('/usuarios')
+    invalidarGetEnVuelo(...prefijos)
   }
 }
 

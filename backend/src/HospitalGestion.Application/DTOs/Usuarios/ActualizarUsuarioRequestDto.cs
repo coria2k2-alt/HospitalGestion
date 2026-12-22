@@ -13,6 +13,7 @@ public class ActualizarUsuarioRequestDto
     public string? Cargo { get; set; }
     public string? Matricula { get; set; }
     public string? TelefonoContacto { get; set; }
+    public int? EspecialidadId { get; set; }
     public DateTime? FechaNacimiento { get; set; }
     public string? Direccion { get; set; }
     public string? Telefono { get; set; }

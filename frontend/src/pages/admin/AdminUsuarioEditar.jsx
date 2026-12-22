@@ -16,6 +16,8 @@ export default function AdminUsuarioEditar() {
   const [usuario, setUsuario] = useState(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
+  const esMedico = usuario?.rolNombre === 'Medico'
+  const destino = esMedico ? '/admin/medicos' : '/admin/usuarios'
 
   useEffect(() => {
     const controller = new AbortController()
@@ -59,22 +61,27 @@ export default function AdminUsuarioEditar() {
       })
     }
 
-    navigate('/admin/usuarios', {
-      state: { exito: 'Usuario actualizado correctamente.' },
+    navigate(destino, {
+      state: {
+        exito: esMedico
+          ? 'Médico actualizado correctamente.'
+          : 'Usuario actualizado correctamente.',
+      },
     })
   }
 
   return (
     <section className="page">
       <header className="page-header">
-        <Link className="admin-back-link" to="/admin/usuarios">
+        <Link className="admin-back-link" to={destino}>
           ← Volver al listado
         </Link>
         <p className="page-eyebrow">Administración</p>
-        <h1>Editar usuario</h1>
+        <h1>{esMedico ? 'Editar médico' : 'Editar usuario'}</h1>
         <p className="page-subtitle">
-          Actualizá los datos comunes de la cuenta. El rol y el estado se
-          gestionan desde otras acciones.
+          {esMedico
+            ? 'Actualizá los datos del profesional, su matrícula y su especialidad asignada. El rol y el estado se gestionan desde otras acciones.'
+            : 'Actualizá los datos comunes de la cuenta. El rol y el estado se gestionan desde otras acciones.'}
         </p>
       </header>
 
@@ -92,7 +99,7 @@ export default function AdminUsuarioEditar() {
             modo="editar"
             usuario={usuario}
             onGuardar={handleGuardar}
-            onCancelar={() => navigate('/admin/usuarios')}
+            onCancelar={() => navigate(destino)}
           />
         </div>
       )}

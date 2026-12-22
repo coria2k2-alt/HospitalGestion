@@ -15,7 +15,7 @@ export default function AdminUsuarioNuevo() {
     navigate(esMedicoCreado ? '/admin/medicos' : '/admin/usuarios', {
       state: {
         exito: esMedicoCreado
-          ? 'Médico creado correctamente. Ya podés configurar su agenda.'
+          ? 'Médico creado correctamente con su especialidad asignada. Ya podés configurar su agenda.'
           : 'Usuario creado correctamente.',
       },
     })
@@ -31,7 +31,7 @@ export default function AdminUsuarioNuevo() {
         <h1>{esAltaMedico ? 'Nuevo médico' : 'Nuevo usuario'}</h1>
         <p className="page-subtitle">
           {esAltaMedico
-            ? 'Creá la cuenta del profesional con su matrícula y teléfono de contacto. Después podrás cargar su agenda.'
+            ? 'Creá la cuenta del profesional con su matrícula, especialidad y teléfono de contacto. Después podrás cargar su agenda.'
             : 'Creá una cuenta de Administrador o Médico. Los pacientes se registran desde la pantalla pública.'}
         </p>
       </header>

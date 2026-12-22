@@ -7,4 +7,6 @@ public class Medico
     public Usuario Usuario { get; set; } = null!;
     public string Matricula { get; set; } = string.Empty;
     public string TelefonoContacto { get; set; } = string.Empty;
+    public int? EspecialidadId { get; set; }
+    public Especialidad? Especialidad { get; set; }
 }

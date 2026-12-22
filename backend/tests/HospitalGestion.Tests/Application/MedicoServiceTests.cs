@@ -161,6 +161,29 @@ public class MedicoServiceTests
     }
 
     [Fact]
+    public async Task ObtenerParaGestionAsync_ExponeEspecialidadAsignadaSinAlterarEspecialidadesDeAgenda()
+    {
+        var rolMedico = DatosPrueba.RolMedico();
+        var medico = DatosPrueba.Medico(1, 10, rolMedico, "MAT-001");
+        var especialidadAsignada = DatosPrueba.Especialidad(2, "Cardiología");
+        medico.EspecialidadId = 2;
+        medico.Especialidad = especialidadAsignada;
+
+        var servicio = CrearServicio(
+            new[] { medico },
+            Array.Empty<DisponibilidadHoraria>(),
+            DatosPrueba.Especialidad(1, "Clínica Médica"),
+            especialidadAsignada);
+
+        var resultado = await servicio.ObtenerParaGestionAsync();
+
+        var dto = Assert.Single(resultado);
+        Assert.Equal(2, dto.EspecialidadAsignadaId);
+        Assert.Equal("Cardiología", dto.EspecialidadAsignadaNombre);
+        Assert.Empty(dto.Especialidades);
+    }
+
+    [Fact]
     public async Task ObtenerParaGestionAsync_SinMedicosDevuelveListaVacia()
     {
         var servicio = CrearServicio(

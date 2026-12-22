@@ -1,5 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getFieldErrors } from '../../services/apiErrors.js'
+import {
+  normalizarEspecialidad,
+  obtenerEspecialidades,
+} from '../../services/especialidadesService.js'
 import {
   ESTADOS_USUARIO,
   ROLES_CREABLES,
@@ -36,8 +40,12 @@ function buildInitialForm(modo, usuario, rolInicial) {
     password: '',
     confirmarPassword: '',
     cargo: '',
-    matricula: '',
-    telefonoContacto: '',
+    matricula: usuario?.matricula ?? '',
+    telefonoContacto: usuario?.telefonoContacto ?? '',
+    especialidadId:
+      usuario?.especialidadId !== null && usuario?.especialidadId !== undefined
+        ? String(usuario.especialidadId)
+        : '',
   }
 }
 
@@ -49,6 +57,7 @@ function validate(form, modo) {
   const errors = {}
   const email = form.email.trim()
   const dni = form.dni.trim()
+  const rol = getRoleName(form.rolId)
 
   if (!form.nombre.trim()) {
     errors.nombre = 'El nombre es obligatorio.'
@@ -83,14 +92,26 @@ function validate(form, modo) {
       errors.confirmarPassword = 'Las contraseñas no coinciden.'
     }
 
-    const rol = getRoleName(form.rolId)
-
     if (rol === 'Administrador' && !form.cargo.trim()) {
       errors.cargo = 'El cargo es obligatorio para un administrador.'
     }
+  }
 
-    if (rol === 'Medico' && !form.matricula.trim()) {
+  if (rol === 'Medico') {
+    if (!form.matricula.trim()) {
       errors.matricula = 'La matrícula es obligatoria para un médico.'
+    } else if (form.matricula.trim().length > 50) {
+      errors.matricula = 'La matrícula no puede superar los 50 caracteres.'
+    }
+
+    if (form.telefonoContacto.trim().length > 30) {
+      errors.telefonoContacto =
+        'El teléfono de contacto no puede superar los 30 caracteres.'
+    }
+
+    if (modo === 'crear' && !String(form.especialidadId ?? '').trim()) {
+      errors.especialidadId =
+        'Seleccioná una especialidad para el médico.'
     }
   }
 
@@ -104,12 +125,23 @@ function buildPayload(form, modo) {
     email: form.email.trim(),
     dni: form.dni.trim(),
   }
+  const rol = getRoleName(form.rolId)
 
   if (modo === 'editar') {
-    return { ...payload, estado: form.estado }
+    const edicionPayload = { ...payload, estado: form.estado }
+
+    if (rol === 'Medico') {
+      edicionPayload.matricula = form.matricula.trim()
+      edicionPayload.telefonoContacto = form.telefonoContacto.trim()
+
+      if (String(form.especialidadId ?? '').trim() !== '') {
+        edicionPayload.especialidadId = Number(form.especialidadId)
+      }
+    }
+
+    return edicionPayload
   }
 
-  const rol = getRoleName(form.rolId)
   payload.password = form.password
   payload.rolId = getRoleId(rol)
 
@@ -119,10 +151,8 @@ function buildPayload(form, modo) {
 
   if (rol === 'Medico') {
     payload.matricula = form.matricula.trim()
-
-    if (form.telefonoContacto.trim()) {
-      payload.telefonoContacto = form.telefonoContacto.trim()
-    }
+    payload.telefonoContacto = form.telefonoContacto.trim()
+    payload.especialidadId = Number(form.especialidadId)
   }
 
   return payload
@@ -141,9 +171,67 @@ export default function UsuarioFormulario({
   const [errors, setErrors] = useState({})
   const [generalError, setGeneralError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [especialidades, setEspecialidades] = useState([])
+  const [cargandoEspecialidades, setCargandoEspecialidades] = useState(true)
+  const [errorEspecialidades, setErrorEspecialidades] = useState('')
+  const [recargaEspecialidades, setRecargaEspecialidades] = useState(0)
 
   const rolSeleccionado = getRoleName(form.rolId)
   const esEdicion = modo === 'editar'
+  const especialidadesDisponibles = especialidades.filter(
+    (especialidad) =>
+      especialidad.activa ||
+      Number(especialidad.id) === Number(form.especialidadId),
+  )
+
+  useEffect(() => {
+    if (rolSeleccionado !== 'Medico') {
+      return undefined
+    }
+
+    const controller = new AbortController()
+
+    async function cargarEspecialidades() {
+      setCargandoEspecialidades(true)
+      setErrorEspecialidades('')
+
+      try {
+        const data = await obtenerEspecialidades({
+          signal: controller.signal,
+        })
+
+        if (!controller.signal.aborted) {
+          const lista = (Array.isArray(data) ? data : [])
+            .map(normalizarEspecialidad)
+            .filter((especialidad) => especialidad.id)
+
+          setEspecialidades(lista)
+        }
+      } catch (requestError) {
+        if (requestError?.name === 'AbortError') {
+          return
+        }
+
+        if (!controller.signal.aborted) {
+          setEspecialidades([])
+          setErrorEspecialidades(
+            requestError?.message ||
+              'No se pudieron cargar las especialidades.',
+          )
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setCargandoEspecialidades(false)
+        }
+      }
+    }
+
+    cargarEspecialidades()
+
+    return () => {
+      controller.abort()
+    }
+  }, [rolSeleccionado, recargaEspecialidades])
 
   function handleChange(event) {
     const { name, value } = event.target
@@ -391,58 +479,110 @@ export default function UsuarioFormulario({
               </div>
             )}
 
-            {rolSeleccionado === 'Medico' && (
-              <>
-                <div className="form-field">
-                  <label htmlFor="usuario-matricula">Matrícula</label>
-                  <input
-                    id="usuario-matricula"
-                    name="matricula"
-                    type="text"
-                    value={form.matricula}
-                    onChange={handleChange}
-                    disabled={enviando}
-                    aria-invalid={Boolean(errors.matricula)}
-                    aria-describedby={
-                      errors.matricula ? 'usuario-matricula-error' : undefined
-                    }
-                  />
-                  {errors.matricula && (
-                    <p className="form-error" id="usuario-matricula-error">
-                      {errors.matricula}
-                    </p>
-                  )}
-                </div>
+          </>
+        )}
 
-                <div className="form-field">
-                  <label htmlFor="usuario-telefono-contacto">
-                    Teléfono de contacto
-                  </label>
-                  <input
-                    id="usuario-telefono-contacto"
-                    name="telefonoContacto"
-                    type="tel"
-                    value={form.telefonoContacto}
-                    onChange={handleChange}
-                    disabled={enviando}
-                    aria-invalid={Boolean(errors.telefonoContacto)}
-                    aria-describedby={
-                      errors.telefonoContacto
-                        ? 'usuario-telefono-contacto-error'
-                        : undefined
-                    }
-                  />
-                  {errors.telefonoContacto && (
-                    <p
-                      className="form-error"
-                      id="usuario-telefono-contacto-error"
-                    >
-                      {errors.telefonoContacto}
-                    </p>
-                  )}
-                </div>
-              </>
-            )}
+        {rolSeleccionado === 'Medico' && (
+          <>
+            <div className="form-field">
+              <label htmlFor="usuario-matricula">Matrícula</label>
+              <input
+                id="usuario-matricula"
+                name="matricula"
+                type="text"
+                value={form.matricula}
+                onChange={handleChange}
+                disabled={enviando}
+                aria-invalid={Boolean(errors.matricula)}
+                aria-describedby={
+                  errors.matricula ? 'usuario-matricula-error' : undefined
+                }
+              />
+              {errors.matricula && (
+                <p className="form-error" id="usuario-matricula-error">
+                  {errors.matricula}
+                </p>
+              )}
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="usuario-especialidad">Especialidad</label>
+              <select
+                id="usuario-especialidad"
+                name="especialidadId"
+                value={form.especialidadId}
+                onChange={handleChange}
+                disabled={enviando || cargandoEspecialidades}
+                aria-invalid={Boolean(errors.especialidadId)}
+                aria-describedby={
+                  errors.especialidadId
+                    ? 'usuario-especialidad-error'
+                    : 'usuario-especialidad-hint'
+                }
+              >
+                <option value="">
+                  {esEdicion
+                    ? 'Sin especialidad asignada'
+                    : 'Seleccioná una especialidad'}
+                </option>
+                {especialidadesDisponibles.map((especialidad) => (
+                  <option key={especialidad.id} value={especialidad.id}>
+                    {especialidad.nombre}
+                    {especialidad.activa ? '' : ' (inactiva)'}
+                  </option>
+                ))}
+              </select>
+              <p className="form-hint" id="usuario-especialidad-hint">
+                {cargandoEspecialidades
+                  ? 'Cargando especialidades...'
+                  : 'Especialidad principal asignada al profesional.'}
+              </p>
+              {errorEspecialidades && (
+                <p className="form-error" role="alert">
+                  {errorEspecialidades}{' '}
+                  <button
+                    type="button"
+                    className="admin-button admin-button--ghost admin-button--small"
+                    onClick={() => setRecargaEspecialidades((actual) => actual + 1)}
+                  >
+                    Reintentar
+                  </button>
+                </p>
+              )}
+              {errors.especialidadId && (
+                <p className="form-error" id="usuario-especialidad-error">
+                  {errors.especialidadId}
+                </p>
+              )}
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="usuario-telefono-contacto">
+                Teléfono de contacto
+              </label>
+              <input
+                id="usuario-telefono-contacto"
+                name="telefonoContacto"
+                type="tel"
+                value={form.telefonoContacto}
+                onChange={handleChange}
+                disabled={enviando}
+                aria-invalid={Boolean(errors.telefonoContacto)}
+                aria-describedby={
+                  errors.telefonoContacto
+                    ? 'usuario-telefono-contacto-error'
+                    : undefined
+                }
+              />
+              {errors.telefonoContacto && (
+                <p
+                  className="form-error"
+                  id="usuario-telefono-contacto-error"
+                >
+                  {errors.telefonoContacto}
+                </p>
+              )}
+            </div>
           </>
         )}
       </div>

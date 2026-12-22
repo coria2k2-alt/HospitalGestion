@@ -43,6 +43,7 @@ export function normalizarMedicoGestion(medico) {
   }
 
   const estado = normalizarEstado(medico?.estado)
+  const especialidadAsignadaId = Number(medico?.especialidadAsignadaId)
   const especialidades = Array.isArray(medico?.especialidades)
     ? medico.especialidades
         .map((nombre) => String(nombre ?? '').trim())
@@ -59,6 +60,13 @@ export function normalizarMedicoGestion(medico) {
     telefonoContacto: String(medico?.telefonoContacto ?? '').trim(),
     estado: estado || 'Sin estado',
     activo: estado === 'Activo',
+    especialidadAsignadaId:
+      Number.isInteger(especialidadAsignadaId) && especialidadAsignadaId > 0
+        ? especialidadAsignadaId
+        : null,
+    especialidadAsignadaNombre: String(
+      medico?.especialidadAsignadaNombre ?? '',
+    ).trim(),
     especialidades: [...new Set(especialidades)].sort((a, b) =>
       a.localeCompare(b, 'es'),
     ),
