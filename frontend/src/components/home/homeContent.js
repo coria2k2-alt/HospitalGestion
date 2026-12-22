@@ -160,8 +160,9 @@ export const ACCIONES_POR_ROL = {
       id: 'historia-clinica',
       title: 'Historia clínica',
       description:
-        'Evolución clínica y antecedentes del paciente a lo largo del tiempo.',
-      upcoming: true,
+        'Consulta de antecedentes y evolución clínica de pacientes vinculados.',
+      to: '/medico/historia-clinica',
+      linkLabel: 'Ver historia clínica',
     },
     {
       id: 'recetas',

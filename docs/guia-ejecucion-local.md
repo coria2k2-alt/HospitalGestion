@@ -237,6 +237,8 @@ Transiciones de turno: `Reservado -> Confirmado -> Atendido`. La cancelación se
 | POST | `/api/atenciones/{id}/historia` | Administrador o médico dueño |
 | GET | `/api/atenciones/{id}/historia` | Administrador, médico o paciente dueño de la atención |
 | GET | `/api/historia-clinica/paciente/{pacienteId}` | Administrador o paciente dueño |
+| GET | `/api/historia-clinica/medico/pacientes` | Médico |
+| GET | `/api/historia-clinica/medico/pacientes/{pacienteId}` | Médico |
 | POST | `/api/recetas` | Administrador o médico dueño |
 | GET | `/api/recetas/{id}` | Administrador, médico o paciente dueño |
 | GET | `/api/recetas/paciente/{pacienteId}` | Administrador o paciente dueño |
@@ -247,6 +249,10 @@ no se puede agregar a una atención `Cerrada` o `Cancelada`. El médico puede co
 las entradas de una atención puntual donde es dueño mediante
 `GET /api/atenciones/{id}/historia`; el historial completo del paciente por
 `/api/historia-clinica/paciente/{id}` sigue reservado a administrador y paciente dueño.
+El médico también puede buscar pacientes vinculados (con al menos un turno o una
+atención con su perfil) mediante `/api/historia-clinica/medico/pacientes` y consultar
+su historia completa en modo lectura, incluidas atenciones de otros médicos, mediante
+`/api/historia-clinica/medico/pacientes/{pacienteId}`.
 
 ## 7. Levantar el frontend
 
@@ -332,10 +338,10 @@ Filtros útiles por área:
 dotnet test backend/HospitalGestion.sln --filter "FullyQualifiedName~HospitalGestion.Tests.Domain"
 dotnet test backend/HospitalGestion.sln --filter "FullyQualifiedName~AuthServiceTests|FullyQualifiedName~UsuarioServiceTests"
 dotnet test backend/HospitalGestion.sln --filter "FullyQualifiedName~DisponibilidadHorariaServiceTests|FullyQualifiedName~TurnoServiceTests"
-dotnet test backend/HospitalGestion.sln --filter "FullyQualifiedName~AtencionMedicaServiceTests|FullyQualifiedName~RecetaMedicaServiceTests"
+dotnet test backend/HospitalGestion.sln --filter "FullyQualifiedName~AtencionMedicaServiceTests|FullyQualifiedName~HistoriaClinicaMedicoTests|FullyQualifiedName~RecetaMedicaServiceTests"
 ```
 
-Resultado esperado: **166/166 PASS** (incluye los dos casos de `MedicoServiceTests` para `ObtenerParaGestionAsync`). Los tests unitarios no tocan la base de datos; la integración real se sigue validando con el smoke HTTP de la sección 9.
+Resultado esperado: **198/198 PASS** (incluye los tests de `HistoriaClinicaMedicoTests` para búsqueda de vinculados, historia completa de solo lectura, permisos y `CancellationToken`). Los tests unitarios no tocan la base de datos; la integración real se sigue validando con el smoke HTTP de la sección 9.
 
 Frontend:
 
