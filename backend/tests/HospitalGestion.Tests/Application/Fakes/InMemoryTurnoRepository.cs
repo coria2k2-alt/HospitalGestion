@@ -16,15 +16,23 @@ public class InMemoryTurnoRepository : ITurnoRepository
 
     public IReadOnlyList<Turno> Turnos => _turnos;
 
+    public CancellationToken UltimoToken { get; private set; }
+
     public Task<Turno?> ObtenerPorIdAsync(int id, CancellationToken cancellationToken = default)
-        => Task.FromResult(_turnos.FirstOrDefault(t => t.Id == id));
+    {
+        RegistrarToken(cancellationToken);
+        return Task.FromResult(_turnos.FirstOrDefault(t => t.Id == id));
+    }
 
     public Task<IReadOnlyList<Turno>> ObtenerPorPacienteAsync(
         int pacienteId,
         CancellationToken cancellationToken = default)
-        => Task.FromResult<IReadOnlyList<Turno>>(_turnos
+    {
+        RegistrarToken(cancellationToken);
+        return Task.FromResult<IReadOnlyList<Turno>>(_turnos
             .Where(t => t.PacienteId == pacienteId)
             .ToList());
+    }
 
     public Task<IReadOnlyList<Turno>> ObtenerPorMedicoAsync(
         int medicoId,
@@ -32,6 +40,8 @@ public class InMemoryTurnoRepository : ITurnoRepository
         DateTime? hasta = null,
         CancellationToken cancellationToken = default)
     {
+        RegistrarToken(cancellationToken);
+
         var resultado = _turnos.Where(t => t.MedicoId == medicoId);
         if (desde.HasValue)
         {
@@ -51,11 +61,14 @@ public class InMemoryTurnoRepository : ITurnoRepository
         DateTime desde,
         DateTime hasta,
         CancellationToken cancellationToken = default)
-        => Task.FromResult<IReadOnlyList<Turno>>(_turnos
+    {
+        RegistrarToken(cancellationToken);
+        return Task.FromResult<IReadOnlyList<Turno>>(_turnos
             .Where(t => t.MedicoId == medicoId
                 && t.FechaHoraInicio >= desde
                 && t.FechaHoraInicio < hasta)
             .ToList());
+    }
 
     public Task<bool> ExisteSuperposicionAsync(
         int medicoId,
@@ -63,14 +76,19 @@ public class InMemoryTurnoRepository : ITurnoRepository
         DateTime fechaHoraFin,
         int? excluirId = null,
         CancellationToken cancellationToken = default)
-        => Task.FromResult(_turnos.Any(t =>
+    {
+        RegistrarToken(cancellationToken);
+        return Task.FromResult(_turnos.Any(t =>
             t.MedicoId == medicoId
             && t.Estado != EstadoTurno.Cancelado
             && (!excluirId.HasValue || t.Id != excluirId.Value)
             && ReglasHorarias.SeSuperponen(t.FechaHoraInicio, t.FechaHoraFin, fechaHoraInicio, fechaHoraFin)));
+    }
 
     public Task<Turno> AgregarAsync(Turno turno, CancellationToken cancellationToken = default)
     {
+        RegistrarToken(cancellationToken);
+
         if (turno.Id == 0)
         {
             turno.Id = _turnos.Count == 0 ? 1 : _turnos.Max(t => t.Id) + 1;
@@ -81,5 +99,14 @@ public class InMemoryTurnoRepository : ITurnoRepository
     }
 
     public Task ActualizarAsync(Turno turno, CancellationToken cancellationToken = default)
-        => Task.CompletedTask;
+    {
+        RegistrarToken(cancellationToken);
+        return Task.CompletedTask;
+    }
+
+    private void RegistrarToken(CancellationToken cancellationToken)
+    {
+        UltimoToken = cancellationToken;
+        cancellationToken.ThrowIfCancellationRequested();
+    }
 }

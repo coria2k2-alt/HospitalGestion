@@ -46,6 +46,7 @@ public class TurnoService : ITurnoService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var turno = await _turnoRepository.ObtenerPorIdAsync(id, cancellationToken)
             ?? throw new NotFoundException("No se encontró el turno indicado.");
@@ -61,6 +62,7 @@ public class TurnoService : ITurnoService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (solicitante.EsPaciente)
         {
@@ -91,6 +93,7 @@ public class TurnoService : ITurnoService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (solicitante.EsMedico)
         {
@@ -124,6 +127,8 @@ public class TurnoService : ITurnoService
         DateOnly fecha,
         CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (medicoId <= 0)
         {
             throw new ValidationException("El médico indicado no es válido.");
@@ -231,6 +236,7 @@ public class TurnoService : ITurnoService
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (!solicitante.EsPaciente && !solicitante.EsAdministrador)
         {
@@ -321,6 +327,7 @@ public class TurnoService : ITurnoService
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var motivoCancelacion = string.IsNullOrWhiteSpace(request.Motivo)
             ? null
@@ -369,6 +376,7 @@ public class TurnoService : ITurnoService
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var turno = await _turnoRepository.ObtenerPorIdAsync(id, cancellationToken)
             ?? throw new NotFoundException("No se encontró el turno indicado.");
@@ -421,6 +429,7 @@ public class TurnoService : ITurnoService
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (!Enum.IsDefined(request.Estado))
         {
@@ -566,6 +575,8 @@ public class TurnoService : ITurnoService
         SolicitanteContexto solicitante,
         CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (solicitante.EsAdministrador)
         {
             return;

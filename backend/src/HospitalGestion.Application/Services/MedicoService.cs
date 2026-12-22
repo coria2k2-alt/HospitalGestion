@@ -26,6 +26,8 @@ public class MedicoService : IMedicoService
         int especialidadId,
         CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (especialidadId <= 0)
         {
             throw new ValidationException("La especialidad indicada no es válida.");
@@ -49,6 +51,8 @@ public class MedicoService : IMedicoService
     public async Task<IReadOnlyList<MedicoGestionDto>> ObtenerParaGestionAsync(
         CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         var medicos = await _medicoRepository.ObtenerTodosParaGestionAsync(cancellationToken);
         var disponibilidades = await _disponibilidadRepository.ObtenerTodasActivasAsync(cancellationToken);
         var especialidades = await _especialidadRepository.ObtenerTodasAsync(

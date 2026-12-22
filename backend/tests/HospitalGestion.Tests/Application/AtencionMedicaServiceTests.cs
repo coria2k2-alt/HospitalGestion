@@ -343,4 +343,35 @@ public class AtencionMedicaServiceTests
         await Assert.ThrowsAsync<NotFoundException>(() =>
             servicioInexistente.AgregarEntradaHistoriaAsync(request, DatosPrueba.MedicoSolicitante(10)));
     }
+
+    [Fact]
+    public async Task ObtenerPorMedicoAsync_TokenCancelado_PropagaOperationCanceledException()
+    {
+        var (servicio, _, _, _) = CrearServicio(atenciones: new[] { Atencion() });
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            servicio.ObtenerPorMedicoAsync(1, DatosPrueba.MedicoSolicitante(10), cts.Token));
+    }
+
+    [Fact]
+    public async Task ObtenerPorMedicoAsync_PropagaElCancellationTokenALosRepositorios()
+    {
+        var medicoRepo = new InMemoryMedicoRepository(DatosPrueba.Medico(1, 10, DatosPrueba.RolMedico()));
+        var atencionesRepo = new InMemoryAtencionMedicaRepository(Atencion());
+        var servicio = new AtencionMedicaService(
+            atencionesRepo,
+            new InMemoryTurnoRepository(Turno(EstadoTurno.Atendido)),
+            medicoRepo,
+            new InMemoryPacienteRepository(DatosPrueba.Paciente(1, 20, DatosPrueba.RolPaciente())),
+            new InMemoryEntradaHistoriaClinicaRepository(),
+            new FakeRelojHospitalario(AhoraBase));
+        using var cts = new CancellationTokenSource();
+
+        await servicio.ObtenerPorMedicoAsync(1, DatosPrueba.MedicoSolicitante(10), cts.Token);
+
+        Assert.Equal(cts.Token, medicoRepo.UltimoToken);
+        Assert.Equal(cts.Token, atencionesRepo.UltimoToken);
+    }
 }

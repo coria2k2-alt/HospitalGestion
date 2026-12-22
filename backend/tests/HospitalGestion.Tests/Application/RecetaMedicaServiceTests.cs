@@ -200,4 +200,15 @@ public class RecetaMedicaServiceTests
         await Assert.ThrowsAsync<ForbiddenException>(() =>
             servicio.ObtenerPorMedicoAsync(1, DatosPrueba.PacienteSolicitante(20)));
     }
+
+    [Fact]
+    public async Task ObtenerPorMedicoAsync_TokenCancelado_PropagaOperationCanceledException()
+    {
+        var (servicio, _) = CrearServicio(recetas: new[] { Receta() });
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            servicio.ObtenerPorMedicoAsync(1, DatosPrueba.MedicoSolicitante(10), cts.Token));
+    }
 }
