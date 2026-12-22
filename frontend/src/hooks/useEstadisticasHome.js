@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { obtenerEstadisticasHome } from '../services/estadisticasService.js'
 
 export function useEstadisticasHome({
@@ -11,6 +11,7 @@ export function useEstadisticasHome({
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [recarga, setRecarga] = useState(0)
+  const solicitudRef = useRef(0)
 
   useEffect(() => {
     if (esperando) {
@@ -18,6 +19,10 @@ export function useEstadisticasHome({
     }
 
     const controller = new AbortController()
+    const solicitudId = solicitudRef.current + 1
+    solicitudRef.current = solicitudId
+    const esVigente = () =>
+      solicitudId === solicitudRef.current && !controller.signal.aborted
 
     async function cargarEstadisticas() {
       setCargando(true)
@@ -29,25 +34,28 @@ export function useEstadisticasHome({
           signal: controller.signal,
         })
 
-        if (!controller.signal.aborted) {
-          setMetricas(Array.isArray(data?.metricas) ? data.metricas : [])
-          setHuboFallo(Boolean(data?.huboFallo))
-        }
-      } catch (requestError) {
-        if (requestError?.name === 'AbortError') {
+        if (!esVigente()) {
           return
         }
 
-        if (!controller.signal.aborted) {
-          setMetricas([])
-          setHuboFallo(false)
-          setError(
-            requestError?.message ||
-              'No se pudieron cargar los indicadores.',
-          )
+        setMetricas(Array.isArray(data?.metricas) ? data.metricas : [])
+        setHuboFallo(Boolean(data?.huboFallo))
+      } catch (requestError) {
+        if (
+          requestError?.name === 'AbortError' ||
+          controller.signal.aborted ||
+          !esVigente()
+        ) {
+          return
         }
+
+        setMetricas([])
+        setHuboFallo(false)
+        setError(
+          requestError?.message || 'No se pudieron cargar los indicadores.',
+        )
       } finally {
-        if (!controller.signal.aborted) {
+        if (esVigente()) {
           setCargando(false)
         }
       }

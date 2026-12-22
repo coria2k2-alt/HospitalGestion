@@ -14,28 +14,44 @@ public class InMemoryRecetaMedicaRepository : IRecetaMedicaRepository
 
     public IReadOnlyList<RecetaMedica> Recetas => _recetas;
 
+    public CancellationToken UltimoToken { get; private set; }
+
     public Task<RecetaMedica?> ObtenerPorIdAsync(int id, CancellationToken cancellationToken = default)
-        => Task.FromResult(_recetas.FirstOrDefault(r => r.Id == id));
+    {
+        RegistrarToken(cancellationToken);
+        return Task.FromResult(_recetas.FirstOrDefault(r => r.Id == id));
+    }
 
     public Task<RecetaMedica?> ObtenerPorAtencionAsync(int atencionMedicaId, CancellationToken cancellationToken = default)
-        => Task.FromResult(_recetas.FirstOrDefault(r => r.AtencionMedicaId == atencionMedicaId));
+    {
+        RegistrarToken(cancellationToken);
+        return Task.FromResult(_recetas.FirstOrDefault(r => r.AtencionMedicaId == atencionMedicaId));
+    }
 
     public Task<IReadOnlyList<RecetaMedica>> ObtenerPorPacienteAsync(
         int pacienteId,
         CancellationToken cancellationToken = default)
-        => Task.FromResult<IReadOnlyList<RecetaMedica>>(_recetas
+    {
+        RegistrarToken(cancellationToken);
+        return Task.FromResult<IReadOnlyList<RecetaMedica>>(_recetas
             .Where(r => r.PacienteId == pacienteId)
             .ToList());
+    }
 
     public Task<IReadOnlyList<RecetaMedica>> ObtenerPorMedicoAsync(
         int medicoId,
         CancellationToken cancellationToken = default)
-        => Task.FromResult<IReadOnlyList<RecetaMedica>>(_recetas
+    {
+        RegistrarToken(cancellationToken);
+        return Task.FromResult<IReadOnlyList<RecetaMedica>>(_recetas
             .Where(r => r.MedicoId == medicoId)
             .ToList());
+    }
 
     public Task<RecetaMedica> AgregarAsync(RecetaMedica receta, CancellationToken cancellationToken = default)
     {
+        RegistrarToken(cancellationToken);
+
         if (receta.Id == 0)
         {
             receta.Id = _recetas.Count == 0 ? 1 : _recetas.Max(r => r.Id) + 1;
@@ -50,5 +66,11 @@ public class InMemoryRecetaMedicaRepository : IRecetaMedicaRepository
 
         _recetas.Add(receta);
         return Task.FromResult(receta);
+    }
+
+    private void RegistrarToken(CancellationToken cancellationToken)
+    {
+        UltimoToken = cancellationToken;
+        cancellationToken.ThrowIfCancellationRequested();
     }
 }

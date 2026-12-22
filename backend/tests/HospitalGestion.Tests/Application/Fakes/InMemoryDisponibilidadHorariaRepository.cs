@@ -16,14 +16,21 @@ public class InMemoryDisponibilidadHorariaRepository : IDisponibilidadHorariaRep
 
     public IReadOnlyList<DisponibilidadHoraria> Disponibilidades => _disponibilidades;
 
+    public CancellationToken UltimoToken { get; private set; }
+
     public Task<DisponibilidadHoraria?> ObtenerPorIdAsync(int id, CancellationToken cancellationToken = default)
-        => Task.FromResult(_disponibilidades.FirstOrDefault(d => d.Id == id));
+    {
+        RegistrarToken(cancellationToken);
+        return Task.FromResult(_disponibilidades.FirstOrDefault(d => d.Id == id));
+    }
 
     public Task<IReadOnlyList<DisponibilidadHoraria>> ObtenerPorMedicoAsync(
         int medicoId,
         bool? soloActivas = null,
         CancellationToken cancellationToken = default)
     {
+        RegistrarToken(cancellationToken);
+
         var resultado = _disponibilidades.Where(d => d.MedicoId == medicoId);
         if (soloActivas.HasValue)
         {
@@ -37,15 +44,21 @@ public class InMemoryDisponibilidadHorariaRepository : IDisponibilidadHorariaRep
         int medicoId,
         DiaSemana dia,
         CancellationToken cancellationToken = default)
-        => Task.FromResult<IReadOnlyList<DisponibilidadHoraria>>(_disponibilidades
+    {
+        RegistrarToken(cancellationToken);
+        return Task.FromResult<IReadOnlyList<DisponibilidadHoraria>>(_disponibilidades
             .Where(d => d.MedicoId == medicoId && d.Dia == dia)
             .ToList());
+    }
 
     public Task<IReadOnlyList<DisponibilidadHoraria>> ObtenerTodasActivasAsync(
         CancellationToken cancellationToken = default)
-        => Task.FromResult<IReadOnlyList<DisponibilidadHoraria>>(_disponibilidades
+    {
+        RegistrarToken(cancellationToken);
+        return Task.FromResult<IReadOnlyList<DisponibilidadHoraria>>(_disponibilidades
             .Where(d => d.Activa)
             .ToList());
+    }
 
     public Task<bool> ExisteSuperposicionAsync(
         int medicoId,
@@ -54,17 +67,22 @@ public class InMemoryDisponibilidadHorariaRepository : IDisponibilidadHorariaRep
         TimeOnly horaFin,
         int? excluirId = null,
         CancellationToken cancellationToken = default)
-        => Task.FromResult(_disponibilidades.Any(d =>
+    {
+        RegistrarToken(cancellationToken);
+        return Task.FromResult(_disponibilidades.Any(d =>
             d.MedicoId == medicoId
             && d.Dia == dia
             && d.Activa
             && (!excluirId.HasValue || d.Id != excluirId.Value)
             && ReglasHorarias.SeSuperponen(d.HoraInicio, d.HoraFin, horaInicio, horaFin)));
+    }
 
     public Task<DisponibilidadHoraria> AgregarAsync(
         DisponibilidadHoraria disponibilidad,
         CancellationToken cancellationToken = default)
     {
+        RegistrarToken(cancellationToken);
+
         if (disponibilidad.Id == 0)
         {
             disponibilidad.Id = _disponibilidades.Count == 0
@@ -79,5 +97,14 @@ public class InMemoryDisponibilidadHorariaRepository : IDisponibilidadHorariaRep
     public Task ActualizarAsync(
         DisponibilidadHoraria disponibilidad,
         CancellationToken cancellationToken = default)
-        => Task.CompletedTask;
+    {
+        RegistrarToken(cancellationToken);
+        return Task.CompletedTask;
+    }
+
+    private void RegistrarToken(CancellationToken cancellationToken)
+    {
+        UltimoToken = cancellationToken;
+        cancellationToken.ThrowIfCancellationRequested();
+    }
 }

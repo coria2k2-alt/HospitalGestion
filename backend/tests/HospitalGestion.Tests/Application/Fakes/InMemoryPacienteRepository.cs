@@ -12,12 +12,29 @@ public class InMemoryPacienteRepository : IPacienteRepository
         _pacientes = iniciales.ToList();
     }
 
+    public CancellationToken UltimoToken { get; private set; }
+
     public Task<Paciente?> ObtenerPorIdAsync(int id, CancellationToken cancellationToken = default)
-        => Task.FromResult(_pacientes.FirstOrDefault(p => p.Id == id));
+    {
+        RegistrarToken(cancellationToken);
+        return Task.FromResult(_pacientes.FirstOrDefault(p => p.Id == id));
+    }
 
     public Task<Paciente?> ObtenerPorUsuarioIdAsync(int usuarioId, CancellationToken cancellationToken = default)
-        => Task.FromResult(_pacientes.FirstOrDefault(p => p.UsuarioId == usuarioId));
+    {
+        RegistrarToken(cancellationToken);
+        return Task.FromResult(_pacientes.FirstOrDefault(p => p.UsuarioId == usuarioId));
+    }
 
     public Task<bool> ExisteAsync(int id, CancellationToken cancellationToken = default)
-        => Task.FromResult(_pacientes.Any(p => p.Id == id));
+    {
+        RegistrarToken(cancellationToken);
+        return Task.FromResult(_pacientes.Any(p => p.Id == id));
+    }
+
+    private void RegistrarToken(CancellationToken cancellationToken)
+    {
+        UltimoToken = cancellationToken;
+        cancellationToken.ThrowIfCancellationRequested();
+    }
 }

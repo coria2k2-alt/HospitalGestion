@@ -171,4 +171,28 @@ public class MedicoServiceTests
 
         Assert.Empty(resultado);
     }
+
+    [Fact]
+    public async Task ObtenerParaGestionAsync_PropagaElTokenYRespetaLaCancelacion()
+    {
+        var medicoRepo = new InMemoryMedicoRepository(
+            DatosPrueba.Medico(1, 10, DatosPrueba.RolMedico(), "MAT-001"));
+        var disponibilidadRepo = new InMemoryDisponibilidadHorariaRepository();
+        var servicio = new MedicoService(
+            medicoRepo,
+            new InMemoryEspecialidadRepository(),
+            disponibilidadRepo);
+        using var cts = new CancellationTokenSource();
+
+        await servicio.ObtenerParaGestionAsync(cts.Token);
+
+        Assert.Equal(cts.Token, medicoRepo.UltimoToken);
+        Assert.Equal(cts.Token, disponibilidadRepo.UltimoToken);
+
+        using var cancelado = new CancellationTokenSource();
+        cancelado.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            servicio.ObtenerParaGestionAsync(cancelado.Token));
+    }
 }

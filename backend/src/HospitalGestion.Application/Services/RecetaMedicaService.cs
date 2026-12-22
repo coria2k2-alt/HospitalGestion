@@ -35,6 +35,7 @@ public class RecetaMedicaService : IRecetaMedicaService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var receta = await _recetaRepository.ObtenerPorIdAsync(id, cancellationToken)
             ?? throw new NotFoundException("No se encontr\u00f3 la receta m\u00e9dica indicada.");
@@ -51,6 +52,7 @@ public class RecetaMedicaService : IRecetaMedicaService
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (!solicitante.EsMedico && !solicitante.EsAdministrador)
         {
@@ -114,6 +116,7 @@ public class RecetaMedicaService : IRecetaMedicaService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (solicitante.EsPaciente)
         {
@@ -139,6 +142,7 @@ public class RecetaMedicaService : IRecetaMedicaService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (solicitante.EsMedico)
         {
@@ -163,6 +167,8 @@ public class RecetaMedicaService : IRecetaMedicaService
         SolicitanteContexto solicitante,
         CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (solicitante.EsAdministrador)
         {
             return;

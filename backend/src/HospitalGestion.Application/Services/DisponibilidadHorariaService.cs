@@ -31,6 +31,8 @@ public class DisponibilidadHorariaService : IDisponibilidadHorariaService
         bool? soloActivas = null,
         CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         var disponibilidades = await _disponibilidadRepository.ObtenerPorMedicoAsync(
             medicoId,
             soloActivas,
@@ -43,6 +45,8 @@ public class DisponibilidadHorariaService : IDisponibilidadHorariaService
         int id,
         CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         var disponibilidad = await _disponibilidadRepository.ObtenerPorIdAsync(id, cancellationToken)
             ?? throw new NotFoundException("No se encontró la disponibilidad indicada.");
 
@@ -56,6 +60,7 @@ public class DisponibilidadHorariaService : IDisponibilidadHorariaService
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         ValidarDia(request.Dia);
         await ValidarPermisoParaMedicoAsync(request.MedicoId, solicitante, cancellationToken);
@@ -108,6 +113,7 @@ public class DisponibilidadHorariaService : IDisponibilidadHorariaService
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var disponibilidad = await _disponibilidadRepository.ObtenerPorIdAsync(id, cancellationToken)
             ?? throw new NotFoundException("No se encontró la disponibilidad indicada.");
@@ -150,6 +156,7 @@ public class DisponibilidadHorariaService : IDisponibilidadHorariaService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var disponibilidad = await _disponibilidadRepository.ObtenerPorIdAsync(id, cancellationToken)
             ?? throw new NotFoundException("No se encontró la disponibilidad indicada.");
@@ -178,6 +185,8 @@ public class DisponibilidadHorariaService : IDisponibilidadHorariaService
         SolicitanteContexto solicitante,
         CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (solicitante.EsAdministrador)
         {
             return;

@@ -203,7 +203,11 @@ tablas ni migraciones. La sesión del frontend usa `PerfilContext`/`PerfilProvid
 única fuente de `GET /api/usuarios/me` e `inflight.js` para deduplicar GETs concurrentes en
 vuelo; los abortos por navegación o desmontaje (`AbortError` en el cliente y
 `OperationCanceledException`/`TaskCanceledException` en la API) se tratan como cancelaciones
-normales de red, no como errores de la aplicación.
+normales de red, no como errores de la aplicación. El middleware registra los abortos del
+cliente solo en `LogDebug` y no escribe respuesta; si en cambio una
+`OperationCanceledException`/`TaskCanceledException` llega sin `RequestAborted` cancelado, se
+trata como timeout real y se responde `504 Gateway Timeout` con `ProblemDetails` genérico
+(log `Warning` con `TraceId`).
 
 Transiciones de turno: `Reservado -> Confirmado -> Atendido`. La cancelación se hace por
 `/cancelar` (no por `/estado`); reprogramar solo aplica a turnos `Reservado` o
@@ -398,6 +402,8 @@ Durante la limpieza de QA se preservan las cuentas de pacientes legacy `5051–5
 | 403 con un usuario válido | Rol sin permiso para el endpoint | Probar con el rol correcto |
 | Login de usuario inactivo devuelve `403` | `AuthService` lanza `ForbiddenException` para usuarios inactivos | Comportamiento actual del contrato; no es `401` |
 | Deep link devuelve 404 en el build | Falta fallback SPA | Ver `docs/notas-despliegue.md` |
+| La API frena en Visual Studio con `TaskCanceledException` al navegar/recargar | El depurador frena en excepciones de primera chance que el middleware ya maneja como aborto del cliente | En `Debug > Windows > Exception Settings` desmarcar `System.Threading.Tasks.TaskCanceledException` y `System.OperationCanceledException` (o desactivar “Break when thrown”) manteniendo “Just My Code”; no es una excepción no controlada |
+| `504` en un endpoint | Timeout real o dependencia lenta sin cancelación del cliente | Revisar SQL Server/LocalDB y los logs `Warning` con `TraceId`; un aborto del cliente no devuelve `504` |
 
 ## 12. Cierre
 

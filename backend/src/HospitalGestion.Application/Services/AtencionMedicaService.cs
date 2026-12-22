@@ -42,6 +42,7 @@ public class AtencionMedicaService : IAtencionMedicaService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var atencion = await _atencionRepository.ObtenerPorIdAsync(id, cancellationToken)
             ?? throw new NotFoundException("No se encontr\u00f3 la atenci\u00f3n m\u00e9dica indicada.");
@@ -58,6 +59,7 @@ public class AtencionMedicaService : IAtencionMedicaService
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (!solicitante.EsMedico && !solicitante.EsAdministrador)
         {
@@ -118,6 +120,7 @@ public class AtencionMedicaService : IAtencionMedicaService
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (!solicitante.EsMedico && !solicitante.EsAdministrador)
         {
@@ -164,6 +167,7 @@ public class AtencionMedicaService : IAtencionMedicaService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (solicitante.EsPaciente)
         {
@@ -189,6 +193,7 @@ public class AtencionMedicaService : IAtencionMedicaService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (solicitante.EsMedico)
         {
@@ -214,6 +219,7 @@ public class AtencionMedicaService : IAtencionMedicaService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (solicitante.EsPaciente)
         {
@@ -239,6 +245,7 @@ public class AtencionMedicaService : IAtencionMedicaService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var atencion = await _atencionRepository.ObtenerPorIdAsync(atencionId, cancellationToken)
             ?? throw new NotFoundException("No se encontr\u00f3 la atenci\u00f3n m\u00e9dica indicada.");
@@ -257,6 +264,7 @@ public class AtencionMedicaService : IAtencionMedicaService
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(solicitante);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (!solicitante.EsMedico && !solicitante.EsAdministrador)
         {
@@ -302,6 +310,8 @@ public class AtencionMedicaService : IAtencionMedicaService
         SolicitanteContexto solicitante,
         CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (solicitante.EsAdministrador)
         {
             return;

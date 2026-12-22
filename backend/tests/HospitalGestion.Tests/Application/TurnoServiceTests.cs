@@ -341,6 +341,22 @@ public class TurnoServiceTests
     }
 
     [Fact]
+    public async Task ObtenerPorMedicoAsync_TokenCancelado_PropagaOperationCanceledException()
+    {
+        var (servicio, _, _) = CrearServicio();
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            servicio.ObtenerPorMedicoAsync(
+                1,
+                null,
+                null,
+                DatosPrueba.MedicoSolicitante(10),
+                cts.Token));
+    }
+
+    [Fact]
     public async Task CancelarAsync_DuenoDeTurnoFuturo_CancelaYGuardaMotivo()
     {
         var turno = TurnoFuturo();
