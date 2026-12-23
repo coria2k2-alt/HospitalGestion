@@ -19,6 +19,7 @@ import MedicoAgenda from './pages/medico/MedicoAgenda.jsx'
 import MedicoAtencionDetalle from './pages/medico/MedicoAtencionDetalle.jsx'
 import MedicoAtenciones from './pages/medico/MedicoAtenciones.jsx'
 import MedicoHistoriaClinica from './pages/medico/MedicoHistoriaClinica.jsx'
+import MedicoRecetas from './pages/medico/MedicoRecetas.jsx'
 import MedicoHome from './pages/medico/MedicoHome.jsx'
 import NotFound from './pages/NotFound.jsx'
 import PacienteHistorial from './pages/paciente/PacienteHistorial.jsx'
@@ -80,6 +81,7 @@ function App() {
               path="medico/historia-clinica"
               element={<MedicoHistoriaClinica />}
             />
+            <Route path="medico/recetas" element={<MedicoRecetas />} />
           </Route>
 
           <Route element={<RequireRole allowedRoles={[ROLES.PACIENTE]} />}>

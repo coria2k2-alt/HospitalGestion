@@ -1,6 +1,11 @@
 import { formatFechaHoraLocal } from '../../services/turnosService.js'
 
-export default function RecetasLista({ recetas, onVerDetalle }) {
+export default function RecetasLista({
+  recetas,
+  onVerDetalle,
+  mostrarPaciente = false,
+  mostrarMedico = true,
+}) {
   if (recetas.length === 0) {
     return (
       <div className="clinica-empty">
@@ -26,9 +31,17 @@ export default function RecetasLista({ recetas, onVerDetalle }) {
             </span>
           </header>
 
-          <p className="clinica-muted">
-            Médico: <strong>{receta.medicoNombreCompleto}</strong>
-          </p>
+          {mostrarPaciente && (
+            <p className="clinica-muted">
+              Paciente: <strong>{receta.pacienteNombreCompleto}</strong>
+            </p>
+          )}
+
+          {mostrarMedico && (
+            <p className="clinica-muted">
+              Médico: <strong>{receta.medicoNombreCompleto}</strong>
+            </p>
+          )}
 
           {receta.indicacionesGenerales && (
             <p>

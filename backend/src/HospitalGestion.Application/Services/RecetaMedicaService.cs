@@ -107,6 +107,9 @@ public class RecetaMedicaService : IRecetaMedicaService
 
         var creado = await _recetaRepository.AgregarAsync(receta, cancellationToken);
 
+        creado.Medico = atencion.Medico;
+        creado.Paciente = atencion.Paciente;
+
         return RecetaMedicaMapper.ToDto(creado);
     }
 
