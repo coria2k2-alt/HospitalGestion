@@ -15,7 +15,7 @@ public static class RecetaMedicaMapper
         MedicoNombreCompleto = NombreCompleto(receta.Medico?.Usuario),
         PacienteId = receta.PacienteId,
         PacienteNombreCompleto = NombreCompleto(receta.Paciente?.Usuario),
-        FechaEmision = receta.FechaEmision,
+        FechaEmision = ComoUtc(receta.FechaEmision),
         IndicacionesGenerales = receta.IndicacionesGenerales,
         Items = (receta.Items ?? new List<ItemReceta>()).Select(ItemToDto).ToList()
     };
@@ -33,4 +33,11 @@ public static class RecetaMedicaMapper
 
     private static string NombreCompleto(Usuario? usuario)
         => usuario is null ? string.Empty : $"{usuario.Nombre} {usuario.Apellido}".Trim();
+
+    private static DateTime ComoUtc(DateTime fecha) => fecha.Kind switch
+    {
+        DateTimeKind.Utc => fecha,
+        DateTimeKind.Local => fecha.ToUniversalTime(),
+        _ => DateTime.SpecifyKind(fecha, DateTimeKind.Utc)
+    };
 }

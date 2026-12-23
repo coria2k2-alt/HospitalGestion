@@ -168,8 +168,9 @@ export const ACCIONES_POR_ROL = {
       id: 'recetas',
       title: 'Recetas',
       description:
-        'Emisión y consulta de recetas desde el detalle de cada atención.',
-      upcoming: true,
+        'Emisión de recetas desde tus atenciones y consulta del historial con filtros por paciente y fecha.',
+      to: '/medico/recetas',
+      linkLabel: 'Gestionar recetas',
     },
     {
       id: 'especialidades',

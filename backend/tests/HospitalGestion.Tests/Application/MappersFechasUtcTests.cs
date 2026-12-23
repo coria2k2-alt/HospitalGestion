@@ -87,4 +87,33 @@ public class MappersFechasUtcTests
         Assert.Equal(DateTimeKind.Utc, dto.FechaCreacion.Kind);
         Assert.Null(dto.FechaCierre);
     }
+
+    [Fact]
+    public void RecetaMedicaMapper_FechaEmisionUnspecified_LaMarcaComoUtc()
+    {
+        var receta = new RecetaMedica
+        {
+            FechaEmision = new DateTime(2026, 2, 3, 14, 30, 0, DateTimeKind.Unspecified)
+        };
+
+        var dto = RecetaMedicaMapper.ToDto(receta);
+
+        Assert.Equal(DateTimeKind.Utc, dto.FechaEmision.Kind);
+        Assert.Equal(receta.FechaEmision.Ticks, dto.FechaEmision.Ticks);
+    }
+
+    [Fact]
+    public void RecetaMedicaMapper_FechaEmisionUtc_LaConserva()
+    {
+        var fechaEmision = new DateTime(2026, 2, 3, 14, 30, 0, DateTimeKind.Utc);
+        var receta = new RecetaMedica
+        {
+            FechaEmision = fechaEmision
+        };
+
+        var dto = RecetaMedicaMapper.ToDto(receta);
+
+        Assert.Equal(fechaEmision, dto.FechaEmision);
+        Assert.Equal(DateTimeKind.Utc, dto.FechaEmision.Kind);
+    }
 }

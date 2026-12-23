@@ -24,6 +24,7 @@ import './styles/turnos.css'
 import './styles/agenda.css'
 import './styles/home-motion.css'
 import './styles/historia.css'
+import './styles/recetas.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

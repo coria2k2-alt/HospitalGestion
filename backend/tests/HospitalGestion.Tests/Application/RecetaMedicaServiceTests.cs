@@ -98,7 +98,9 @@ public class RecetaMedicaServiceTests
 
         Assert.Equal(1, dto.AtencionMedicaId);
         Assert.Equal(1, dto.MedicoId);
+        Assert.Equal("Dr Médico1", dto.MedicoNombreCompleto);
         Assert.Equal(1, dto.PacienteId);
+        Assert.Equal("Paciente Apellido1", dto.PacienteNombreCompleto);
         Assert.Equal("Tomar con agua", dto.IndicacionesGenerales);
         Assert.NotEqual(default, dto.FechaEmision);
         var item = Assert.Single(dto.Items);

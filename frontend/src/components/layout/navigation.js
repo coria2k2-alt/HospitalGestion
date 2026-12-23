@@ -143,8 +143,13 @@ const SECCIONES_POR_ROL = {
         },
         {
           label: 'Recetas',
-          disabled: true,
-          keywords: ['recetas', 'medicamentos'],
+          to: '/medico/recetas',
+          keywords: [
+            'recetas',
+            'medicamentos',
+            'emitir',
+            'historial',
+          ],
         },
         {
           label: 'Equipos y especialidades',
@@ -260,6 +265,11 @@ const ACCESOS_RAPIDOS = {
       to: '/medico/atenciones',
       end: false,
       keywords: ['atenciones'],
+    },
+    {
+      label: 'Recetas',
+      to: '/medico/recetas',
+      keywords: ['recetas'],
     },
     {
       label: 'Agenda',
