@@ -58,11 +58,12 @@ public sealed class ExceptionHandlingMiddleware
 
         var (status, title, detail) = Mapear(exception);
 
-        if (status == StatusCodes.Status504GatewayTimeout)
+        if (status is StatusCodes.Status503ServiceUnavailable or StatusCodes.Status504GatewayTimeout)
         {
             _logger.LogWarning(
                 exception,
-                "Tiempo de espera agotado con HTTP 504. TraceId: {TraceId}",
+                "Servicio externo no disponible o tiempo de espera agotado con HTTP {StatusCode}. TraceId: {TraceId}",
+                status,
                 context.TraceIdentifier);
         }
         else if (status >= StatusCodes.Status500InternalServerError)
@@ -132,6 +133,7 @@ public sealed class ExceptionHandlingMiddleware
         ForbiddenException ex => (StatusCodes.Status403Forbidden, "Acceso denegado", ex.Message),
         NotFoundException ex => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Message),
         ConflictException ex => (StatusCodes.Status409Conflict, "Conflicto", ex.Message),
+        ChatbotNoDisponibleException ex => (StatusCodes.Status503ServiceUnavailable, "Servicio no disponible", ex.Message),
         OperationCanceledException => (StatusCodes.Status504GatewayTimeout, "Tiempo de espera agotado", "La operación excedió el tiempo de espera."),
         _ => (StatusCodes.Status500InternalServerError, "Error interno", MensajeErrorInterno)
     };

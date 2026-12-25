@@ -26,7 +26,9 @@ builder.Services.AgregarCorsFrontend(builder.Configuration);
 builder.Services
     .AgregarPersistencia(builder.Configuration)
     .AgregarServiciosAplicacion(builder.Configuration)
+    .AgregarChatbot(builder.Configuration)
     .AgregarSeguridadJwt(builder.Configuration);
+builder.Services.AgregarRateLimitingChatbot();
 
 var app = builder.Build();
 
@@ -42,6 +44,7 @@ app.UseRouting();
 app.UseCors(CorsExtensions.PolicyName);
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 if (app.Environment.IsDevelopment())
 {

@@ -1,18 +1,21 @@
 ﻿using System.Security.Claims;
 using System.Text;
 using HospitalGestion.API.Authorization;
+using HospitalGestion.Application.Interfaces.Chatbot;
 using HospitalGestion.Application.Interfaces.Repositories;
 using HospitalGestion.Application.Interfaces.Security;
 using HospitalGestion.Application.Interfaces.Services;
 using HospitalGestion.Application.Interfaces.Time;
 using HospitalGestion.Application.Security;
 using HospitalGestion.Application.Services;
+using HospitalGestion.Infrastructure.Chatbot;
 using HospitalGestion.Infrastructure.Persistence;
 using HospitalGestion.Infrastructure.Persistence.Repositories;
 using HospitalGestion.Infrastructure.Security;
 using HospitalGestion.Infrastructure.Time;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace HospitalGestion.API.Extensions;
@@ -85,6 +88,54 @@ public static class ServiceCollectionExtensions
             .ValidateOnStart();
 
         services.AddScoped<IRelojHospitalario, RelojHospitalario>();
+
+        return services;
+    }
+
+    public static IServiceCollection AgregarChatbot(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.AddOptions<ChatbotOptions>()
+            .Bind(configuration.GetSection(ChatbotOptions.SectionName))
+            .Validate(
+                options => options.TimeoutSeconds is >= 1 and <= 30,
+                "Chatbot:TimeoutSeconds debe estar entre 1 y 30.")
+            .Validate(
+                options => options.RateLimitPermits is >= 1 and <= 100,
+                "Chatbot:RateLimitPermits debe estar entre 1 y 100.")
+            .Validate(
+                options => options.RateLimitWindowSeconds is >= 1 and <= 300,
+                "Chatbot:RateLimitWindowSeconds debe estar entre 1 y 300.")
+            .Validate(
+                options => string.IsNullOrWhiteSpace(options.WebhookUrl)
+                    || (Uri.TryCreate(options.WebhookUrl, UriKind.Absolute, out var uri)
+                        && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)),
+                "Chatbot:WebhookUrl debe ser una URL absoluta http o https.")
+            .Validate(
+                options => string.IsNullOrWhiteSpace(options.ApiKey)
+                    || !string.IsNullOrWhiteSpace(options.ApiKeyHeaderName),
+                "Chatbot:ApiKeyHeaderName es obligatorio cuando se configura Chatbot:ApiKey.")
+            .ValidateOnStart();
+
+        services.AddScoped<ProveedorChatbotInstitucional>();
+        services.AddHttpClient<ProveedorChatbotHttp>((serviceProvider, client) =>
+        {
+            var options = serviceProvider
+                .GetRequiredService<IOptions<ChatbotOptions>>()
+                .Value;
+            client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+        });
+        services.AddScoped<IProveedorChatbot>(serviceProvider =>
+        {
+            var options = serviceProvider
+                .GetRequiredService<IOptions<ChatbotOptions>>()
+                .Value;
+            return string.IsNullOrWhiteSpace(options.WebhookUrl)
+                ? serviceProvider.GetRequiredService<ProveedorChatbotInstitucional>()
+                : serviceProvider.GetRequiredService<ProveedorChatbotHttp>();
+        });
+        services.AddScoped<IChatbotService, ChatbotService>();
 
         return services;
     }

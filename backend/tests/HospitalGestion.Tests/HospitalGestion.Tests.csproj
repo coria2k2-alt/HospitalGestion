@@ -24,6 +24,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\HospitalGestion.Domain\HospitalGestion.Domain.csproj" />
     <ProjectReference Include="..\..\src\HospitalGestion.Application\HospitalGestion.Application.csproj" />
+    <ProjectReference Include="..\..\src\HospitalGestion.Infrastructure\HospitalGestion.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
