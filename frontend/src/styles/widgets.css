@@ -25,20 +25,24 @@
 }
 
 .hospital-widget-button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
-  min-height: 46px;
-  padding: 10px 16px;
+  gap: 0;
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  min-height: 52px;
+  padding: 0;
   color: var(--color-on-primary);
   background: var(--color-primary);
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: 50%;
   box-shadow: var(--shadow-pop);
   font-size: 0.86rem;
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1;
   text-decoration: none;
   cursor: pointer;
   pointer-events: auto;
@@ -51,8 +55,8 @@
 }
 
 .hospital-widget-button-icon {
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
 }
 
