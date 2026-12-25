@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router'
 import Navbar from './Navbar.jsx'
 import Sidebar from './Sidebar.jsx'
+import HospitalWidgets from '../widgets/HospitalWidgets.jsx'
 
 export default function AppLayout() {
   const [menuAbierto, setMenuAbierto] = useState(false)
@@ -59,6 +60,8 @@ export default function AppLayout() {
           <Outlet />
         </main>
       </div>
+
+      <HospitalWidgets />
     </div>
   )
 }
