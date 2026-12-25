@@ -16,13 +16,15 @@ export default function WhatsAppButton({ whatsapp }) {
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.8"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
         aria-hidden="true"
       >
-        <path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.4-5.4A8.5 8.5 0 1 1 21 11.5z" />
-        <path d="M8.7 8.3c.6 3 3 5.4 6 6l1.2-1.6 1.8.9-.5 1.7c-4.3.5-8.2-3.4-7.7-7.7l1.7-.5.9 1.8-1.4.4z" />
+        <path d="M21 11.6a8.4 8.4 0 0 1-12.3 7.5L4 21l1.7-4.4A8.4 8.4 0 1 1 21 11.6z" />
+        <path d="M9.2 8.2h1.1l.9 2.2-1.2 1a6.4 6.4 0 0 0 2.6 2.6l1-1.2 2.2.9v1.1a1.4 1.4 0 0 1-1.5 1.4 8.2 8.2 0 0 1-6.5-6.5 1.4 1.4 0 0 1 1.4-1.5z" />
       </svg>
-      <span>WhatsApp</span>
+      <span className="sr-only">WhatsApp</span>
     </a>
   )
 }

@@ -25,11 +25,13 @@ function IconoChat() {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d="M21 12a8.5 8.5 0 0 1-12.7 7.3L4 21l1.5-4.3A8.5 8.5 0 1 1 21 12z" />
-      <path d="M8.5 11h7M8.5 14h4.5" />
+      <path d="M21 11.6a8.4 8.4 0 0 1-12.3 7.5L4 21l1.7-4.4A8.4 8.4 0 1 1 21 11.6z" />
+      <path d="M8.5 11.6h.01M12 11.6h.01M15.5 11.6h.01" strokeWidth="2.4" />
     </svg>
   )
 }
@@ -324,7 +326,7 @@ export default function ChatbotWidget({ rol, whatsapp }) {
         onClick={() => setAbierto((actual) => !actual)}
       >
         <IconoChat />
-        <span>Chatbot</span>
+        <span className="sr-only">Chatbot</span>
       </button>
     </div>
   )
