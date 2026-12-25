@@ -97,6 +97,15 @@ Content-Type: application/json
   "telefonoContacto": "1144558899"
 }
 
+### Consulta al chatbot institucional (cualquier rol autenticado)
+POST {{host}}/api/chatbot/consulta
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "mensaje": "Cómo sacar un turno"
+}
+
 ### Editar médico
 @medicoId = {{crearMedico.response.body.$.id}}
 PUT {{host}}/api/usuarios/{{medicoId}}
