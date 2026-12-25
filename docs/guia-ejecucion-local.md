@@ -260,10 +260,14 @@ su historia completa en modo lectura, incluidas atenciones de otros médicos, me
 cd frontend
 npm ci
 Copy-Item .env.example .env.local
+# Editar .env.local si se quiere habilitar WhatsApp, por ejemplo:
+# VITE_WHATSAPP_NUMBER=5491100000000
 npm run dev
 ```
 
 Abrir `http://localhost:5173`.
+
+> `VITE_WHATSAPP_NUMBER` se resuelve en tiempo de build/arranque de Vite. Si se cambia en `.env.local` con el servidor ya iniciado, hay que reiniciar `npm run dev`; en un build de producción hay que volver a ejecutar `npm run build`.
 
 ### 7.1 Proxy de desarrollo
 
@@ -316,6 +320,36 @@ docker compose up -d --build api frontend
 
 Las migraciones no se aplican automáticamente al iniciar la API. El detalle de variables, migración desde el host, verificación y limitaciones conocidas (`UseForwardedHeaders`, `/health`) está en `docs/notas-despliegue.md`.
 
+### 7.4 Widgets flotantes de Chatbot y WhatsApp
+
+`HospitalWidgets` se monta en `AppLayout` para todas las rutas autenticadas (`/admin/*`, `/medico/*`, `/paciente/*`, `/perfil`, `/especialidades`); no aparece en `/login`, `/register` ni `404`. El botón de Chatbot siempre está disponible y abre un panel con preguntas frecuentes/atajos locales. El botón de WhatsApp solo se renderiza si `VITE_WHATSAPP_NUMBER` contiene entre 8 y 15 dígitos; si falta o es inválido, el chatbot igualmente ofrece los canales institucionales.
+
+La variable se lee con `import.meta.env.VITE_WHATSAPP_NUMBER` y queda embebida en el bundle de Vite: no se puede cambiar en tiempo de ejecución. Para probar un build local con WhatsApp:
+
+```powershell
+cd frontend
+$env:VITE_WHATSAPP_NUMBER = "5491100000000"
+npm run build
+npm run preview
+Remove-Item Env:VITE_WHATSAPP_NUMBER
+```
+
+Limitación actual: `frontend/Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` y `scripts/release/build-release.ps1` solo propagan `VITE_API_BASE_URL` como variable de build. La imagen de Compose no recibe `VITE_WHATSAPP_NUMBER`; para el build manual o `build-release.ps1` se puede exportar la variable en el entorno antes de compilar, pero el script no la administra ni la limpia. Agregar el build arg a Docker/Compose/CI queda como tarea separada.
+
+Checklist manual de los widgets:
+
+- [ ] Rutas autenticadas (`/admin/*`, `/medico/*`, `/paciente/*`, `/perfil`, `/especialidades`) muestran ambos widgets; `/login`, `/register` y `404` no los muestran.
+- [ ] Flotación suave en ambos botones, con pausa al pasar el mouse o al recibir foco, sin saltos ni desplazamiento del contenido.
+- [ ] Abrir y cerrar el panel del Chatbot con animación suave, sin mover los botones inferiores ni el layout de la página.
+- [ ] Al abrir, el foco entra al input del chat; `Escape` cierra el panel y devuelve el foco al botón; el botón “Cerrar” también devuelve el foco.
+- [ ] Hover y focus visible en botón flotante, cerrar, sugerencias, acciones, input y enviar; navegación completa con `Tab`, `Shift+Tab`, `Enter` y `Espacio`.
+- [ ] Con `prefers-reduced-motion: reduce` activado en DevTools no hay flotación, animación de panel ni transiciones de hover; todo el contenido sigue visible y usable.
+- [ ] Tema claro y oscuro: contraste y anillo de foco correctos en botones, panel y tokens de WhatsApp.
+- [ ] Responsive en 360 px, 768 px y escritorio: sin solapamiento con navbar, tablas, paginación ni contenido; el resguardo inferior de `.layout-content` en `<=820px` sigue funcionando.
+- [ ] Capas: overlay móvil (`z-index: 30`), sidebar (`40`) y modal clínico (`60`) quedan por encima del contenedor de widgets (`25`); el menú móvil se abre/cierra sin interferencias.
+- [ ] WhatsApp con `VITE_WHATSAPP_NUMBER` válido muestra el botón y abre `https://wa.me/...` en pestaña nueva con `rel="noopener noreferrer"`; sin variable o con valor inválido el botón no aparece y el chatbot mantiene su fallback.
+- [ ] Sin errores en consola ni solicitudes duplicadas por StrictMode.
+
 ## 8. Comandos de calidad
 
 Backend:
@@ -349,6 +383,8 @@ Frontend:
 cd frontend
 npm run lint
 npm run build
+cd ..
+git diff --check
 ```
 
 ## 9. Smoke tests de API
