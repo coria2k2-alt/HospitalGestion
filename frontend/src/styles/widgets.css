@@ -1,4 +1,8 @@
 .hospital-widgets {
+  --widget-motion-fast: 160ms;
+  --widget-motion-panel: 200ms;
+  --widget-motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
   position: fixed;
   right: max(var(--space-4), env(safe-area-inset-right));
   bottom: max(var(--space-4), env(safe-area-inset-bottom));
@@ -39,9 +43,10 @@
   cursor: pointer;
   pointer-events: auto;
   transition:
-    background-color 180ms ease,
-    border-color 180ms ease,
-    box-shadow 180ms ease;
+    background-color var(--widget-motion-fast) var(--widget-motion-ease),
+    border-color var(--widget-motion-fast) var(--widget-motion-ease),
+    box-shadow var(--widget-motion-fast) var(--widget-motion-ease),
+    opacity var(--widget-motion-fast) var(--widget-motion-ease);
   animation: widget-float 4.8s ease-in-out infinite;
 }
 
@@ -55,7 +60,8 @@
   background: var(--color-primary);
 }
 
-.hospital-widget-button--chatbot:hover {
+.hospital-widget-button--chatbot:hover,
+.hospital-widget-button--chatbot:focus-visible {
   background: var(--color-primary-dark);
 }
 
@@ -64,13 +70,18 @@
   animation-delay: -2.4s;
 }
 
-.hospital-widget-button--whatsapp:hover {
+.hospital-widget-button--whatsapp:hover,
+.hospital-widget-button--whatsapp:focus-visible {
   background: var(--color-whatsapp-hover);
 }
 
 .hospital-widget-button:hover,
 .hospital-widget-button:focus-visible {
   animation-play-state: paused;
+}
+
+.hospital-widget-button:active {
+  opacity: 0.88;
 }
 
 .hospital-widget-button:focus-visible,
@@ -94,10 +105,25 @@
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-pop);
   pointer-events: auto;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity var(--widget-motion-panel) var(--widget-motion-ease),
+    transform var(--widget-motion-panel) var(--widget-motion-ease),
+    display var(--widget-motion-panel) allow-discrete;
+}
+
+@starting-style {
+  .chatbot-panel:not([hidden]) {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 .chatbot-panel[hidden] {
   display: none;
+  opacity: 0;
+  transform: translateY(8px);
 }
 
 .chatbot-panel-header {
@@ -134,11 +160,12 @@
   font-weight: 600;
   cursor: pointer;
   transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
+    background-color var(--widget-motion-fast) var(--widget-motion-ease),
+    border-color var(--widget-motion-fast) var(--widget-motion-ease);
 }
 
-.chatbot-panel-close:hover {
+.chatbot-panel-close:hover,
+.chatbot-panel-close:focus-visible {
   background: var(--color-bg);
 }
 
@@ -207,11 +234,12 @@
   font-weight: 600;
   cursor: pointer;
   transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
+    background-color var(--widget-motion-fast) var(--widget-motion-ease),
+    border-color var(--widget-motion-fast) var(--widget-motion-ease);
 }
 
-.chatbot-suggestion:hover {
+.chatbot-suggestion:hover,
+.chatbot-suggestion:focus-visible {
   background: rgba(var(--color-primary-rgb), 0.16);
   border-color: rgba(var(--color-primary-rgb), 0.5);
 }
@@ -230,10 +258,11 @@
   font-size: 0.82rem;
   font-weight: 700;
   text-decoration: none;
-  transition: background-color 150ms ease;
+  transition: background-color var(--widget-motion-fast) var(--widget-motion-ease);
 }
 
-.chatbot-action:hover {
+.chatbot-action:hover,
+.chatbot-action:focus-visible {
   background: var(--color-primary-dark);
 }
 
@@ -241,7 +270,8 @@
   background: var(--color-whatsapp);
 }
 
-.chatbot-action--whatsapp:hover {
+.chatbot-action--whatsapp:hover,
+.chatbot-action--whatsapp:focus-visible {
   background: var(--color-whatsapp-hover);
 }
 
@@ -279,8 +309,8 @@
   border-radius: var(--radius-sm);
   font-size: 0.86rem;
   transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease;
+    border-color var(--widget-motion-fast) var(--widget-motion-ease),
+    box-shadow var(--widget-motion-fast) var(--widget-motion-ease);
 }
 
 .chatbot-input::placeholder {
@@ -305,11 +335,12 @@
   font-weight: 700;
   cursor: pointer;
   transition:
-    background-color 150ms ease,
-    opacity 150ms ease;
+    background-color var(--widget-motion-fast) var(--widget-motion-ease),
+    opacity var(--widget-motion-fast) var(--widget-motion-ease);
 }
 
-.chatbot-submit:hover:not(:disabled) {
+.chatbot-submit:hover:not(:disabled),
+.chatbot-submit:focus-visible:not(:disabled) {
   background: var(--color-primary-dark);
 }
 
@@ -345,6 +376,19 @@
   .hospital-widget-button {
     animation: none;
     transition: none;
+  }
+
+  .chatbot-panel {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  @starting-style {
+    .chatbot-panel:not([hidden]) {
+      opacity: 1;
+      transform: none;
+    }
   }
 
   .chatbot-panel-close,

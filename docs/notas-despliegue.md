@@ -25,23 +25,27 @@ Vite expone solo variables con prefijo `VITE_` y las resuelve **en tiempo de bui
 
 ```text
 VITE_API_BASE_URL=/api
+VITE_WHATSAPP_NUMBER=
 ```
 
 Opciones:
 
 - **Mismo origen:** `/api` (recomendado si hay proxy reverso).
 - **API separada:** `https://api.example.com/api`.
+- **WhatsApp:** `VITE_WHATSAPP_NUMBER` es opcional y debe contener solo dígitos internacionales (8–15 dígitos, por ejemplo `5491100000000`). Si está vacía o es inválida, el botón flotante de WhatsApp no se renderiza; el chatbot sigue disponible con el fallback de canales institucionales.
 
-Crear `.env.production` o pasar la variable al comando de build:
+Crear `.env.production` o pasar las variables al comando de build:
 
 ```powershell
 $env:VITE_API_BASE_URL = "https://api.example.com/api"
+$env:VITE_WHATSAPP_NUMBER = "5491100000000"
 npm run build
+Remove-Item Env:VITE_WHATSAPP_NUMBER
 ```
 
 El resultado queda en `frontend/dist/`. No se debe editar el `dist/` a mano; se regenera con el build.
 
-> Si se cambia la URL de la API, hay que volver a compilar. Cambiar `.env` después del build no modifica los archivos ya generados.
+> Si se cambia la URL de la API o el número de WhatsApp, hay que volver a compilar. Cambiar `.env` después del build no modifica los archivos ya generados; en desarrollo, `npm run dev` también debe reiniciarse para releer `.env.local`.
 
 En el repositorio solo se versionan los ejemplos `.env.example` y `.env.production.example`. Los archivos `.env`, `.env.production`, `.env.local` y variantes locales están ignorados por git. Copiar el ejemplo a un archivo no versionado, por ejemplo `Copy-Item .env.production.example .env.production`.
 
@@ -67,6 +71,7 @@ ASP.NET Core combina configuración en este orden: `appsettings.json` -> `appset
 | `AllowedHosts` | API | Recomendada en Production | Hosts separados por `;`; `appsettings.json` trae `*` como valor base y debe restringirse por entorno |
 | `ASPNETCORE_URLS` | API | Sí en contenedor | `http://+:8080` |
 | `VITE_API_BASE_URL` | Frontend | Sí en build | Se resuelve en tiempo de build; `/api` con proxy inverso o URL absoluta de la API |
+| `VITE_WHATSAPP_NUMBER` | Frontend | Opcional | Se resuelve en tiempo de build; solo dígitos, 8–15; si falta o es inválida no se muestra el botón de WhatsApp. Cambiarla exige rebuild/restart de Vite |
 
 La API falla al iniciar si falta la cadena de conexión, si `Jwt:Key` no alcanza los 32 bytes o si `Agenda:ZonaHoraria` es inválida. Ese comportamiento es intencional: evita levantar un proceso de producción con configuración incompleta.
 
@@ -290,6 +295,8 @@ Copy-Item -LiteralPath frontend/dist -Destination artifacts/frontend -Recurse
 
 `artifacts/` está ignorado por git y se regenera en cada build; no editar sus archivos a mano. El backend publicado sigue necesitando `ASPNETCORE_ENVIRONMENT=Production`, cadena de conexión y `Jwt__Key` por variables de entorno; no se deben copiar secretos dentro de la carpeta.
 
+`build-release.ps1` solo administra `VITE_API_BASE_URL`. Si se define `VITE_WHATSAPP_NUMBER` en el entorno antes de ejecutar el script, Vite la toma al compilar; el script no la valida ni la limpia, así que se debe quitar manualmente después con `Remove-Item Env:VITE_WHATSAPP_NUMBER`.
+
 ## 8.2 Docker Compose (demo limpia)
 
 El archivo `docker-compose.yml` define tres servicios: `db` (SQL Server 2022 Linux), `api` (.NET 9 en `Production`, puerto host `5207`) y `frontend` (Nginx con SPA y proxy `/api`, puerto host `8080`). Requiere Docker Desktop/daemon activo y los puertos `1433`, `5207` y `8080` libres.
@@ -332,6 +339,7 @@ docker compose ps
 - API directa: `http://localhost:5207` (sin Swagger en `Production`; `/swagger` y `/openapi/v1.json` deben responder `404`).
 - Proxy del frontend: `http://localhost:8080/api/...` reenvía a `api:8080` dentro de la red de Compose.
 - `VITE_API_BASE_URL` se pasa como build arg; si se cambia, hay que reconstruir la imagen del frontend.
+- `VITE_WHATSAPP_NUMBER` **no** se propaga en la configuración actual: `frontend/Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` y `scripts/release/build-release.ps1` solo manejan `VITE_API_BASE_URL`. En la demo con Compose el botón de WhatsApp no aparece; para habilitarlo en Compose/CI hay que agregar el build arg en una tarea separada (y reconstruir la imagen del frontend).
 
 5. Verificación mínima de la demo:
 
@@ -359,6 +367,7 @@ docker compose down -v
 - Docker Compose usa SQL Server con `sa` y `TrustServerCertificate=True` solo para demo local; no es una configuración de producción.
 - La API escribe advertencias de Data Protection porque las claves efímeras del contenedor no se persisten; el flujo actual usa JWT y no depende de cookies, pero en producción conviene persistir esas claves si se agregan escenarios que las usen.
 - Las migraciones se aplican desde el host; un despliegue productivo debe ejecutarlas como paso controlado con backup previo y no automáticamente al iniciar la API.
+- La propagación de `VITE_WHATSAPP_NUMBER` en Docker/Compose/CI/`build-release.ps1` queda pendiente como tarea separada; hoy solo se puede pasar manualmente en el entorno de build.
 
 ## 9. Checklist de despliegue
 
@@ -369,6 +378,7 @@ docker compose down -v
 - [ ] `npm run lint` sin errores.
 - [ ] `npm run build` sin errores.
 - [ ] `VITE_API_BASE_URL` apunta al entorno correcto.
+- [ ] Si se usa WhatsApp, `VITE_WHATSAPP_NUMBER` tiene 8–15 dígitos y se pasó al build; se reconstruyó el frontend después del último cambio.
 - [ ] `dist/` generado y publicado.
 - [ ] Fallback SPA configurado y probado en una ruta profunda.
 - [ ] `/api/*` llega a la API y no al fallback.
@@ -393,4 +403,5 @@ docker compose down -v
 6. Abrir `/perfil` y guardar un cambio menor.
 7. Verificar que un deep link como `/admin/usuarios/<id>/editar` funciona al recargar.
 8. Ejecutar el smoke test si el entorno lo permite.
-9. Eliminar los datos de prueba con el procedimiento acordado.
+9. Verificar los widgets flotantes en una ruta autenticada: Chatbot abre/cierra con teclado y foco visible; WhatsApp aparece solo si se compiló con `VITE_WHATSAPP_NUMBER` válido; revisar `prefers-reduced-motion`, temas claro/oscuro, 360/768/escritorio, overlay móvil/sidebar/modal y consola sin errores.
+10. Eliminar los datos de prueba con el procedimiento acordado.
