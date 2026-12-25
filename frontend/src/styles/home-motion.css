@@ -220,9 +220,16 @@
     transition: none;
   }
 
+  .home-motion .home-quick-card:not(.home-quick-card--disabled):hover,
+  .home-motion .home-info-card:hover,
+  .home-motion .home-stats-card:not(.home-stats-card--unavailable):hover {
+    transform: none;
+  }
+
   .home-motion .home-hero-mark,
   .home-motion .home-hero::before,
-  .home-motion .carrusel-imagen {
+  .home-motion .carrusel-imagen,
+  .home-motion .carrusel-tarjeta[aria-hidden="false"] .carrusel-imagen {
     animation: none;
     transition: none;
   }

@@ -308,7 +308,7 @@ La demo con contenedores requiere Docker Desktop activo y los puertos `1433`, `5
 
 ```powershell
 Copy-Item .env.example .env
-# Editar .env: MSSQL_SA_PASSWORD, JWT_KEY (32+ bytes) y demás variables.
+# Editar .env: MSSQL_SA_PASSWORD, JWT_KEY (32+ bytes), VITE_WHATSAPP_NUMBER (opcional) y demás variables.
 docker compose up -d db
 # Esperar healthy y aplicar migraciones desde el host (ver docs/notas-despliegue.md, sección 8.2)
 docker compose up -d --build api frontend
@@ -334,7 +334,7 @@ npm run preview
 Remove-Item Env:VITE_WHATSAPP_NUMBER
 ```
 
-Limitación actual: `frontend/Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` y `scripts/release/build-release.ps1` solo propagan `VITE_API_BASE_URL` como variable de build. La imagen de Compose no recibe `VITE_WHATSAPP_NUMBER`; para el build manual o `build-release.ps1` se puede exportar la variable en el entorno antes de compilar, pero el script no la administra ni la limpia. Agregar el build arg a Docker/Compose/CI queda como tarea separada.
+Propagación en build y despliegue: `frontend/Dockerfile` y `docker-compose.yml` reciben `VITE_WHATSAPP_NUMBER` como build arg (`${VITE_WHATSAPP_NUMBER:-}`); `.github/workflows/ci.yml` lo toma de la variable pública de repositorio `vars.VITE_WHATSAPP_NUMBER` (puede quedar vacía); `scripts/release/build-release.ps1` acepta `-ViteWhatsAppNumber` o, si se omite, toma `$env:VITE_WHATSAPP_NUMBER`, y restaura el entorno en `finally`. Si el valor no está vacío y no tiene 8–15 dígitos tras quitar separadores, el script emite una advertencia no bloqueante; Vite compila igual y el botón no se renderiza. En Compose, definir el número en `.env` y reconstruir el frontend (`docker compose up -d --build frontend`) porque el valor es build-time. El número no es un secreto: queda en el bundle y en los metadatos de la imagen.
 
 Checklist manual de los widgets:
 

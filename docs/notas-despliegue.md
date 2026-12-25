@@ -47,6 +47,8 @@ El resultado queda en `frontend/dist/`. No se debe editar el `dist/` a mano; se 
 
 > Si se cambia la URL de la API o el número de WhatsApp, hay que volver a compilar. Cambiar `.env` después del build no modifica los archivos ya generados; en desarrollo, `npm run dev` también debe reiniciarse para releer `.env.local`.
 
+En Docker/Compose, CI y `scripts/release/build-release.ps1` la variable también se propaga como build-time (ver §§8.1 y 8.2). El número no es un secreto: queda embebido en el bundle y en los metadatos de la imagen Docker, así que no debe usarse ese mecanismo para credenciales.
+
 En el repositorio solo se versionan los ejemplos `.env.example` y `.env.production.example`. Los archivos `.env`, `.env.production`, `.env.local` y variantes locales están ignorados por git. Copiar el ejemplo a un archivo no versionado, por ejemplo `Copy-Item .env.production.example .env.production`.
 
 ## 2.1 Perfiles de ejecución y variables de entorno
@@ -71,7 +73,7 @@ ASP.NET Core combina configuración en este orden: `appsettings.json` -> `appset
 | `AllowedHosts` | API | Recomendada en Production | Hosts separados por `;`; `appsettings.json` trae `*` como valor base y debe restringirse por entorno |
 | `ASPNETCORE_URLS` | API | Sí en contenedor | `http://+:8080` |
 | `VITE_API_BASE_URL` | Frontend | Sí en build | Se resuelve en tiempo de build; `/api` con proxy inverso o URL absoluta de la API |
-| `VITE_WHATSAPP_NUMBER` | Frontend | Opcional | Se resuelve en tiempo de build; solo dígitos, 8–15; si falta o es inválida no se muestra el botón de WhatsApp. Cambiarla exige rebuild/restart de Vite |
+| `VITE_WHATSAPP_NUMBER` | Frontend | Opcional | Se resuelve en tiempo de build y se propaga en Docker/Compose, CI y `build-release.ps1`; solo dígitos, 8–15; si falta o es inválida no se muestra el botón de WhatsApp. Cambiarla exige rebuild/restart de Vite |
 
 La API falla al iniciar si falta la cadena de conexión, si `Jwt:Key` no alcanza los 32 bytes o si `Agenda:ZonaHoraria` es inválida. Ese comportamiento es intencional: evita levantar un proceso de producción con configuración incompleta.
 
@@ -295,7 +297,13 @@ Copy-Item -LiteralPath frontend/dist -Destination artifacts/frontend -Recurse
 
 `artifacts/` está ignorado por git y se regenera en cada build; no editar sus archivos a mano. El backend publicado sigue necesitando `ASPNETCORE_ENVIRONMENT=Production`, cadena de conexión y `Jwt__Key` por variables de entorno; no se deben copiar secretos dentro de la carpeta.
 
-`build-release.ps1` solo administra `VITE_API_BASE_URL`. Si se define `VITE_WHATSAPP_NUMBER` en el entorno antes de ejecutar el script, Vite la toma al compilar; el script no la valida ni la limpia, así que se debe quitar manualmente después con `Remove-Item Env:VITE_WHATSAPP_NUMBER`.
+`build-release.ps1` administra `VITE_API_BASE_URL` y `VITE_WHATSAPP_NUMBER`. El número se puede pasar de forma explícita con `-ViteWhatsAppNumber`:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release/build-release.ps1 -ViteWhatsAppNumber '5491100000000'
+```
+
+Si no se pasa el parámetro, el script toma el valor de `$env:VITE_WHATSAPP_NUMBER` (o cadena vacía si no existe) y restaura el entorno al terminar, incluyendo el caso en que la variable no estaba definida antes. Si el valor no está vacío y, tras quitar separadores no numéricos, no tiene entre 8 y 15 dígitos, emite una advertencia no bloqueante: Vite compila igual y el botón de WhatsApp no se renderiza. La validación final del formato sigue viviendo en `whatsappService.js`.
 
 ## 8.2 Docker Compose (demo limpia)
 
@@ -338,8 +346,8 @@ docker compose ps
 - Frontend: `http://localhost:8080` (deep links como `/login` o `/admin/usuarios/3/editar` deben devolver `index.html`).
 - API directa: `http://localhost:5207` (sin Swagger en `Production`; `/swagger` y `/openapi/v1.json` deben responder `404`).
 - Proxy del frontend: `http://localhost:8080/api/...` reenvía a `api:8080` dentro de la red de Compose.
-- `VITE_API_BASE_URL` se pasa como build arg; si se cambia, hay que reconstruir la imagen del frontend.
-- `VITE_WHATSAPP_NUMBER` **no** se propaga en la configuración actual: `frontend/Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` y `scripts/release/build-release.ps1` solo manejan `VITE_API_BASE_URL`. En la demo con Compose el botón de WhatsApp no aparece; para habilitarlo en Compose/CI hay que agregar el build arg en una tarea separada (y reconstruir la imagen del frontend).
+- `VITE_API_BASE_URL` y `VITE_WHATSAPP_NUMBER` se pasan como build args desde `.env` (o variables de entorno) al construir la imagen del frontend. Si se cambian, hay que reconstruir la imagen (`docker compose up -d --build frontend`). Con `VITE_WHATSAPP_NUMBER` vacío o inválido la imagen compila igual y el botón de WhatsApp no aparece; el chatbot mantiene su fallback de canales institucionales.
+- En CI, `.github/workflows/ci.yml` toma `VITE_WHATSAPP_NUMBER` de la variable pública de repositorio `vars.VITE_WHATSAPP_NUMBER`; si no está definida, llega vacía y el build valida el caso sin botón.
 
 5. Verificación mínima de la demo:
 
@@ -367,7 +375,7 @@ docker compose down -v
 - Docker Compose usa SQL Server con `sa` y `TrustServerCertificate=True` solo para demo local; no es una configuración de producción.
 - La API escribe advertencias de Data Protection porque las claves efímeras del contenedor no se persisten; el flujo actual usa JWT y no depende de cookies, pero en producción conviene persistir esas claves si se agregan escenarios que las usen.
 - Las migraciones se aplican desde el host; un despliegue productivo debe ejecutarlas como paso controlado con backup previo y no automáticamente al iniciar la API.
-- La propagación de `VITE_WHATSAPP_NUMBER` en Docker/Compose/CI/`build-release.ps1` queda pendiente como tarea separada; hoy solo se puede pasar manualmente en el entorno de build.
+- Los build args de Docker quedan visibles en el historial de la imagen y `VITE_*` queda embebido en el bundle; `VITE_WHATSAPP_NUMBER` es un dato público y no debe usarse este mecanismo para secretos.
 
 ## 9. Checklist de despliegue
 
