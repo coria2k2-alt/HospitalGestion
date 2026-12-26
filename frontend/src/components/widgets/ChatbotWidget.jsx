@@ -4,6 +4,7 @@ import {
   getAtajosIniciales,
   getMensajeBienvenida,
 } from '../../data/chatbotFaqs.js'
+import { isAbortError } from '../../services/api.js'
 import { responderConsulta } from '../../services/chatbotService.js'
 
 function crearMensajeBienvenida(whatsappDisponible) {
@@ -47,13 +48,16 @@ export default function ChatbotWidget({ rol, whatsapp }) {
   const contadorIdRef = useRef(0)
   const solicitudRef = useRef(0)
   const enviandoRef = useRef(false)
+  const abortRef = useRef(null)
   const [abierto, setAbierto] = useState(false)
   const [mensajes, setMensajes] = useState(() => [
     crearMensajeBienvenida(whatsappDisponible),
   ])
   const [consulta, setConsulta] = useState('')
+  const [ultimaConsulta, setUltimaConsulta] = useState('')
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
+  const [modo, setModo] = useState('local')
 
   useEffect(() => {
     if (!abierto) {
@@ -87,6 +91,8 @@ export default function ChatbotWidget({ rol, whatsapp }) {
   useEffect(() => {
     return () => {
       solicitudRef.current += 1
+      abortRef.current?.abort()
+      abortRef.current = null
     }
   }, [])
 
@@ -95,38 +101,55 @@ export default function ChatbotWidget({ rol, whatsapp }) {
     return `${prefijo}-${contadorIdRef.current}`
   }
 
-  async function enviarConsulta(texto) {
+  async function enviarConsulta(texto, { esReintento = false } = {}) {
     const textoLimpio = texto.trim()
 
     if (!textoLimpio || enviandoRef.current) {
       return
     }
 
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+
     const solicitudId = solicitudRef.current + 1
     solicitudRef.current = solicitudId
     enviandoRef.current = true
+    setUltimaConsulta(textoLimpio)
     setError('')
     setCargando(true)
-    setConsulta('')
-    setMensajes((actuales) => [
-      ...actuales,
-      {
-        id: crearIdMensaje('usuario'),
-        autor: 'usuario',
-        texto: textoLimpio,
-        sugerencias: [],
-        accion: null,
-      },
-    ])
+
+    if (!esReintento) {
+      setConsulta('')
+      setMensajes((actuales) => [
+        ...actuales,
+        {
+          id: crearIdMensaje('usuario'),
+          autor: 'usuario',
+          texto: textoLimpio,
+          sugerencias: [],
+          accion: null,
+        },
+      ])
+    }
 
     try {
+      let modoRespuesta = null
       const respuesta = await responderConsulta(textoLimpio, {
         rol,
         whatsappDisponible,
+        signal: controller.signal,
+        onModo: (nuevoModo) => {
+          modoRespuesta = nuevoModo
+        },
       })
 
       if (solicitudId !== solicitudRef.current) {
         return
+      }
+
+      if (modoRespuesta === 'backend' || modoRespuesta === 'local') {
+        setModo(modoRespuesta)
       }
 
       setMensajes((actuales) => [
@@ -139,8 +162,12 @@ export default function ChatbotWidget({ rol, whatsapp }) {
           accion: respuesta.accion ?? null,
         },
       ])
-    } catch {
-      if (solicitudId !== solicitudRef.current) {
+    } catch (errorSolicitud) {
+      if (
+        solicitudId !== solicitudRef.current ||
+        isAbortError(errorSolicitud) ||
+        controller.signal.aborted
+      ) {
         return
       }
 
@@ -150,7 +177,19 @@ export default function ChatbotWidget({ rol, whatsapp }) {
         enviandoRef.current = false
         setCargando(false)
       }
+
+      if (abortRef.current === controller) {
+        abortRef.current = null
+      }
     }
+  }
+
+  function handleReintento() {
+    if (!ultimaConsulta || cargando) {
+      return
+    }
+
+    enviarConsulta(ultimaConsulta, { esReintento: true })
   }
 
   function handleSubmit(event) {
@@ -214,9 +253,18 @@ export default function ChatbotWidget({ rol, whatsapp }) {
       >
         <header className="chatbot-panel-header">
           <div>
-            <h2 className="chatbot-panel-title" id={tituloId}>
-              Asistente virtual
-            </h2>
+            <div className="chatbot-panel-title-row">
+              <h2 className="chatbot-panel-title" id={tituloId}>
+                Asistente virtual
+              </h2>
+              <span
+                className={`chatbot-mode chatbot-mode--${modo}`}
+                role="status"
+                aria-live="polite"
+              >
+                {modo === 'backend' ? 'Servidor' : 'FAQs locales'}
+              </span>
+            </div>
             <p className="chatbot-panel-subtitle">
               Consultas frecuentes del hospital
             </p>
@@ -283,9 +331,19 @@ export default function ChatbotWidget({ rol, whatsapp }) {
         </div>
 
         {error && (
-          <p className="chatbot-error" role="alert">
-            {error}
-          </p>
+          <div className="chatbot-error" role="alert">
+            <p className="chatbot-error-text">{error}</p>
+            {ultimaConsulta && (
+              <button
+                type="button"
+                className="chatbot-retry"
+                onClick={handleReintento}
+                disabled={cargando}
+              >
+                Reintentar
+              </button>
+            )}
+          </div>
         )}
 
         <form className="chatbot-form" onSubmit={handleSubmit}>

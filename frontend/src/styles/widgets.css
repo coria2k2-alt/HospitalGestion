@@ -92,7 +92,8 @@
 .chatbot-panel-close:focus-visible,
 .chatbot-suggestion:focus-visible,
 .chatbot-action:focus-visible,
-.chatbot-submit:focus-visible {
+.chatbot-submit:focus-visible,
+.chatbot-retry:focus-visible {
   outline: 3px solid var(--color-accent);
   outline-offset: 3px;
 }
@@ -140,10 +141,41 @@
   border-bottom: 1px solid var(--color-border);
 }
 
+.chatbot-panel-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .chatbot-panel-title {
   margin: 0;
   font-size: 0.95rem;
   line-height: 1.25;
+}
+
+.chatbot-mode {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.chatbot-mode--backend {
+  color: var(--color-accent);
+  background: rgba(var(--color-primary-rgb), 0.12);
+  border-color: rgba(var(--color-primary-rgb), 0.35);
+}
+
+.chatbot-mode--local {
+  color: var(--color-text-muted);
+  background: var(--color-bg);
 }
 
 .chatbot-panel-subtitle {
@@ -286,12 +318,44 @@
 }
 
 .chatbot-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
   margin: 0;
   padding: var(--space-2) var(--space-4);
   color: var(--color-danger);
   background: rgba(var(--color-danger-rgb), 0.08);
   border-top: 1px solid rgba(var(--color-danger-rgb), 0.25);
   font-size: 0.78rem;
+}
+
+.chatbot-error-text {
+  margin: 0;
+}
+
+.chatbot-retry {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 4px 10px;
+  color: var(--color-danger);
+  background: var(--color-surface);
+  border: 1px solid rgba(var(--color-danger-rgb), 0.35);
+  border-radius: var(--radius-sm);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--widget-motion-fast) var(--widget-motion-ease);
+}
+
+.chatbot-retry:hover:not(:disabled),
+.chatbot-retry:focus-visible:not(:disabled) {
+  background: rgba(var(--color-danger-rgb), 0.12);
+}
+
+.chatbot-retry:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .chatbot-form {
@@ -399,7 +463,8 @@
   .chatbot-suggestion,
   .chatbot-action,
   .chatbot-input,
-  .chatbot-submit {
+  .chatbot-submit,
+  .chatbot-retry {
     transition: none;
   }
 }
