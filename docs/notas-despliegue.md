@@ -26,6 +26,7 @@ Vite expone solo variables con prefijo `VITE_` y las resuelve **en tiempo de bui
 ```text
 VITE_API_BASE_URL=/api
 VITE_WHATSAPP_NUMBER=
+VITE_CHATBOT_BACKEND_ENABLED=true
 ```
 
 Opciones:
@@ -33,14 +34,17 @@ Opciones:
 - **Mismo origen:** `/api` (recomendado si hay proxy reverso).
 - **API separada:** `https://api.example.com/api`.
 - **WhatsApp:** `VITE_WHATSAPP_NUMBER` es opcional y debe contener solo dígitos internacionales (8–15 dígitos, por ejemplo `5491100000000`). Si está vacía o es inválida, el botón flotante de WhatsApp no se renderiza; el chatbot sigue disponible con el fallback de canales institucionales.
+- **Chatbot:** `VITE_CHATBOT_BACKEND_ENABLED` queda habilitado por defecto (`true` o ausente) y solo `false` fuerza las FAQs locales sin llamar a `POST /api/chatbot/consulta`. Un 401 mantiene el flujo de sesión expirada de `api.js`.
 
 Crear `.env.production` o pasar las variables al comando de build:
 
 ```powershell
 $env:VITE_API_BASE_URL = "https://api.example.com/api"
 $env:VITE_WHATSAPP_NUMBER = "5491100000000"
+$env:VITE_CHATBOT_BACKEND_ENABLED = "false"
 npm run build
 Remove-Item Env:VITE_WHATSAPP_NUMBER
+Remove-Item Env:VITE_CHATBOT_BACKEND_ENABLED
 ```
 
 El resultado queda en `frontend/dist/`. No se debe editar el `dist/` a mano; se regenera con el build.
@@ -346,7 +350,7 @@ docker compose ps
 - Frontend: `http://localhost:8080` (deep links como `/login` o `/admin/usuarios/3/editar` deben devolver `index.html`).
 - API directa: `http://localhost:5207` (sin Swagger en `Production`; `/swagger` y `/openapi/v1.json` deben responder `404`).
 - Proxy del frontend: `http://localhost:8080/api/...` reenvía a `api:8080` dentro de la red de Compose.
-- `VITE_API_BASE_URL` y `VITE_WHATSAPP_NUMBER` se pasan como build args desde `.env` (o variables de entorno) al construir la imagen del frontend. Si se cambian, hay que reconstruir la imagen (`docker compose up -d --build frontend`). Con `VITE_WHATSAPP_NUMBER` vacío o inválido la imagen compila igual y el botón de WhatsApp no aparece; el chatbot mantiene su fallback de canales institucionales.
+- `VITE_API_BASE_URL` y `VITE_WHATSAPP_NUMBER` se pasan como build args desde `.env` (o variables de entorno) al construir la imagen del frontend. Si se cambian, hay que reconstruir la imagen (`docker compose up -d --build frontend`). Con `VITE_WHATSAPP_NUMBER` vacío o inválido la imagen compila igual y el botón de WhatsApp no aparece; el chatbot mantiene su fallback de canales institucionales. `VITE_CHATBOT_BACKEND_ENABLED` no se propaga en Dockerfile, Compose, CI ni `build-release.ps1` en esta tarea; el chatbot queda habilitado por defecto y, si se necesita forzar el modo local en esos empaquetados, habrá que pasar el flag como build arg en una tarea aparte.
 - En CI, `.github/workflows/ci.yml` toma `VITE_WHATSAPP_NUMBER` de la variable pública de repositorio `vars.VITE_WHATSAPP_NUMBER`; si no está definida, llega vacía y el build valida el caso sin botón.
 
 5. Verificación mínima de la demo:

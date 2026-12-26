@@ -322,19 +322,21 @@ Las migraciones no se aplican automáticamente al iniciar la API. El detalle de 
 
 ### 7.4 Widgets flotantes de Chatbot y WhatsApp
 
-`HospitalWidgets` se monta en `AppLayout` para todas las rutas autenticadas (`/admin/*`, `/medico/*`, `/paciente/*`, `/perfil`, `/especialidades`); no aparece en `/login`, `/register` ni `404`. El botón de Chatbot siempre está disponible y abre un panel con preguntas frecuentes/atajos locales. El botón de WhatsApp solo se renderiza si `VITE_WHATSAPP_NUMBER` contiene entre 8 y 15 dígitos; si falta o es inválido, el chatbot igualmente ofrece los canales institucionales.
+`HospitalWidgets` se monta en `AppLayout` para todas las rutas autenticadas (`/admin/*`, `/medico/*`, `/paciente/*`, `/perfil`, `/especialidades`); no aparece en `/login`, `/register` ni `404`. El botón de Chatbot siempre está disponible y abre un panel que intenta `POST /api/chatbot/consulta` autenticado y cae automáticamente a las FAQs locales ante error de red, timeout, 429/5xx o `VITE_CHATBOT_BACKEND_ENABLED=false`; un 401 se deja al flujo de sesión expirada (`SESSION_EXPIRED_EVENT`). El badge del panel indica `Servidor` o `FAQs locales`. El botón de WhatsApp solo se renderiza si `VITE_WHATSAPP_NUMBER` contiene entre 8 y 15 dígitos; si falta o es inválido, el chatbot igualmente ofrece los canales institucionales.
 
-La variable se lee con `import.meta.env.VITE_WHATSAPP_NUMBER` y queda embebida en el bundle de Vite: no se puede cambiar en tiempo de ejecución. Para probar un build local con WhatsApp:
+Las variables `VITE_WHATSAPP_NUMBER` y `VITE_CHATBOT_BACKEND_ENABLED` se leen con `import.meta.env` y quedan embebidas en el bundle de Vite: no se pueden cambiar en tiempo de ejecución. El chatbot está habilitado por defecto (`true` o ausente); solo `false` fuerza las FAQs locales. Para probar un build local:
 
 ```powershell
 cd frontend
 $env:VITE_WHATSAPP_NUMBER = "5491100000000"
+$env:VITE_CHATBOT_BACKEND_ENABLED = "false"
 npm run build
 npm run preview
 Remove-Item Env:VITE_WHATSAPP_NUMBER
+Remove-Item Env:VITE_CHATBOT_BACKEND_ENABLED
 ```
 
-Propagación en build y despliegue: `frontend/Dockerfile` y `docker-compose.yml` reciben `VITE_WHATSAPP_NUMBER` como build arg (`${VITE_WHATSAPP_NUMBER:-}`); `.github/workflows/ci.yml` lo toma de la variable pública de repositorio `vars.VITE_WHATSAPP_NUMBER` (puede quedar vacía); `scripts/release/build-release.ps1` acepta `-ViteWhatsAppNumber` o, si se omite, toma `$env:VITE_WHATSAPP_NUMBER`, y restaura el entorno en `finally`. Si el valor no está vacío y no tiene 8–15 dígitos tras quitar separadores, el script emite una advertencia no bloqueante; Vite compila igual y el botón no se renderiza. En Compose, definir el número en `.env` y reconstruir el frontend (`docker compose up -d --build frontend`) porque el valor es build-time. El número no es un secreto: queda en el bundle y en los metadatos de la imagen.
+Propagación en build y despliegue: `frontend/Dockerfile` y `docker-compose.yml` reciben `VITE_WHATSAPP_NUMBER` como build arg (`${VITE_WHATSAPP_NUMBER:-}`); `.github/workflows/ci.yml` lo toma de la variable pública de repositorio `vars.VITE_WHATSAPP_NUMBER` (puede quedar vacía); `scripts/release/build-release.ps1` acepta `-ViteWhatsAppNumber` o, si se omite, toma `$env:VITE_WHATSAPP_NUMBER`, y restaura el entorno en `finally`. Si el valor no está vacío y no tiene 8–15 dígitos tras quitar separadores, el script emite una advertencia no bloqueante; Vite compila igual y el botón no se renderiza. En Compose, definir el número en `.env` y reconstruir el frontend (`docker compose up -d --build frontend`) porque el valor es build-time. El número no es un secreto: queda en el bundle y en los metadatos de la imagen. El flag `VITE_CHATBOT_BACKEND_ENABLED` no se propaga en Dockerfile, Compose, CI ni `build-release.ps1` en esta tarea; si se necesita deshabilitar el backend en esos empaquetados, habrá que pasarlo como variable de build en una tarea aparte.
 
 Checklist manual de los widgets:
 
@@ -348,6 +350,8 @@ Checklist manual de los widgets:
 - [ ] Responsive en 360 px, 768 px y escritorio: sin solapamiento con navbar, tablas, paginación ni contenido; el resguardo inferior de `.layout-content` en `<=820px` sigue funcionando.
 - [ ] Capas: overlay móvil (`z-index: 30`), sidebar (`40`) y modal clínico (`60`) quedan por encima del contenedor de widgets (`25`); el menú móvil se abre/cierra sin interferencias.
 - [ ] WhatsApp con `VITE_WHATSAPP_NUMBER` válido muestra el botón y abre `https://wa.me/...` en pestaña nueva con `rel="noopener noreferrer"`; sin variable o con valor inválido el botón no aparece y el chatbot mantiene su fallback.
+- [ ] Chatbot con sesión válida consulta `POST /api/chatbot/consulta` y muestra `Servidor`; con `VITE_CHATBOT_BACKEND_ENABLED=false`, backend caído, timeout, red o 429/5xx cae a `FAQs locales` sin errores de consola.
+- [ ] Un 401 del chatbot cierra la sesión mediante `SESSION_EXPIRED_EVENT` sin forzar fallback local; el reintento manual no duplica el mensaje del usuario y al desmontar no quedan respuestas obsoletas.
 - [ ] Sin errores en consola ni solicitudes duplicadas por StrictMode.
 
 ## 8. Comandos de calidad
@@ -383,6 +387,7 @@ Frontend:
 cd frontend
 npm run lint
 npm run build
+node --test tests/chatbotService.test.js
 cd ..
 git diff --check
 ```

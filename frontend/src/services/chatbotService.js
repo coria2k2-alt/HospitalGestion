@@ -1,3 +1,4 @@
+import { api } from './api.js'
 import {
   getAtajosIniciales,
   getMensajeBienvenida,
@@ -6,6 +7,8 @@ import {
 } from '../data/chatbotFaqs.js'
 
 const ROL_PACIENTE = 'Paciente'
+const CHATBOT_BACKEND_PATH = '/chatbot/consulta'
+export const CHATBOT_TIMEOUT_MS = 12000
 
 const CLAVES_POR_INTENCION = {
   urgencia: ['guardia', 'urgencia', 'emergencia', '24'],
@@ -37,6 +40,33 @@ const ORDEN_INTENCIONES = [
   'whatsapp',
   'contacto',
 ]
+
+class ErrorRespuestaChatbot extends Error {
+  constructor() {
+    super('La respuesta del asistente virtual no es válida.')
+    this.name = 'ErrorRespuestaChatbot'
+  }
+}
+
+function crearErrorAborto() {
+  if (typeof DOMException !== 'undefined') {
+    return new DOMException('La consulta fue cancelada.', 'AbortError')
+  }
+
+  const error = new Error('La consulta fue cancelada.')
+  error.name = 'AbortError'
+  return error
+}
+
+function notificarModo(onModo, modo) {
+  if (typeof onModo === 'function') {
+    onModo(modo)
+  }
+}
+
+export function isChatbotBackendEnabled(env = import.meta.env) {
+  return env?.VITE_CHATBOT_BACKEND_ENABLED !== 'false'
+}
 
 export function normalizarConsulta(texto) {
   return String(texto ?? '')
@@ -71,7 +101,104 @@ function crearRespuesta(texto, opciones, accion = null) {
   }
 }
 
-export async function responderConsulta(texto, opciones = {}) {
+function normalizarAccion(accion) {
+  if (!accion || typeof accion !== 'object') {
+    return null
+  }
+
+  if (typeof accion.tipo !== 'string' || !accion.tipo.trim()) {
+    return null
+  }
+
+  const tipo = accion.tipo.trim()
+
+  if (tipo === 'whatsapp') {
+    return { tipo }
+  }
+
+  if (
+    tipo === 'ruta' &&
+    typeof accion.to === 'string' &&
+    accion.to.trim() &&
+    typeof accion.etiqueta === 'string' &&
+    accion.etiqueta.trim()
+  ) {
+    return {
+      tipo,
+      to: accion.to.trim(),
+      etiqueta: accion.etiqueta.trim(),
+    }
+  }
+
+  return null
+}
+
+function normalizarRespuestaBackend(payload) {
+  if (!payload || typeof payload !== 'object') {
+    throw new ErrorRespuestaChatbot()
+  }
+
+  const texto = typeof payload.texto === 'string' ? payload.texto.trim() : ''
+
+  if (!texto) {
+    throw new ErrorRespuestaChatbot()
+  }
+
+  let sugerencias = []
+
+  if (payload.sugerencias !== undefined && payload.sugerencias !== null) {
+    if (!Array.isArray(payload.sugerencias)) {
+      throw new ErrorRespuestaChatbot()
+    }
+
+    sugerencias = payload.sugerencias
+      .filter((sugerencia) => typeof sugerencia === 'string')
+      .map((sugerencia) => sugerencia.trim())
+      .filter(Boolean)
+  }
+
+  return {
+    texto,
+    sugerencias,
+    accion: normalizarAccion(payload.accion),
+  }
+}
+
+async function solicitarBackend(mensaje, signal) {
+  const controller = new AbortController()
+  let timeoutId
+
+  function alAbortar() {
+    controller.abort()
+  }
+
+  if (signal) {
+    if (signal.aborted) {
+      throw crearErrorAborto()
+    }
+
+    signal.addEventListener('abort', alAbortar, { once: true })
+  }
+
+  timeoutId = setTimeout(() => {
+    controller.abort()
+  }, CHATBOT_TIMEOUT_MS)
+
+  try {
+    const payload = await api.post(
+      CHATBOT_BACKEND_PATH,
+      { mensaje },
+      { signal: controller.signal },
+    )
+
+    return normalizarRespuestaBackend(payload)
+  } finally {
+    clearTimeout(timeoutId)
+    signal?.removeEventListener('abort', alAbortar)
+  }
+}
+
+function responderConsultaLocal(texto, opciones = {}) {
   const { rol = '', whatsappDisponible = false } = opciones
   const contexto = { whatsappDisponible }
   const consulta = normalizarConsulta(texto)
@@ -156,4 +283,41 @@ export async function responderConsulta(texto, opciones = {}) {
     : 'No tengo información cargada para esa consulta. Puedo ayudarte con turnos, especialidades, horarios o guardia y contacto.'
 
   return crearRespuesta(textoFallback, contexto)
+}
+
+export async function responderConsulta(texto, opciones = {}) {
+  const { signal, onModo } = opciones
+
+  if (signal?.aborted) {
+    throw crearErrorAborto()
+  }
+
+  const consulta = normalizarConsulta(texto)
+
+  if (!consulta || !isChatbotBackendEnabled()) {
+    notificarModo(onModo, 'local')
+    return responderConsultaLocal(texto, opciones)
+  }
+
+  try {
+    const respuesta = await solicitarBackend(consulta, signal)
+
+    if (signal?.aborted) {
+      throw crearErrorAborto()
+    }
+
+    notificarModo(onModo, 'backend')
+    return respuesta
+  } catch (error) {
+    if (signal?.aborted) {
+      throw crearErrorAborto()
+    }
+
+    if (error?.status === 401) {
+      throw error
+    }
+
+    notificarModo(onModo, 'local')
+    return responderConsultaLocal(texto, opciones)
+  }
 }
